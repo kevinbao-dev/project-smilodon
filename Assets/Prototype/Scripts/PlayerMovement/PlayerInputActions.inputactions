@@ -4,30 +4,30 @@
     "maps": [
         {
             "name": "Player",
-            "id": "9fb20c31-273f-4279-b770-801fd897017e",
+            "id": "86f3cebd-1145-4642-8f04-4925763b4093",
             "actions": [
                 {
-                    "name": "Move",
-                    "type": "Value",
-                    "id": "d758d603-7b56-4d94-9456-e77049983386",
-                    "expectedControlType": "Vector2",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
-                },
-                {
-                    "name": "Jump",
+                    "name": "Sprint",
                     "type": "Button",
-                    "id": "1ba854d8-c525-4761-9828-2f95abb09832",
+                    "id": "9b0ca29e-8eb1-4b3a-b64d-a00202d5de93",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Sprint",
+                    "name": "Walk",
                     "type": "Button",
-                    "id": "fd8604d1-7489-4ba0-b43b-a2a2144bb457",
+                    "id": "96a9b0bc-f124-46f5-95bf-942151cf3b26",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Jump",
+                    "type": "Button",
+                    "id": "eabde023-d875-4d30-b64b-1e231d51b93d",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -36,8 +36,8 @@
                 {
                     "name": "LookX",
                     "type": "Value",
-                    "id": "f786f200-b537-4430-babf-263c59e0b84b",
-                    "expectedControlType": "Axis",
+                    "id": "c4273ea4-76ba-41e8-92af-ae805c6d9eb7",
+                    "expectedControlType": "Delta",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": true
@@ -45,83 +45,53 @@
                 {
                     "name": "LookY",
                     "type": "Value",
-                    "id": "efc6e575-26d2-4a3b-9a9f-2f22c0061b40",
-                    "expectedControlType": "Axis",
+                    "id": "fd3368d2-1bde-4b1e-b652-afdf8b116ab7",
+                    "expectedControlType": "Delta",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": true
+                },
+                {
+                    "name": "Move",
+                    "type": "Value",
+                    "id": "6cfbd671-bf0d-4b32-8de8-994011731c0b",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Interact",
+                    "type": "Button",
+                    "id": "3cd2bea5-3725-4f98-98c3-208de0999e15",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Menu",
+                    "type": "Button",
+                    "id": "6d9cfe0d-db51-491c-9338-5a07b56c4582",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "MenuExit",
+                    "type": "Button",
+                    "id": "97cdc334-0c71-490e-8fc7-a19ab63eecff",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
                 {
-                    "name": "2D Vector",
-                    "id": "eb2ca407-920a-4427-a8d1-49f73be9dac5",
-                    "path": "2DVector",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": true,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "up",
-                    "id": "9e1a16c6-fb04-4d92-b030-4502e91daf41",
-                    "path": "<Keyboard>/w",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "down",
-                    "id": "10242757-e997-4e4b-a193-e9572f12d313",
-                    "path": "<Keyboard>/s",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "left",
-                    "id": "2caae86d-e3de-4f3c-a9b1-dc608db0f6f0",
-                    "path": "<Keyboard>/a",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "right",
-                    "id": "e0a2d2d4-b74f-4574-a072-4b6c731657fe",
-                    "path": "<Keyboard>/d",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Move",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
                     "name": "",
-                    "id": "f642b8cf-dee4-43e7-bf0e-53dea36aed06",
-                    "path": "<Keyboard>/space",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Jump",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "098ab06e-842a-478b-8751-f6c5d2b5a20f",
+                    "id": "56a46dfc-101c-4e00-bcd5-9fc54bf361b5",
                     "path": "<Keyboard>/leftShift",
                     "interactions": "",
                     "processors": "",
@@ -132,8 +102,30 @@
                 },
                 {
                     "name": "",
-                    "id": "5f9d3dd9-76b7-48a1-8f6a-2056db669c9f",
-                    "path": "<Mouse>/delta/x",
+                    "id": "87299d70-4411-4c55-a6c2-8c8c675469a7",
+                    "path": "<Keyboard>/leftCtrl",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Walk",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "140518a9-c92e-425f-a0e6-20c50ba683c8",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "02a0c5c1-20b0-4d5e-bd66-f6ab110123f0",
+                    "path": "<Mouse>/delta",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -143,12 +135,100 @@
                 },
                 {
                     "name": "",
-                    "id": "74ad96a4-44fc-4414-a379-50f2f0d5087e",
-                    "path": "<Mouse>/delta/y",
+                    "id": "7045682f-aaf3-415e-9712-9cdeeca53e61",
+                    "path": "<Mouse>/delta",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "LookY",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "2D Vector",
+                    "id": "fd81d74b-e5b1-441f-b8da-74d19fea193a",
+                    "path": "2DVector",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "up",
+                    "id": "2873ce23-d21f-4f62-82d3-bd4a79ba96fe",
+                    "path": "<Keyboard>/w",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "down",
+                    "id": "1e3bd9ce-8961-4fce-8dab-79b6faa21893",
+                    "path": "<Keyboard>/s",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "left",
+                    "id": "7d5f4930-66d8-430b-885d-264f2aaf4a61",
+                    "path": "<Keyboard>/a",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "right",
+                    "id": "a5d64e75-3f97-420f-907c-474a58ce2bb3",
+                    "path": "<Keyboard>/d",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "8cb4ac35-d133-48e0-8b0f-75f4d28c7b43",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b7f6d5ac-5472-454e-9c5d-a08588822bc6",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Menu",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d60ca089-ba2f-4a7a-afd9-b171864e7f28",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "MenuExit",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

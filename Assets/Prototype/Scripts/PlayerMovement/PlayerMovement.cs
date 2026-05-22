@@ -1,69 +1,75 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Transform cameraTransform;
 
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float sprintSpeed = 8f;
-    [SerializeField] private float rotationSpeed = 10f;
+    [SerializeField] private float defaultSpeed = 5.0f;
+    [SerializeField] private float sprintSpeed = 10.0f;
+    [SerializeField] private float walkSpeed = 2.5f;
+    [SerializeField] private float rotationSpeed = 10.0f;
 
     [Header("Jump")]
-    [SerializeField] private float jumpHeight = 2f;
-    [SerializeField] private float gravity = -20f;
+    [SerializeField] private float jumpHeight = 10.0f;
+    [SerializeField] private float gravity = -9.8f;
+
+    [Header("Ground Reference")]
+    [SerializeField] private float groundCheckRadius = 0.2f;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private LayerMask jumpableLayers;
 
     private CharacterController controller;
-    private PlayerInputActions inputActions;
-
-    private Vector2 moveInput;
+    private PlayerInputActions playerInputActions;
+    private Vector2 movement;
     private Vector3 velocity;
 
+    private bool isGrounded;
+
+
     private void Awake()
-    {
+    {   
         controller = GetComponent<CharacterController>();
+        playerInputActions = new PlayerInputActions();
 
-        inputActions = new PlayerInputActions();
-
-        inputActions.Player.Move.performed += ctx =>
-            moveInput = ctx.ReadValue<Vector2>();
-
-        inputActions.Player.Move.canceled += ctx =>
-            moveInput = Vector2.zero;
+        playerInputActions.Player.Move.performed += ctx =>
+            movement = ctx.ReadValue<Vector2>();
+        playerInputActions.Player.Move.canceled += ctx =>
+            movement = Vector2.zero;
+    }
+    private void Start()
+    {
+        if (cameraTransform == null && Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+        }
     }
 
     private void OnEnable()
     {
-        inputActions.Enable();
+        playerInputActions.Enable();
     }
 
     private void OnDisable()
     {
-        inputActions.Disable();
+        playerInputActions.Disable();
     }
 
-    private void Start()
-    {
-        if (cameraTransform == null)
-        {
-            cameraTransform = Camera.main.transform;
-        }
-        Cursor.lockState = CursorLockMode.Locked;
-    }
-
+    // Update is called once per frame
     private void Update()
     {
+        CheckGrounded();
         Move();
-        JumpAndGravity();
+        Jump();
     }
 
     private void Move()
     {
         Vector3 forward = cameraTransform.forward;
         Vector3 right = cameraTransform.right;
+        float currentSpeed = defaultSpeed;
 
         forward.y = 0f;
         right.y = 0f;
@@ -71,49 +77,55 @@ public class PlayerMovement : MonoBehaviour
         forward.Normalize();
         right.Normalize();
 
-        Vector3 moveDirection =
-            forward * moveInput.y +
-            right * moveInput.x;
+        Vector3 moveDirection = forward * movement.y + right * movement.x;
 
-        moveDirection.Normalize();
-
-        float currentSpeed =
-            inputActions.Player.Sprint.IsPressed()
-            ? sprintSpeed
-            : moveSpeed;
+        if (playerInputActions.Player.Sprint.IsPressed())
+        {
+            currentSpeed = sprintSpeed;
+        }
+        else if (playerInputActions.Player.Walk.IsPressed())
+        {
+            currentSpeed = walkSpeed;
+        }
 
         controller.Move(moveDirection * currentSpeed * Time.deltaTime);
-
+        
         if (moveDirection.sqrMagnitude > 0.01f)
         {
-            Quaternion targetRotation =
-                Quaternion.LookRotation(moveDirection);
-
+            moveDirection.Normalize();
+            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
                 rotationSpeed * Time.deltaTime
             );
         }
+
     }
 
-    private void JumpAndGravity()
-    {
-        bool isGrounded = controller.isGrounded;
-
+    private void Jump()
+    {   
         if (isGrounded && velocity.y < 0f)
         {
-            velocity.y = -2f;
+            velocity.y = -2.0f;
         }
 
-        if (inputActions.Player.Jump.triggered && isGrounded)
+        if (isGrounded && playerInputActions.Player.Jump.triggered)
         {
-            velocity.y =
-                Mathf.Sqrt(jumpHeight * -2f * gravity);
+            velocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravity);
         }
 
         velocity.y += gravity * Time.deltaTime;
 
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    private void CheckGrounded()
+    {
+        isGrounded = Physics.CheckSphere(
+            groundCheck.position,
+            groundCheckRadius,
+            jumpableLayers
+        );
     }
 }
