@@ -12,11 +12,14 @@ public class PlayerInteractor : MonoBehaviour
     private Interactable currentInteractable;
     private PlayerInputActions inputActions;
     private PlayerInventory inventory;
+    private PlayerInventoryUI inventoryUI;
+    private bool isInventoryOpen;
 
     void Awake()
     {
         inputActions = new PlayerInputActions();
         inventory = GetComponent<PlayerInventory>();
+        inventoryUI = GetComponent<PlayerInventoryUI>();
         if (playerCamera == null && Camera.main != null)
         {
             playerCamera = Camera.main;
@@ -30,10 +33,11 @@ public class PlayerInteractor : MonoBehaviour
             }
         };
 
+        inventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
         screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f);
     }
     private void Start()
-    {
+    {   
         
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -61,6 +65,10 @@ public class PlayerInteractor : MonoBehaviour
 
     public void CheckForInteractableInFront()
     {
+        if (isInventoryOpen)
+        {
+            return;
+        }
         Ray ray = playerCamera.ScreenPointToRay(screenCenter);
         if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
         {
@@ -77,6 +85,11 @@ public class PlayerInteractor : MonoBehaviour
     }
     private void ShowPrompt(string promptText)
     {
+        if (promptText == null)
+        {
+            interactionPromptText.gameObject.SetActive(false);
+            return;
+        }
         interactionPromptText.text = promptText;
         interactionPromptText.gameObject.SetActive(true);
     }
@@ -84,5 +97,20 @@ public class PlayerInteractor : MonoBehaviour
     private void HidePrompt()
     {
         interactionPromptText.gameObject.SetActive(false);
+    }
+
+    private void HandleInventoryOpenChanged(bool isOpened)
+    {
+        isInventoryOpen = isOpened;
+        crosshair.SetActive(!isOpened);
+        if (isOpened)
+        {
+            HidePrompt();
+        }
+    }
+
+    public Interactable GetCurrentInteractable()
+    {
+        return currentInteractable;
     }
 }

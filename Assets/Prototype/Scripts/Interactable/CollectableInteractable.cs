@@ -2,7 +2,6 @@ using UnityEngine;
 
 public class CollectableInteractable : Interactable
 {
-    [SerializeField] private string collectablePromptText = "Press [E] to Pick Up";
     [SerializeField] private int quantity;
     [SerializeField] private ItemData itemData;
     private PlayerInventory inventory;
@@ -14,13 +13,17 @@ public class CollectableInteractable : Interactable
     }
     public override void Interact(PlayerInteractor playerInteractor)
     {
-        playerInteractor.GetPlayerInventory().AddObject(itemData, quantity);
-        Destroy(gameObject);
+        int remainingItems = playerInteractor.GetPlayerInventory().AddObject(itemData, quantity);
+        if (remainingItems == 0)
+        {
+            Destroy(gameObject);
+        }
+        quantity = remainingItems;
     }
 
     public override string GetPromptText()
     {
-        return collectablePromptText;
+        return itemData.itemName + $" x ({quantity.ToString()})";;
     }
 
 }

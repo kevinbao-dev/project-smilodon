@@ -1,0 +1,129 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using System.Collections;
+using System.Collections.Generic;
+using System;
+
+public class PlayerAction : MonoBehaviour
+{
+    [SerializeField] private Animator animator;
+    [SerializeField] private float primaryActionCooldown = 1f;
+    [SerializeField] private AttackHitbox attackHitbox;
+    [SerializeField] private float attackDuration = 0.75f;
+    private PlayerInputActions playerInputActions;
+    private PlayerInventory playerInventory;
+    private PlayerInteractor playerInteractor;
+    private bool isInventoryOpen;
+    private bool isPrimaryActionExecuting;
+
+    private Coroutine primaryActionRoutine;
+
+
+
+    private void Awake()
+    {
+        playerInputActions = new PlayerInputActions();
+        playerInventory = GetComponent<PlayerInventory>();
+        playerInteractor = GetComponent<PlayerInteractor>();
+    }
+
+    private void Start()
+    {   
+        isPrimaryActionExecuting = false;
+        attackHitbox.DisableAttackHitbox();
+        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
+        inventoryUI.OnInventoryOpenChanged += open => isInventoryOpen = open;
+    }
+    
+
+    private void OnEnable()
+    {
+        playerInputActions.Enable();
+        if (attackHitbox != null)
+        {
+           attackHitbox.OnHit += HandlePrimaryActionHit; 
+        }
+    }
+
+    private void OnDisable()
+    {
+        playerInputActions.Disable();
+        if (attackHitbox != null)
+        {
+            attackHitbox.OnHit -= HandlePrimaryActionHit;
+        }
+
+    }
+
+    private void Update()
+    {
+        if (playerInputActions.Player.LeftClick.IsPressed())
+        {
+            TryPrimaryAction();
+        }
+        playerInputActions.Player.RightClick.performed += ctx =>
+        {
+            HandleSecondaryAction();
+        };
+        
+    }
+
+    private void TryPrimaryAction()
+    {
+        if (isInventoryOpen || isPrimaryActionExecuting)
+        {
+            return;
+        }
+        primaryActionRoutine = StartCoroutine(PrimaryActionRoutine());
+    }
+
+    private IEnumerator PrimaryActionRoutine()
+    {
+        isPrimaryActionExecuting = true;
+        animator.SetTrigger("Attack");
+        yield return new WaitForSeconds(attackDuration);
+        isPrimaryActionExecuting = false;
+    }
+
+    private void HandlePrimaryActionHit(List<IPrimaryActionTarget> targets)
+    {
+        InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
+        foreach (IPrimaryActionTarget target in targets)
+        {
+            target.OnPrimaryAction(this, selectedSlot);
+        }
+    }
+    
+    private void HandleSecondaryAction()
+    {   
+        if (isInventoryOpen)
+        {
+            return;
+        }
+        InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
+        if (selectedSlot == null)
+        {
+            Debug.Log("Use/Interact with Fist");
+        }
+        else
+        {  
+            Debug.Log($"Use/Interact with {(selectedSlot.itemData != null ? selectedSlot.itemData.itemName : "FIST")}");
+        }
+        return;
+    }
+
+    public PlayerInventory GetPlayerInventory()
+    {
+        return playerInventory;
+    }
+
+    public void EnableAttackHitbox()
+    {
+        attackHitbox.EnableAttackHitbox();
+    }
+
+    public void DisableAttackHitbox()
+    {
+        attackHitbox.DisableAttackHitbox();
+    }
+}

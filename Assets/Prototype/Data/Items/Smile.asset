@@ -16,3 +16,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 4c4016b074d822745b1be397ca3a4419, type: 3}
   description: A smile.
   stackSize: 99
+  equippedPrefab: {fileID: 0}
+  itemType: 0

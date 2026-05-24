@@ -16,3 +16,9 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 4a5c9202405946340ba73a51458bdd65, type: 3}
   description: A basic building block.
   stackSize: 99
+  damage: 100
+  equippedPrefab: {fileID: 5787311166255640413, guid: a7e84f9158216a841abb9f36ecf5883a, type: 3}
+  droppedPrefab: {fileID: 5809804479770887903, guid: 7c8412f31875f3245b001b1315d152fb, type: 3}
+  collectablePrefab: {fileID: 5809804479770887903, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
+  itemType: 3
+  combatData: {fileID: 0}

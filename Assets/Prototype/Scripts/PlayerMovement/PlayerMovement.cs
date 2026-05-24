@@ -1,10 +1,14 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Cinemachine;
 
 public class PlayerMovement : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Transform cameraTransform;
+    [SerializeField] private CinemachineInputAxisController cameraInputController;
+    [SerializeField] private PlayerInventoryUI playerInventoryUI;
+    [SerializeField] private Animator animator;
 
     [Header("Movement")]
     [SerializeField] private float defaultSpeed = 5.0f;
@@ -17,9 +21,10 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float gravity = -9.8f;
 
     [Header("Ground Reference")]
-    [SerializeField] private float groundCheckRadius = 0.2f;
+    [SerializeField] private float groundCheckRadius = 1.3f;
     [SerializeField] private Transform groundCheck;
     [SerializeField] private LayerMask jumpableLayers;
+
 
     private CharacterController controller;
     private PlayerInputActions playerInputActions;
@@ -27,6 +32,9 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 velocity;
 
     private bool isGrounded;
+
+    private float airborneTime;
+    
 
 
     private void Awake()
@@ -50,14 +58,15 @@ public class PlayerMovement : MonoBehaviour
     private void OnEnable()
     {
         playerInputActions.Enable();
+        playerInventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
     }
 
     private void OnDisable()
     {
         playerInputActions.Disable();
+        playerInventoryUI.OnInventoryOpenChanged -= HandleInventoryOpenChanged;
     }
 
-    // Update is called once per frame
     private void Update()
     {
         CheckGrounded();
@@ -65,6 +74,10 @@ public class PlayerMovement : MonoBehaviour
         Jump();
     }
 
+    private void HandleInventoryOpenChanged(bool isInventoryOpen)
+    {
+        cameraInputController.enabled = !isInventoryOpen;
+    }
     private void Move()
     {
         Vector3 forward = cameraTransform.forward;
@@ -89,9 +102,11 @@ public class PlayerMovement : MonoBehaviour
         }
 
         controller.Move(moveDirection * currentSpeed * Time.deltaTime);
-        
+        float animationSpeed = 0f;
+
         if (moveDirection.sqrMagnitude > 0.01f)
         {
+            animationSpeed = currentSpeed / sprintSpeed;
             moveDirection.Normalize();
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
             transform.rotation = Quaternion.Slerp(
@@ -100,6 +115,7 @@ public class PlayerMovement : MonoBehaviour
                 rotationSpeed * Time.deltaTime
             );
         }
+        animator.SetFloat("Speed", animationSpeed, 0.2f, Time.deltaTime);
 
     }
 
@@ -118,11 +134,28 @@ public class PlayerMovement : MonoBehaviour
         velocity.y += gravity * Time.deltaTime;
 
         controller.Move(velocity * Time.deltaTime);
+        animator.SetBool("isGrounded", isGrounded);
+        animator.SetFloat("Velocity", velocity.y);
     }
 
     private void CheckGrounded()
     {
-        isGrounded = Physics.CheckSphere(
+        isGrounded = IsGrounded();
+        if (!isGrounded)
+        {
+            airborneTime += Time.deltaTime;
+        }
+        else
+        {
+            airborneTime = 0f;
+        }
+
+        animator.SetFloat("AirborneTime", airborneTime);
+    }
+
+    public bool IsGrounded()
+    {
+        return Physics.CheckSphere(
             groundCheck.position,
             groundCheckRadius,
             jumpableLayers

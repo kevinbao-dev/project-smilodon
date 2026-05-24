@@ -5,7 +5,7 @@ public class InventorySlot
 {
     public ItemData itemData;
     public int quantity;
-    public bool IsEmpty => itemData == null;
+    public bool IsEmpty => (itemData == null || quantity == 0);
     public bool IsFull()
     {
         return !IsEmpty && quantity >= itemData.stackSize;
