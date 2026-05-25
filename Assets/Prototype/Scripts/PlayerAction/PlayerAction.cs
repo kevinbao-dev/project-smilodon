@@ -12,6 +12,7 @@ public class PlayerAction : MonoBehaviour
     [SerializeField] private float attackDuration = 0.75f;
     private PlayerInputActions playerInputActions;
     private PlayerInventory playerInventory;
+    private PlayerInventoryUI playerInventoryUI;
     private PlayerInteractor playerInteractor;
     private bool isInventoryOpen;
     private bool isPrimaryActionExecuting;
@@ -25,14 +26,14 @@ public class PlayerAction : MonoBehaviour
         playerInputActions = new PlayerInputActions();
         playerInventory = GetComponent<PlayerInventory>();
         playerInteractor = GetComponent<PlayerInteractor>();
+        playerInventoryUI = GetComponent<PlayerInventoryUI>();
     }
 
     private void Start()
     {   
         isPrimaryActionExecuting = false;
         attackHitbox.DisableAttackHitbox();
-        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
-        inventoryUI.OnInventoryOpenChanged += open => isInventoryOpen = open;
+        playerInventoryUI.OnInventoryOpenChanged += open => isInventoryOpen = open;
     }
     
 

@@ -25,11 +25,12 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Transform groundCheck;
     [SerializeField] private LayerMask jumpableLayers;
 
-
+    private PlayerInventory playerInventory;
     private CharacterController controller;
     private PlayerInputActions playerInputActions;
     private Vector2 movement;
     private Vector3 velocity;
+    private bool isInventoryOpen;
 
     private bool isGrounded;
 
@@ -40,6 +41,7 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {   
         controller = GetComponent<CharacterController>();
+        playerInventory = GetComponent<PlayerInventory>();
         playerInputActions = new PlayerInputActions();
 
         playerInputActions.Player.Move.performed += ctx =>
@@ -49,6 +51,8 @@ public class PlayerMovement : MonoBehaviour
     }
     private void Start()
     {
+        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
+        inventoryUI.OnInventoryOpenChanged += open => isInventoryOpen = open;
         if (cameraTransform == null && Camera.main != null)
         {
             cameraTransform = Camera.main.transform;
@@ -92,11 +96,11 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 moveDirection = forward * movement.y + right * movement.x;
 
-        if (playerInputActions.Player.Sprint.IsPressed())
+        if (playerInputActions.Player.Sprint.IsPressed() && !isInventoryOpen)
         {
             currentSpeed = sprintSpeed;
         }
-        else if (playerInputActions.Player.Walk.IsPressed())
+        else if (playerInputActions.Player.Walk.IsPressed() && !isInventoryOpen)
         {
             currentSpeed = walkSpeed;
         }

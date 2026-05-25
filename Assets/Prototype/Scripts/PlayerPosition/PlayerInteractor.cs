@@ -28,9 +28,24 @@ public class PlayerInteractor : MonoBehaviour
         {
             if (currentInteractable != null)
             {
-                currentInteractable.Interact(this);
-                HidePrompt();
+                if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
+                {
+                    inventoryUI.CloseInventory();
+                }
+                else
+                {
+                    currentInteractable.Interact(this);
+                }
+            } 
+            else
+            {
+                if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
+                {
+                    inventoryUI.CloseInventory();
+                }
             }
+
+
         };
 
         inventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
@@ -65,10 +80,6 @@ public class PlayerInteractor : MonoBehaviour
 
     public void CheckForInteractableInFront()
     {
-        if (isInventoryOpen)
-        {
-            return;
-        }
         Ray ray = playerCamera.ScreenPointToRay(screenCenter);
         if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
         {
