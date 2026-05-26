@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using System;
 
 public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 {
@@ -11,7 +12,9 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
     [SerializeField] private DamagePopup damagePopupPrefab;
     [SerializeField] private RectTransform damagePopupParent;
     [SerializeField] private Canvas damagePopupCanvas;
-    [SerializeField] private Vector3 worldOffset = new Vector3(0, 2f, 0);
+    [SerializeField] private float dropRadius = 1.0f;
+    [SerializeField] private int maxStackPerDrop = 1;
+    private string damageText;
 
     public override void Interact(PlayerInteractor playerInteractor)
     {
@@ -25,27 +28,22 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     public void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot)
     {
-        if (selectedSlot == null || selectedSlot.IsEmpty)
+        if (selectedSlot == null || selectedSlot.IsEmpty || selectedSlot.itemData.itemType != requiredType)
         {
-            DisplayDamage("0");
-        } else
+            damageText = $"Requires {requiredType.ToString()}";
+        } 
+        else if (requiredType == selectedSlot.itemData.itemType)
         {
-            if (requiredType == selectedSlot.itemData.itemType)
+            durability -= selectedSlot.itemData.damage;
+            damageText = selectedSlot.itemData.damage.ToString();
+            if (durability <= 0)
             {
-                durability -= selectedSlot.itemData.damage;
-                DisplayDamage(selectedSlot.itemData.damage.ToString());
-
-                if (durability <= 0)
-                {
-                    playerAction.GetPlayerInventory().AddObject(droppedItem, droppedItemQuantity);
-                    Destroy(gameObject);
-                }
-            }
-            else
-            {
-                DisplayDamage("0");
+                DropItems(droppedItem, droppedItemQuantity);
+                Destroy(gameObject);
             }
         }        
+
+        DisplayDamage(damageText);
     }
 
     private void DisplayDamage(string damage = "0")
@@ -58,18 +56,13 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         );
 
         RectTransform popupRect = popup.GetComponent<RectTransform>();
-
+        Vector3 targetWorldPosition = transform.position;
+        Vector2 screenPosition = Camera.main.WorldToScreenPoint(targetWorldPosition);
         Vector2 screenCenter = new Vector2(
             Screen.width / 2f,
             Screen.height / 2f
         );
-        Vector3 screenPosition = Camera.main.WorldToScreenPoint(transform.position);
-
-        Vector2 blendedScreenPosition = Vector2.Lerp(
-            screenCenter,
-            screenPosition,
-            0.6f
-        );
+        Vector2 blendedScreenPosition = Vector2.Lerp(screenCenter, screenPosition, 0.6f);
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             damagePopupParent,
@@ -80,6 +73,37 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
         popupRect.anchoredPosition = localPoint;
         popup.Initialize(damage);
+    }
+
+    private void DropItems(ItemData itemToDrop, int quantity)
+    {
+        int remainingItems = quantity;
+        while (remainingItems > 0)
+        {
+            int stackAmount = Mathf.Min(maxStackPerDrop, remainingItems);
+
+            Vector3 randomOffset = new Vector3(
+                UnityEngine.Random.Range(-dropRadius, dropRadius),
+                0f,
+                UnityEngine.Random.Range(-dropRadius, dropRadius)
+            );
+
+            Vector3 spawnPosition = transform.position + randomOffset;
+            GameObject droppedObject = Instantiate(
+                itemToDrop.droppedPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+
+            DroppedInteractable droppedItem = droppedObject.GetComponent<DroppedInteractable>();
+
+            if (droppedItem != null)
+            {
+                droppedItem.SetItem(itemToDrop, stackAmount);
+            }
+
+            remainingItems -= stackAmount;
+        }
     }
 
 

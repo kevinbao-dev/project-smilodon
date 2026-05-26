@@ -1,28 +1,58 @@
 using UnityEngine;
-
 public class DroppedInteractable : Interactable
 {
     [SerializeField] private string droppedPromptText;
     [SerializeField] private int quantity;
     [SerializeField] private ItemData itemData;
+    [SerializeField] private float minPickupTime = 1.5f;
+    [SerializeField] private float pickupSpeed = 10f;
+    [SerializeField] private float pickupDistance = 0.35f;
+    private PlayerInteractor targetPlayer;
+    private float timer;
+    private bool canPickUp = false;
+    private bool isBeingPulled = false;
 
     private void Awake()
     {
         quantity = 1;
+        timer = 0f;
+    }
+
+    private void Update()
+    {
+        timer += Time.deltaTime;
+        if (timer >= minPickupTime)
+        {
+            canPickUp = true;
+        }
+
+        if (isBeingPulled && targetPlayer != null)
+        {
+            transform.position = Vector3.MoveTowards(
+                transform.position,
+                targetPlayer.transform.position,
+                pickupSpeed * Time.deltaTime
+            );
+            if (Vector3.Distance(transform.position, targetPlayer.transform.position) <= pickupDistance)
+            {
+                TryPickup(targetPlayer);
+            }
+        }
     }
     public override void Interact(PlayerInteractor playerInteractor)
     {
+        timer = minPickupTime;
         TryPickup(playerInteractor);
     }
-    private void OnTriggerEnter(Collider other)
+    private void OnTriggerStay(Collider other)
     {
+        if (!canPickUp) return;
+        
         PlayerInteractor playerInteractor = other.GetComponent<PlayerInteractor>();
-        if (playerInteractor == null)
-        {
-            return;
-        }
-
-        TryPickup(playerInteractor);
+        if (playerInteractor == null) return;
+;
+        targetPlayer = playerInteractor;
+        isBeingPulled = true;
     }
 
     public void SetItem(ItemData itemData, int quantity)
@@ -31,10 +61,15 @@ public class DroppedInteractable : Interactable
         this.quantity = quantity;
     }
     public void TryPickup(PlayerInteractor playerInteractor)
-    {
+    {   
+        if (!canPickUp) return;
         int remainingItems = playerInteractor.GetPlayerInventory().AddObject(itemData, quantity);
         if (remainingItems == 0)
         {
+            string displayResult = quantity > 1
+                ? $"Gathered {itemData.itemName} x{quantity.ToString()}"
+                : $"Gathered {itemData.itemName}";
+            ShowFeedback(displayResult);
             Destroy(gameObject);
             return;
         } 

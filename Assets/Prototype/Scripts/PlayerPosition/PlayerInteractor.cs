@@ -9,6 +9,7 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private Camera playerCamera;
     [SerializeField] private float interactDistance = 5.0f; 
     [SerializeField] private Vector3 screenCenter;
+    [SerializeField] private LayerMask interactableLayers;
     private Interactable currentInteractable;
     private PlayerInputActions inputActions;
     private PlayerInventory inventory;
@@ -91,7 +92,7 @@ public class PlayerInteractor : MonoBehaviour
     public void CheckForInteractableInFront()
     {
         Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
+        if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactableLayers))
         {
             Interactable interactable = hit.collider.GetComponentInParent<Interactable>();
             if (interactable != null)

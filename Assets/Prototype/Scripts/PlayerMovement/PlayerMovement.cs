@@ -23,13 +23,13 @@ public class PlayerMovement : MonoBehaviour
     [Header("Ground Reference")]
     [SerializeField] private float groundCheckRadius = 1.3f;
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private LayerMask jumpableLayers; 
+    [SerializeField] private LayerMask jumpableLayers;
 
     [Header("Zoom")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
     [SerializeField] private float zoomSpeed = 2.0f;
     [SerializeField] private float minFov = 35.0f;
-    
+
     [SerializeField] private float maxFov = 90.0f;
 
 
@@ -41,13 +41,13 @@ public class PlayerMovement : MonoBehaviour
     private bool isInventoryOpen;
 
     private bool isGrounded;
-
+    private bool cameraInputEnabled = true;
     private float airborneTime;
-    
+
 
 
     private void Awake()
-    {   
+    {
         controller = GetComponent<CharacterController>();
         playerInventory = GetComponent<PlayerInventory>();
         playerInputActions = new PlayerInputActions();
@@ -61,7 +61,7 @@ public class PlayerMovement : MonoBehaviour
             Vector2 scrollValue = ctx.ReadValue<Vector2>();
             HandleZoom(scrollValue.y);
         };
-            
+
     }
     private void Start()
     {
@@ -103,7 +103,15 @@ public class PlayerMovement : MonoBehaviour
     private void HandleInventoryOpenChanged(bool open)
     {
         isInventoryOpen = open;
-        cameraInputController.enabled = !open;
+        SetCameraInputEnabled(!open);
+    }
+
+    private void SetCameraInputEnabled(bool enabled)
+    {
+        if (cameraInputEnabled == enabled) return;
+
+        cameraInputEnabled = enabled;
+        cameraInputController.enabled = enabled;
     }
     private Vector3 HandleMove()
     {
@@ -147,7 +155,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     private void HandleJumpAndGravity()
-    {   
+    {
         if (isGrounded && velocity.y < 0f)
         {
             velocity.y = -2.0f;

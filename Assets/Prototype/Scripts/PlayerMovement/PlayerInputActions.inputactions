@@ -70,7 +70,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Menu",
+                    "name": "Inventory",
                     "type": "Button",
                     "id": "6d9cfe0d-db51-491c-9338-5a07b56c4582",
                     "expectedControlType": "",
@@ -79,7 +79,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "ESC",
+                    "name": "Escape",
                     "type": "Button",
                     "id": "97cdc334-0c71-490e-8fc7-a19ab63eecff",
                     "expectedControlType": "",
@@ -262,7 +262,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Menu",
+                    "action": "Inventory",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -273,7 +273,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ESC",
+                    "action": "Escape",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

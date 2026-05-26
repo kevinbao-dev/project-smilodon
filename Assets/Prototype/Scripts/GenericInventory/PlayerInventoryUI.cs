@@ -26,6 +26,7 @@ public class PlayerInventoryUI : MonoBehaviour
     [SerializeField] private RectTransform transactionPanelRect;
     [SerializeField] private Texture2D cursorTexture;
     [SerializeField] private Vector2 cursorHotspot;
+    [SerializeField] private GameStateController gameStateController;
 
     private PlayerInputActions playerInputActions;
     private bool isInventoryOpen;
@@ -121,18 +122,6 @@ public class PlayerInventoryUI : MonoBehaviour
             cursorItemHolderVisual.position = Mouse.current.position.ReadValue();
         }
 
-        if (playerInputActions.Player.Menu.triggered || playerInputActions.Player.ESC.triggered)
-        {
-            if (isInventoryOpen)
-            {
-                CloseInventory();
-            }
-            else
-            {
-                OpenInventory();
-            }
-        }
-        //
         if (isInventoryOpen && !cursorInventory.IsEmpty && playerInputActions.Player.DropItem.triggered)
         {
             cursorOriginalContainer.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
@@ -205,7 +194,7 @@ public class PlayerInventoryUI : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         SetInventoryCursor();
-    
+
         OnInventoryOpenChanged?.Invoke(isInventoryOpen);
     }
 
@@ -515,7 +504,7 @@ public class PlayerInventoryUI : MonoBehaviour
 
     public void OpenStorage(InventoryContainer storage)
     {
-        OpenInventory();
+        gameStateController.HandleInventoryPressed();
         
         storagePanelRoot.SetActive(true);
         storagePanelUI.gameObject.SetActive(true);
@@ -544,7 +533,7 @@ public class PlayerInventoryUI : MonoBehaviour
 
     public void OpenItemTransactionSystem(ItemTransactionSystem itemTransactionSystem)
     {   
-        OpenInventory();
+        gameStateController.HandleInventoryPressed();
         transactionPanelRoot.SetActive(true);
         transactionPanelUI.gameObject.SetActive(true);
         transactionPanelUI.Bind(itemTransactionSystem);
@@ -560,7 +549,13 @@ public class PlayerInventoryUI : MonoBehaviour
     public void CloseStorage()
     {
         ClearHoveredSlots();
-        storagePanelUI.gameObject.SetActive(false);
+        
+        if (storagePanelRoot != null) 
+            storagePanelRoot.SetActive(false);
+
+        if (storagePanelUI != null)
+            storagePanelUI.gameObject.SetActive(false);
+        
         activeStorageContainer = null;
     }
 
@@ -568,7 +563,7 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf && activeStorageContainer != null)
         {
-            CloseInventory();
+            gameStateController.CloseInventoryAndReturnToGameplay();
         }
     }
 
@@ -576,7 +571,8 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         if (transactionPanelUI != null && transactionPanelUI.gameObject.activeSelf && activeTransactionSystem != null)
         {
-            CloseInventory();
+            gameStateController.CloseInventoryAndReturnToGameplay();
         }
     }
+    
 }

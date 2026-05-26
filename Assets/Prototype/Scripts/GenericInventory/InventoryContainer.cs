@@ -6,6 +6,15 @@ public class InventoryContainer : MonoBehaviour
 {
     [SerializeField] protected int inventorySize = 32;
     [SerializeField] protected List<InventorySlot> slots = new();
+    [SerializeField] private float xStartOffset = 0f;
+    [SerializeField] private float yStartOffset = 0f;
+    [SerializeField] private float zStartOffset = 0f;
+    [SerializeField] private float yThrowTrajectoryOffset = 0f;
+    [SerializeField] private float xDropOffset = 0f;
+    [SerializeField] private float yDropOffset = 0f;
+    [SerializeField] private float zDropOffset = 0f;
+    [SerializeField] private float dropForce = 4f;
+
     public event Action<List<InventorySlot>> OnInventoryChanged;
 
     protected virtual void Awake()
@@ -62,18 +71,35 @@ public class InventoryContainer : MonoBehaviour
         return quantity - amountToAdd;
     }
 
+    //TODO: Add animation with throw
     public void DropItemFromSlot(InventorySlot slotToDrop, int quantity)
     {
         if (slotToDrop == null || slotToDrop.IsEmpty) return;
         int amountToDrop = Mathf.Min(quantity, slotToDrop.quantity);
         ItemData itemData = slotToDrop.itemData;
 
-        Vector3 dropItemPosition = transform.position + transform.forward * 1.5f + Vector3.up * 0.5f;
+        Vector3 dropItemStartPosition = transform.position + Vector3.up * yStartOffset + Vector3.forward * xStartOffset + Vector3.right * zStartOffset;
+
         GameObject droppedItem = Instantiate(
             itemData.droppedPrefab,
-            dropItemPosition,
+            dropItemStartPosition,
             Quaternion.identity
         );
+
+        Rigidbody rb = droppedItem.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            Vector3 droppedItemOffset = new Vector3(
+                UnityEngine.Random.Range(-xDropOffset, xDropOffset),
+                UnityEngine.Random.Range(-yDropOffset, yDropOffset),
+                UnityEngine.Random.Range(-zDropOffset, zDropOffset)
+            );
+
+            Vector3 throwDirection = (transform.forward + Vector3.up * yThrowTrajectoryOffset + droppedItemOffset).normalized;
+            rb.AddForce(throwDirection * dropForce, ForceMode.Impulse);
+        
+        }
 
         DroppedInteractable droppedInteractable = droppedItem.GetComponent<DroppedInteractable>();
         if (droppedInteractable != null)

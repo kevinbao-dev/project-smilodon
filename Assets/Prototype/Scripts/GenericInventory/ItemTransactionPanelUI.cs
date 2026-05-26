@@ -17,7 +17,6 @@ public class ItemTransactionPanelUI : MonoBehaviour
     [SerializeField] private List<ItemTransactionSlotUI> costSlotUis;
     [SerializeField] private Button confirmButton;
     [SerializeField] private TMP_Text confirmButtonText;
-    [SerializeField] private FadeText fadeText;
     [SerializeField] private PlayerInventory playerInventory;
 
     private int selectedIndex = -1;

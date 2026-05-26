@@ -5,9 +5,9 @@ using System.Collections;
 public class DamagePopup : MonoBehaviour
 {
     [SerializeField] private float lifetime = 1.5f;
-    [SerializeField] private float floatSpeed = 750;
-    [SerializeField] private float xOffset = 300;
-    [SerializeField] private float yOffset = 200;
+    [SerializeField] private float floatSpeed = 150f;
+    [SerializeField] private float xOffset = 50f;
+    [SerializeField] private float yOffset = 150;
     private TMP_Text damageText;
     private RectTransform rectTransform;
 
@@ -30,7 +30,7 @@ public class DamagePopup : MonoBehaviour
 
     private void Update()
     {
-        rectTransform.anchoredPosition += Vector2.up * floatSpeed * Time.deltaTime;
+        rectTransform.Translate(Vector2.up * floatSpeed * Time.deltaTime, Space.Self);
     }
 
 }

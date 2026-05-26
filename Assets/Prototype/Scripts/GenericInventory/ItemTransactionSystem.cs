@@ -6,7 +6,7 @@ public class ItemTransactionSystem : MonoBehaviour
 {
     [SerializeField] private List<ItemTransactionData> availableTransactions;
     [SerializeField] private TMP_Text transactionResultText;
-    [SerializeField] private FadeText fadeText;
+    public static event Action<string> OnFeedbackMessageRequested;
 
     public List<ItemTransactionData> GetAvailableTransactions() => availableTransactions;
 
@@ -32,7 +32,7 @@ public class ItemTransactionSystem : MonoBehaviour
 
         if (!inventory.CanAdd(transaction.outputItem, transaction.outputQuantity))
         {   
-            fadeText.Show("No room in inventory");
+            OnFeedbackMessageRequested?.Invoke("No room in inventory");
             return false;
         }
 
@@ -43,7 +43,7 @@ public class ItemTransactionSystem : MonoBehaviour
         string displayResult = transaction.outputQuantity > 1
             ? $"Crafted {transaction.outputItem.itemName} x{transaction.outputQuantity.ToString()}"
             : $"Crafted {transaction.outputItem.itemName}";
-        fadeText.Show(displayResult);
+        OnFeedbackMessageRequested?.Invoke(displayResult);
         return true;
     }
 

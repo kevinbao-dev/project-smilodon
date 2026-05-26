@@ -4,6 +4,7 @@ public class CollectableInteractable : Interactable
 {
     [SerializeField] private int quantity;
     [SerializeField] private ItemData itemData;
+    private string displayText;
     private PlayerInventory inventory;
 
     private void Awake()
@@ -17,8 +18,19 @@ public class CollectableInteractable : Interactable
         if (remainingItems == 0)
         {
             Destroy(gameObject);
+            displayText = quantity > 1
+                ? $"Gathered {itemData.itemName} x{quantity.ToString()}"
+                : $"Gathered {itemData.itemName}";
+            ShowFeedback(displayText);
+            return;
+        }
+        else
+        {   
+            displayText = "No room in inventory";
+            ShowFeedback(displayText);
         }
         quantity = remainingItems;
+
     }
 
     public override string GetPromptText()

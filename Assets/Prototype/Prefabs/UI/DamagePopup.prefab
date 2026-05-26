@@ -151,6 +151,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DamagePopup
   lifetime: 1.5
-  floatSpeed: 5
-  xOffset: 1
-  yOffset: 1
+  floatSpeed: 150
+  xOffset: 50
+  yOffset: 150

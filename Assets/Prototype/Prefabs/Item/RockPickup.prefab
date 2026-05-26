@@ -125,6 +125,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cbe05c97e89004419282d25402dd697, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CollectableInteractable
-  collectablePromptText: Press [E] to Pick Up Rock
   quantity: 0
   itemData: {fileID: 11400000, guid: 50b9d40fa0b46334d822bc7575aee34e, type: 2}

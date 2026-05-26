@@ -8,6 +8,18 @@ public class FadeText : MonoBehaviour
     [SerializeField] private float preFadeDuration = 2.0f;
     private bool isFading = false;
     private float timer;
+
+    private void OnEnable()
+    {
+        Interactable.OnFeedbackMessageRequested += Show;
+        ItemTransactionSystem.OnFeedbackMessageRequested += Show;
+    }
+
+    private void OnDisable()
+    {
+        Interactable.OnFeedbackMessageRequested -= Show;
+        ItemTransactionSystem.OnFeedbackMessageRequested -= Show;
+    }
     private void Update()
     {
         if (!isFading) return;
