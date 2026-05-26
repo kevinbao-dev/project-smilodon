@@ -110,7 +110,7 @@ public class PlayerInventoryUI : MonoBehaviour
         hotbarPanelUI.Refresh();
         if (isInventoryOpen)
         {
-        playerInventoryPanel.Refresh();
+            playerInventoryPanel.Refresh();
         }
 
     }
@@ -563,7 +563,7 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf && activeStorageContainer != null)
         {
-            gameStateController.CloseInventoryAndReturnToGameplay();
+            gameStateController.RequestCloseInventory();
         }
     }
 
@@ -571,7 +571,7 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         if (transactionPanelUI != null && transactionPanelUI.gameObject.activeSelf && activeTransactionSystem != null)
         {
-            gameStateController.CloseInventoryAndReturnToGameplay();
+            gameStateController.RequestCloseInventory();
         }
     }
     

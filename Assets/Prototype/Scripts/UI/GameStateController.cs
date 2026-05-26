@@ -7,6 +7,7 @@ public class GameStateController : MonoBehaviour
     [SerializeField] private CinemachineInputAxisController cameraInputController;
     [SerializeField] private PlayerInputActions playerInputActions;
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
+    [SerializeField] private PauseMenuUI pauseMenuUI;
 
     public GameState CurrentState { get; private set; } = GameState.Playing;
 
@@ -80,11 +81,15 @@ public class GameStateController : MonoBehaviour
         switch (CurrentState)
         {
             case GameState.InventoryOpen:
-                playerInventoryUI.CloseInventory();
-                ReturnToGameplay();
+                RequestCloseInventory();
                 break;
             case GameState.Paused:
+                pauseMenuUI.ClosePauseMenu();
                 ReturnToGameplay();
+                break;
+            case GameState.Playing:
+                pauseMenuUI.OpenPauseMenu();
+                SetState(GameState.Paused);
                 break;
             case GameState.Building:
                 //TODO: CloseBuildingMenu
@@ -94,9 +99,6 @@ public class GameStateController : MonoBehaviour
                 //TODO: CloseMap
                 ReturnToGameplay();
                 break;
-            case GameState.Playing:
-                SetState(GameState.Paused);
-                break;
         }
     }
 
@@ -105,19 +107,27 @@ public class GameStateController : MonoBehaviour
         switch (CurrentState)
         {
             case GameState.InventoryOpen:
-                playerInventoryUI.CloseInventory();
-                ReturnToGameplay();
+                RequestCloseInventory();
                 break;  
             case GameState.Playing:
-                playerInventoryUI.OpenInventory();
-                SetState(GameState.InventoryOpen);
+                RequestOpenInventory();
+                break;
+            case GameState.Paused:
                 break;
         }
     }
     
-    public void CloseInventoryAndReturnToGameplay()
+    public void RequestOpenInventory()
+    {   
+        if (CurrentState != GameState.Playing) return;
+
+        playerInventoryUI.OpenInventory();
+            SetState(GameState.InventoryOpen);
+    }
+
+    public void RequestCloseInventory()
     {
         playerInventoryUI.CloseInventory();
-        SetState(GameState.Playing);
+        ReturnToGameplay();
     }
 }

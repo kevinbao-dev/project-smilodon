@@ -16,10 +16,10 @@ public class PlayerInventory : InventoryContainer
     protected override void Awake()
     {
         base.Awake();
-
+        
         playerInputActions = new PlayerInputActions();
         playerInputActions.Player.HotbarSelect.performed += ctx =>
-        {
+        {   
             string keyPressed = ctx.control.displayName;
             int indexPressed = int.Parse(keyPressed) - 1;
             HandleHotbarSelect(indexPressed);
@@ -57,6 +57,9 @@ public class PlayerInventory : InventoryContainer
     {
         OnHotbarSelectionChanged?.Invoke(selectedHotbarIndex);
     }
+    
+    
+    //TODO: Refactor input logic to use gamestatecontroller.
     public void HandleHotbarSelect(int index)
     {
         InventorySlot slot = slots[index];

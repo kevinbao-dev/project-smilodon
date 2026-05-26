@@ -20,7 +20,7 @@ public class PlayerAction : MonoBehaviour
     private Coroutine primaryActionRoutine;
 
 
-
+    //TODO: Refactor input logic to use gamestatecontroller.
     private void Awake()
     {
         playerInputActions = new PlayerInputActions();
@@ -55,14 +55,15 @@ public class PlayerAction : MonoBehaviour
         }
 
     }
-
+    
+    //TODO: Refactor input logic to use gamestatecontroller.
     private void Update()
     {
         if (playerInputActions.Player.LeftClick.IsPressed())
         {
             TryPrimaryAction();
         }
-        
+
         playerInputActions.Player.RightClick.performed += ctx =>
         {
             HandleSecondaryAction();

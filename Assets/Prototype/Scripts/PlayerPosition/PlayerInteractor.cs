@@ -15,7 +15,8 @@ public class PlayerInteractor : MonoBehaviour
     private PlayerInventory inventory;
     private PlayerInventoryUI inventoryUI;
     private bool isInventoryOpen;
-
+    
+    //TODO: Refactor input logic to use gamestatecontroller.
     void Awake()
     {
         inputActions = new PlayerInputActions();

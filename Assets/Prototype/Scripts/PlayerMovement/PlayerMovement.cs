@@ -45,7 +45,8 @@ public class PlayerMovement : MonoBehaviour
     private float airborneTime;
 
 
-
+    
+    //TODO: Refactor input logic to use gamestatecontroller.
     private void Awake()
     {
         controller = GetComponent<CharacterController>();

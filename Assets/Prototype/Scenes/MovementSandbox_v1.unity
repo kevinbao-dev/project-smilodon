@@ -1112,8 +1112,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 197991394}
+  - component: {fileID: 197991395}
   m_Layer: 0
-  m_Name: UIManager
+  m_Name: GameManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1134,6 +1135,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &197991395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 197991393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e087c0b99592a3b45889e167b33c1ee4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameStateController
+  cameraInputController: {fileID: 1926759415}
+  playerInventoryUI: {fileID: 9048209502957945104}
+  pauseMenuUI: {fileID: 1602826505}
 --- !u!224 &215517857 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3061208481294618979, guid: b421296fe8f013c47b707b3c1f4c57fa, type: 3}
@@ -7349,7 +7365,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1000618362}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1602826505}
+        m_TargetAssemblyTypeName: PauseMenuUI, Assembly-CSharp
+        m_MethodName: OpenSettings
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1000618362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7795,7 +7823,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1042146127}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1602826505}
+        m_TargetAssemblyTypeName: PauseMenuUI, Assembly-CSharp
+        m_MethodName: Continue
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1042146127
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7977,7 +8017,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1070837265}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1602826505}
+        m_TargetAssemblyTypeName: PauseMenuUI, Assembly-CSharp
+        m_MethodName: ReturnToMainMenu
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1070837265
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10675,7 +10727,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1480823267}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1602826505}
+        m_TargetAssemblyTypeName: PauseMenuUI, Assembly-CSharp
+        m_MethodName: QuitGame
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1480823267
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11274,6 +11338,7 @@ GameObject:
   - component: {fileID: 1602826503}
   - component: {fileID: 1602826502}
   - component: {fileID: 1602826501}
+  - component: {fileID: 1602826505}
   m_Layer: 5
   m_Name: PauseMenuPanelUI
   m_TagString: Untagged
@@ -11367,6 +11432,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1602826499}
   m_CullTransparentMesh: 1
+--- !u!114 &1602826505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602826499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcb6582b4c0222e448ff016396ebeac3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
+  pauseMenuRoot: {fileID: 1859288052}
+  settingsPanelRoot: {fileID: 0}
+  gameStateController: {fileID: 197991395}
 --- !u!1001 &1617801295
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12330,7 +12410,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1753041058}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1602826505}
+        m_TargetAssemblyTypeName: PauseMenuUI, Assembly-CSharp
+        m_MethodName: SaveGame
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1753041058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12470,11 +12562,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5385642fd311d664c8174d7dcc731854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventorySlotUI
---- !u!1 &1811424069 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
-  m_PrefabInstance: {fileID: 7494275698665019734}
-  m_PrefabAsset: {fileID: 0}
 --- !u!224 &1818882829 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5117452603717976740, guid: a475484d182aa5b4fb51fba3d3e6ec6e, type: 3}
@@ -16332,7 +16419,7 @@ PrefabInstance:
     - target: {fileID: 4719575528549026336, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: gameStateController
       value: 
-      objectReference: {fileID: 9048209502957945113}
+      objectReference: {fileID: 197991395}
     - target: {fileID: 4719575528549026336, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: playerInventoryPanel
       value: 
@@ -16612,10 +16699,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 9048209502957945113}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
 --- !u!1001 &7515128054489609282
 PrefabInstance:
@@ -17136,7 +17220,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3183387218897945671, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
   m_PrefabInstance: {fileID: 7494275698665019734}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1811424069}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1819718fa8bb90d4aa6a5413bb83ade7, type: 3}
@@ -17147,7 +17231,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4719575528549026336, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
   m_PrefabInstance: {fileID: 7494275698665019734}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1811424069}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 17cb5a03d191f4440aede2afd2c727d7, type: 3}
@@ -17158,26 +17242,12 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5204204509222118737, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
   m_PrefabInstance: {fileID: 7494275698665019734}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1811424069}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0adb89a0a16c92d4b902597a033dbc75, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
---- !u!114 &9048209502957945113
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1811424069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e087c0b99592a3b45889e167b33c1ee4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameStateController
-  cameraInputController: {fileID: 1926759415}
-  playerInventoryUI: {fileID: 9048209502957945104}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

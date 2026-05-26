@@ -11,75 +11,69 @@ public class PauseMenuUI : MonoBehaviour
 
     private void Awake()
     {
-        pauseMenuRoot.SetActive(false);
-        if (settingsPanelRoot != null)
-        {
+        if (pauseMenuRoot != null)
+            pauseMenuRoot.SetActive(false);
+        
+        if (settingsPanelRoot !=  null)
             settingsPanelRoot.SetActive(false);
-        }
     }
 
-    public void TogglePause()
+    public void OpenPauseMenu()
     {
-        if (IsPaused)
-        {
-            Resume();
-        }
-        else
-        {
-            Resume();
-        }
+        if (pauseMenuRoot != null)
+            pauseMenuRoot.SetActive(true);
+        
+        if (settingsPanelRoot !=  null)
+            settingsPanelRoot.SetActive(false);
     }
 
-    public void Resume()
+    public void ClosePauseMenu()
     {
-        IsPaused = false;
-
-        pauseMenuRoot.SetActive(false);
-        if (settingsPanelRoot != null)
-        {
+        if (pauseMenuRoot != null)
+            pauseMenuRoot.SetActive(false);
+        
+        if (settingsPanelRoot !=  null)
             settingsPanelRoot.SetActive(false);
-        }
-
-        Time.timeScale = 1f;
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
     }
 
     public void Continue()
     {
-        Resume();
+        ClosePauseMenu();
+
+        if (gameStateController != null)
+            gameStateController.ReturnToGameplay();
     }
 
     public void OpenSettings()
     {
-        if (settingsPanelRoot == null) return;
-
-        pauseMenuRoot.SetActive(false);
-        settingsPanelRoot.SetActive(true);
+        if (pauseMenuRoot != null)
+            pauseMenuRoot.SetActive(false);
+        
+        if (settingsPanelRoot !=  null)
+            settingsPanelRoot.SetActive(true);
     }
 
-    public void BackToPauseMenu()
+    public void CloseSettings()
     {
-        if (settingsPanelRoot != null)
-        {
+        if (pauseMenuRoot != null)
+            pauseMenuRoot.SetActive(true);
+        
+        if (settingsPanelRoot !=  null)
             settingsPanelRoot.SetActive(false);
-        }
-
-        pauseMenuRoot.SetActive(true);
     }
 
     public void SaveGame()
     {
-        Debug.Log("save game requested");
-        //TODO: SaveSystem.SaveGame();
+        Debug.Log("Save game requested");
+        //TODO: implement SaveSystem.SaveGame();
     }
 
     public void ReturnToMainMenu()
     {
-        Time.timeScale = 1f;
-        //TODO: Implement main menu page
-        //SceneManager.LoadScene("MainMen")
+        // Time.timeScale = 1f;
+        //TODO: Replace with actual main menu scene manager;
+        Debug.Log("Exit to main menu requested");
+        // SceneManager.LoadScene("MainMenu");
     }
 
     public void QuitGame()
@@ -87,10 +81,8 @@ public class PauseMenuUI : MonoBehaviour
         Time.timeScale = 1f;
         Application.Quit();
 
-    //TODO: Remove this?
-    #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-    #endif
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif   
     }
-
 }
