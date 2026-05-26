@@ -23,7 +23,11 @@ public class CollectableInteractable : Interactable
 
     public override string GetPromptText()
     {
-        return itemData.itemName + $" x ({quantity.ToString()})";;
+        string itemAndQuantity = quantity > 1
+            ? $"{itemData.itemName} x{quantity.ToString()}"
+            : $"{itemData.itemName}";
+
+        return $"{itemAndQuantity}\n──────────\n[E] Pick Up"; 
     }
 
 }

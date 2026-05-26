@@ -8,14 +8,6 @@ public class ItemTransactionSystem : MonoBehaviour
     [SerializeField] private TMP_Text transactionResultText;
     [SerializeField] private FadeText fadeText;
 
-
-    private void Update()
-    {
-        if (transactionResultText != null && transactionResultText.gameObject.activeSelf)
-        {
-            
-        }
-    }
     public List<ItemTransactionData> GetAvailableTransactions() => availableTransactions;
 
     public bool CanAffordTransaction(InventoryContainer inventory, ItemTransactionData transaction)
@@ -39,15 +31,19 @@ public class ItemTransactionSystem : MonoBehaviour
         }
 
         if (!inventory.CanAdd(transaction.outputItem, transaction.outputQuantity))
-        {
-            string transactionResult = "Inventory Full";
-            DisplayTransactionText("Inventory Full");
+        {   
+            fadeText.Show("No room in inventory");
             return false;
         }
 
         ConsumeTransactionCost(inventory, transaction);
         inventory.AddObject(transaction.outputItem, transaction.outputQuantity);
         inventory.NotifyChanged();
+        
+        string displayResult = transaction.outputQuantity > 1
+            ? $"Crafted {transaction.outputItem.itemName} x{transaction.outputQuantity.ToString()}"
+            : $"Crafted {transaction.outputItem.itemName}";
+        fadeText.Show(displayResult);
         return true;
     }
 
@@ -73,10 +69,17 @@ public class ItemTransactionSystem : MonoBehaviour
             {
                 if (slot.itemData == cost.itemData)
                 {
-                    remainingCost -= Mathf.Min(slot.quantity, cost.quantity);
+                    int toRemove = Mathf.Min(slot.quantity, cost.quantity);
+                    slot.quantity -= toRemove;
+                    remainingCost -= toRemove;
                     if (slot.quantity <= 0)
                     {
-                        
+                        slot.Clear();
+                    }
+
+                    if (remainingCost <= 0)
+                    {
+                        break;
                     }
                 }
             }
@@ -106,11 +109,6 @@ public class ItemTransactionSystem : MonoBehaviour
             }
             
         }
-    }
-
-    private void DisplayTransactionText(string displayText)
-    {
-        fadeText.StartFade(displayText);
     }
 }
 

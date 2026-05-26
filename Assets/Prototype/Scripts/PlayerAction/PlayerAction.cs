@@ -62,6 +62,7 @@ public class PlayerAction : MonoBehaviour
         {
             TryPrimaryAction();
         }
+        
         playerInputActions.Player.RightClick.performed += ctx =>
         {
             HandleSecondaryAction();
@@ -75,6 +76,17 @@ public class PlayerAction : MonoBehaviour
         {
             return;
         }
+
+        InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
+        if (selectedSlot != null && !selectedSlot.IsEmpty)
+        {
+            if (selectedSlot.itemData != null)
+            {
+                ItemType type = selectedSlot.itemData.itemType;
+                if (type == ItemType.Material) return;
+            }
+        }
+        
         primaryActionRoutine = StartCoroutine(PrimaryActionRoutine());
     }
 

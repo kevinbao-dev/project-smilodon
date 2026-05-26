@@ -69,8 +69,18 @@ public class PlayerInteractor : MonoBehaviour
         inputActions.Disable();
     }
 
-    private void Update()
+    private void LateUpdate()
     {
+        if (isInventoryOpen)
+        {
+            if (currentInteractable != null)
+            {
+                currentInteractable = null;
+                HidePrompt();
+            }
+            return;
+        }
+
         CheckForInteractableInFront();
     }
     public PlayerInventory GetPlayerInventory()
@@ -80,10 +90,10 @@ public class PlayerInteractor : MonoBehaviour
 
     public void CheckForInteractableInFront()
     {
-        Ray ray = playerCamera.ScreenPointToRay(screenCenter);
+        Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
         {
-            Interactable interactable = hit.collider.GetComponent<Interactable>();
+            Interactable interactable = hit.collider.GetComponentInParent<Interactable>();
             if (interactable != null)
             {
                 currentInteractable = interactable;
@@ -96,18 +106,31 @@ public class PlayerInteractor : MonoBehaviour
     }
     private void ShowPrompt(string promptText)
     {
-        if (promptText == null)
+        if (string.IsNullOrEmpty(promptText))
         {
-            interactionPromptText.gameObject.SetActive(false);
+            SetPromptAlpha(0f);
             return;
         }
-        interactionPromptText.text = promptText;
-        interactionPromptText.gameObject.SetActive(true);
+        if (interactionPromptText.text != promptText)
+        {
+            interactionPromptText.text = promptText; 
+        }
+            SetPromptAlpha(1f);
     }
 
     private void HidePrompt()
     {
-        interactionPromptText.gameObject.SetActive(false);
+        if (interactionPromptText.color.a > 0f)
+        {
+            SetPromptAlpha(0f);
+        }
+    }
+
+    private void SetPromptAlpha(float alpha)
+    {
+        Color color = interactionPromptText.color;
+        color.a = alpha;
+        interactionPromptText.color = color;
     }
 
     private void HandleInventoryOpenChanged(bool isOpened)

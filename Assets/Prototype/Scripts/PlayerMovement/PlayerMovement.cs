@@ -23,7 +23,15 @@ public class PlayerMovement : MonoBehaviour
     [Header("Ground Reference")]
     [SerializeField] private float groundCheckRadius = 1.3f;
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private LayerMask jumpableLayers;
+    [SerializeField] private LayerMask jumpableLayers; 
+
+    [Header("Zoom")]
+    [SerializeField] private CinemachineCamera cinemachineCamera;
+    [SerializeField] private float zoomSpeed = 2.0f;
+    [SerializeField] private float minFov = 35.0f;
+    
+    [SerializeField] private float maxFov = 90.0f;
+
 
     private PlayerInventory playerInventory;
     private CharacterController controller;
@@ -48,41 +56,56 @@ public class PlayerMovement : MonoBehaviour
             movement = ctx.ReadValue<Vector2>();
         playerInputActions.Player.Move.canceled += ctx =>
             movement = Vector2.zero;
+        playerInputActions.Player.Zoom.performed += ctx =>
+        {
+            Vector2 scrollValue = ctx.ReadValue<Vector2>();
+            HandleZoom(scrollValue.y);
+        };
+            
     }
     private void Start()
     {
-        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
-        inventoryUI.OnInventoryOpenChanged += open => isInventoryOpen = open;
         if (cameraTransform == null && Camera.main != null)
         {
             cameraTransform = Camera.main.transform;
+        }
+
+        if (cinemachineCamera == null)
+        {
+            cinemachineCamera = FindAnyObjectByType<CinemachineCamera>();
         }
     }
 
     private void OnEnable()
     {
         playerInputActions.Enable();
+        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
         playerInventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
     }
 
     private void OnDisable()
     {
         playerInputActions.Disable();
+        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
         playerInventoryUI.OnInventoryOpenChanged -= HandleInventoryOpenChanged;
     }
 
     private void Update()
     {
         CheckGrounded();
-        Move();
-        Jump();
+
+        Vector3 horizontalVelocity = HandleMove();
+        HandleJumpAndGravity();
+        Vector3 finalVelocity = horizontalVelocity + velocity;
+        controller.Move(finalVelocity * Time.deltaTime);
     }
 
-    private void HandleInventoryOpenChanged(bool isInventoryOpen)
+    private void HandleInventoryOpenChanged(bool open)
     {
-        cameraInputController.enabled = !isInventoryOpen;
+        isInventoryOpen = open;
+        cameraInputController.enabled = !open;
     }
-    private void Move()
+    private Vector3 HandleMove()
     {
         Vector3 forward = cameraTransform.forward;
         Vector3 right = cameraTransform.right;
@@ -105,7 +128,6 @@ public class PlayerMovement : MonoBehaviour
             currentSpeed = walkSpeed;
         }
 
-        controller.Move(moveDirection * currentSpeed * Time.deltaTime);
         float animationSpeed = 0f;
 
         if (moveDirection.sqrMagnitude > 0.01f)
@@ -120,10 +142,11 @@ public class PlayerMovement : MonoBehaviour
             );
         }
         animator.SetFloat("Speed", animationSpeed, 0.2f, Time.deltaTime);
+        return (moveDirection * currentSpeed);
 
     }
 
-    private void Jump()
+    private void HandleJumpAndGravity()
     {   
         if (isGrounded && velocity.y < 0f)
         {
@@ -136,10 +159,22 @@ public class PlayerMovement : MonoBehaviour
         }
 
         velocity.y += gravity * Time.deltaTime;
-
-        controller.Move(velocity * Time.deltaTime);
         animator.SetBool("isGrounded", isGrounded);
         animator.SetFloat("Velocity", velocity.y);
+    }
+
+    private void HandleZoom(float scrollY)
+    {
+        if (cinemachineCamera == null) return;
+        if (Mathf.Abs(scrollY) < 0.01f) return;
+        if (isInventoryOpen) return;
+
+        float currentFov = cinemachineCamera.Lens.FieldOfView;
+
+        float newFov = currentFov - scrollY * zoomSpeed;
+        newFov = Mathf.Clamp(newFov, minFov, maxFov);
+
+        cinemachineCamera.Lens.FieldOfView = newFov;
     }
 
     private void CheckGrounded()

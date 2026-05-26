@@ -3,6 +3,8 @@ using UnityEngine;
 public class StorageInteractable : Interactable
 {
     [SerializeField] private StorageInventory storageInventory;
+    
+    [SerializeField] private string storageName;
     public StorageInventory GetStorageInventory() => storageInventory;
     public override void Interact(PlayerInteractor playerInteractor)
     {
@@ -14,15 +16,16 @@ public class StorageInteractable : Interactable
     }
     public override string GetPromptText()
     {
-        return $"Open {storageInventory.GetStorageName()}";
+        return $"{storageName}\n──────────\n[E] Open";
     }
 
     public void HandleStorageExitRadius(PlayerInteractor playerInteractor)
-    {
+    {   
+           
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
-        if (inventoryUi != null && inventoryUi.gameObject.activeSelf)
+        if (inventoryUi != null)
         {
-            inventoryUi.CloseInventory();
+            inventoryUi.CloseInventoryIfStorageOpen();
         }
     }
 }

@@ -4,12 +4,17 @@ using TMPro;
 public class FadeText : MonoBehaviour
 {
     [SerializeField] private TMP_Text text;
-    [SerializeField] private float fadeSpeed = 1.0f;
+    [SerializeField] private float fadeSpeed = 2.0f;
+    [SerializeField] private float preFadeDuration = 2.0f;
     private bool isFading = false;
-
+    private float timer;
     private void Update()
     {
         if (!isFading) return;
+
+        timer -= Time.deltaTime;
+
+        if (timer > 0f) return;
 
         Color color = text.color;
         color.a -= fadeSpeed * Time.deltaTime;
@@ -23,13 +28,14 @@ public class FadeText : MonoBehaviour
         }
     }
 
-    public void StartFade(string message)
+    public void Show(string message)
     {
         text.text = message;
         Color color = text.color;
         color.a = 1f;
         text.color = color;
 
+        timer = preFadeDuration;
         text.gameObject.SetActive(true);
         isFading = true;
     }

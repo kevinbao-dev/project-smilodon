@@ -3,6 +3,7 @@ using UnityEngine;
 public class ItemTransactionInteractable : Interactable
 {
     [SerializeField] private ItemTransactionSystem itemTransactionSystem;
+    [SerializeField] private string interactableName;
     public override void Interact(PlayerInteractor playerInteractor)
     {
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
@@ -13,15 +14,15 @@ public class ItemTransactionInteractable : Interactable
     }
     public override string GetPromptText()
     {
-        return "Open Sesame";
+        return $"{interactableName}\n──────────\n[E] Use";
     }
 
     public void HandleItemTransactionExitRadius(PlayerInteractor playerInteractor)
-    {
+    {   
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
-        if (inventoryUi != null && inventoryUi.gameObject.activeSelf)
+        if (inventoryUi != null)
         {
-            inventoryUi.CloseInventory();
+            inventoryUi.CloseInventoryIfTransactionOpen();
         }
     }
 }

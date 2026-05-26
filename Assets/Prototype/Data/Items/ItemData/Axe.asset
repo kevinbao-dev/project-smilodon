@@ -18,5 +18,7 @@ MonoBehaviour:
   stackSize: 1
   damage: 33
   equippedPrefab: {fileID: 5787311166255640413, guid: 023872a7d7a87204aa778b1fcb7ce5ee, type: 3}
+  droppedPrefab: {fileID: 5787311166255640413, guid: 308fa4950a7800141925f0d6bd495111, type: 3}
+  collectablePrefab: {fileID: 5787311166255640413, guid: 50c5e474e036dbd4bbcfaf3fbfec682e, type: 3}
   itemType: 1
-  damageType: 0
+  combatData: {fileID: 0}

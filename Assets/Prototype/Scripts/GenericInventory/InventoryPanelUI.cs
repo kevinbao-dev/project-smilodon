@@ -69,6 +69,8 @@ public class InventoryPanelUI : MonoBehaviour
             slotUis[i].OnSlotClicked -= HandleSlotClicked;
             slotUis[i].OnSlotHoveredChanged -= HandleSlotHoveredChanged;
 
+            slotUis[i].Initialize(i);
+
             slotUis[i].OnSlotClicked += HandleSlotClicked;
             slotUis[i].OnSlotHoveredChanged += HandleSlotHoveredChanged;
         }
