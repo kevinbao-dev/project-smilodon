@@ -8,7 +8,8 @@ public class StorageExitRadius : MonoBehaviour
     {
         PlayerInteractor playerInteractor = other.GetComponent<PlayerInteractor>();
         if (playerInteractor == null) return;
+        if (storageInteractable.GetStorageInventory() == null) return;
 
-        storageInteractable.HandleStorageExitRadius(playerInteractor);
+        storageInteractable.HandleStorageExitRadius(playerInteractor, storageInteractable.GetStorageInventory());
     }
 }

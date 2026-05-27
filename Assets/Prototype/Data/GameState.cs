@@ -3,6 +3,7 @@ public enum GameState
     Playing,
     InventoryOpen,
     Paused,
-    Building,
+    BuildMode,
+    BuildCatalog,
     MapOpen
 }

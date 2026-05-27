@@ -121,7 +121,8 @@ public class PlayerInventoryUI : MonoBehaviour
         {
             cursorItemHolderVisual.position = Mouse.current.position.ReadValue();
         }
-
+        
+        //TODO: Refactor input logic to use gamestatecontroller.
         if (isInventoryOpen && !cursorInventory.IsEmpty && playerInputActions.Player.DropItem.triggered)
         {
             cursorOriginalContainer.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
@@ -129,7 +130,8 @@ public class PlayerInventoryUI : MonoBehaviour
             cursorOriginalContainer = null;
             UpdateCursorVisual();
         }
-
+        
+    //TODO: Refactor input logic to use gamestatecontroller.
         if (isInventoryOpen && !cursorInventory.IsEmpty && playerInputActions.Player.LeftClick.triggered)
         {   
             bool mouseInsideStorage = false;
@@ -559,19 +561,41 @@ public class PlayerInventoryUI : MonoBehaviour
         activeStorageContainer = null;
     }
 
-    public void CloseInventoryIfStorageOpen()
+    public void CloseInventoryIfStorageOpen(InventoryContainer exitedContainer)
     {
-        if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf && activeStorageContainer != null)
+        if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf && activeStorageContainer == exitedContainer)
         {
             gameStateController.RequestCloseInventory();
         }
     }
 
-    public void CloseInventoryIfTransactionOpen()
+    public void CloseInventoryIfTransactionOpen(ItemTransactionSystem exitedTransactionSystem)
     {
-        if (transactionPanelUI != null && transactionPanelUI.gameObject.activeSelf && activeTransactionSystem != null)
+        if (transactionPanelUI != null && transactionPanelUI.gameObject.activeSelf && activeTransactionSystem == exitedTransactionSystem)
         {
             gameStateController.RequestCloseInventory();
+        }
+    }
+
+    public void SetHotbarEnabled(bool enabled)
+    {
+        SetHotbarVisible(enabled);
+        SetHotbarInputActive(enabled);
+    }
+    public void SetHotbarVisible(bool enabled)
+    {
+        hotbarPanel.SetActive(enabled);
+    }
+
+    public void SetHotbarInputActive(bool enabled)
+    {
+        if (enabled)
+        {
+            playerInputActions.Player.HotbarSelect.Enable();
+        }
+        else
+        {
+            playerInputActions.Player.HotbarSelect.Disable();
         }
     }
     

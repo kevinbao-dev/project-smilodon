@@ -19,13 +19,13 @@ public class StorageInteractable : Interactable
         return $"{storageName}\n──────────\n[E] Open";
     }
 
-    public void HandleStorageExitRadius(PlayerInteractor playerInteractor)
+    public void HandleStorageExitRadius(PlayerInteractor playerInteractor, InventoryContainer storageContainer)
     {   
            
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
         if (inventoryUi != null)
         {
-            inventoryUi.CloseInventoryIfStorageOpen();
+            inventoryUi.CloseInventoryIfStorageOpen(storageContainer);
         }
     }
 }

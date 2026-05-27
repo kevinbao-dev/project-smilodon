@@ -4,6 +4,7 @@ public class ItemTransactionInteractable : Interactable
 {
     [SerializeField] private ItemTransactionSystem itemTransactionSystem;
     [SerializeField] private string interactableName;
+    public ItemTransactionSystem GetItemTransactionSystem() => itemTransactionSystem;
     public override void Interact(PlayerInteractor playerInteractor)
     {
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
@@ -17,12 +18,12 @@ public class ItemTransactionInteractable : Interactable
         return $"{interactableName}\n──────────\n[E] Use";
     }
 
-    public void HandleItemTransactionExitRadius(PlayerInteractor playerInteractor)
+    public void HandleItemTransactionExitRadius(PlayerInteractor playerInteractor, ItemTransactionSystem exitedTransactionSystem)
     {   
         PlayerInventoryUI inventoryUi = playerInteractor.GetComponent<PlayerInventoryUI>();
         if (inventoryUi != null)
         {
-            inventoryUi.CloseInventoryIfTransactionOpen();
+            inventoryUi.CloseInventoryIfTransactionOpen(exitedTransactionSystem);
         }
     }
 }

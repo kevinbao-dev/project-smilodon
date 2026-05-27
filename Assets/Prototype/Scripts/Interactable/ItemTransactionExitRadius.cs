@@ -8,7 +8,8 @@ public class ItemTransactionExitRadius : MonoBehaviour
     {
         PlayerInteractor playerInteractor = other.GetComponent<PlayerInteractor>();
         if (playerInteractor == null) return;
+        if (itemTransactionInteractable.GetItemTransactionSystem() == null) return;
 
-        itemTransactionInteractable.HandleItemTransactionExitRadius(playerInteractor);
+        itemTransactionInteractable.HandleItemTransactionExitRadius(playerInteractor, itemTransactionInteractable.GetItemTransactionSystem());
     }
 }

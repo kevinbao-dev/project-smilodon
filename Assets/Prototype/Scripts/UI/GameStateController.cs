@@ -1,23 +1,40 @@
 using System;
 using UnityEngine;
 using Unity.Cinemachine;
+using TMPro;
 
 public class GameStateController : MonoBehaviour
 {
     [SerializeField] private CinemachineInputAxisController cameraInputController;
     [SerializeField] private PlayerInputActions playerInputActions;
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
+    [SerializeField] private PlayerEquipment playerEquipment;
     [SerializeField] private PauseMenuUI pauseMenuUI;
+    [SerializeField] private TMP_Text displayStateText;
 
     public GameState CurrentState { get; private set; } = GameState.Playing;
+    public event Action<string> OnStatusShowMessageRequested;
+    public event Action OnStatusHideRequested;
 
     public event Action<GameState, GameState> OnGameStateChanged;
+    public bool CanSprintAndWalk =>
+        CurrentState == GameState.Playing;
+    public bool CanMove =>
+        CurrentState != GameState.Paused;
+    
+    public bool CanAttack =>
+        CurrentState == GameState.Playing;
 
-    public bool IsGameplayBlocked =>
-        CurrentState != GameState.Playing;
+    public bool CanInteract =>
+        CurrentState == GameState.Playing;
+    
+    public bool CanUseCamera =>
+        CurrentState == GameState.Playing || 
+        CurrentState == GameState.BuildMode;
 
-    public bool IsPaused =>
-        CurrentState == GameState.Paused;
+    public bool CanUseCameraZoom =>
+        CurrentState == GameState.Playing;
+
 
     private void Awake()
     {
@@ -40,8 +57,12 @@ public class GameStateController : MonoBehaviour
     {
         if (playerInputActions.Player.Inventory.triggered) HandleInventoryPressed();
         if (playerInputActions.Player.Escape.triggered) HandleEscapePressed();
+        if (playerInputActions.Player.Build.triggered) HandleBuildPressed();
+        if (playerInputActions.Player.RightClick.triggered) HandleRightClickPressed();
+
+        displayStateText.text = CurrentState.ToString();
     }
-    public void SetState(GameState newGameState)
+        public void SetState(GameState newGameState)
     {
         if (CurrentState == newGameState) return;
 
@@ -55,22 +76,38 @@ public class GameStateController : MonoBehaviour
 
     private void ApplyStateRules(GameState gameState)
     {
-        bool gameplayActive = gameState == GameState.Playing;
         bool paused = gameState == GameState.Paused;
+        bool cameraActive =
+            gameState == GameState.Playing ||
+            gameState == GameState.BuildMode;
+
+        bool cursorVisible = 
+            gameState == GameState.InventoryOpen ||
+            gameState == GameState.BuildCatalog || 
+            gameState == GameState.Paused;
+
 
         Time.timeScale = paused ? 0f : 1f;
 
         if (cameraInputController != null)
         {
-            cameraInputController.enabled = gameplayActive;
+            cameraInputController.enabled = cameraActive;
         }
 
-        Cursor.visible = !gameplayActive;
-        Cursor.lockState = gameplayActive
-            ? CursorLockMode.Locked
-            : CursorLockMode.None;
+        Cursor.visible = cursorVisible;
+        Cursor.lockState = cursorVisible
+            ? CursorLockMode.None
+            : CursorLockMode.Locked;
     }
 
+    public void BroadcastStatusMessage(string message)
+    {
+        OnStatusShowMessageRequested?.Invoke(message);
+    }
+    public void BroadcastHideStatusMessage()
+    {
+        OnStatusHideRequested?.Invoke();
+    }
     public void ReturnToGameplay()
     {
         SetState(GameState.Playing);
@@ -91,9 +128,13 @@ public class GameStateController : MonoBehaviour
                 pauseMenuUI.OpenPauseMenu();
                 SetState(GameState.Paused);
                 break;
-            case GameState.Building:
-                //TODO: CloseBuildingMenu
-                ReturnToGameplay();
+            case GameState.BuildMode:
+                RequestCloseBuildMode();
+                playerInventoryUI.SetHotbarEnabled(true);
+                playerEquipment.SetBuildToolEnabled(false);
+                break;
+            case GameState.BuildCatalog:
+                RequestCloseBuildCatalog();
                 break;
             case GameState.MapOpen:
                 //TODO: CloseMap
@@ -112,7 +153,36 @@ public class GameStateController : MonoBehaviour
             case GameState.Playing:
                 RequestOpenInventory();
                 break;
-            case GameState.Paused:
+        }
+    }
+    public void HandleBuildPressed()
+    {
+        switch(CurrentState)
+        {
+            case GameState.Playing:
+                RequestOpenBuildMode();
+                playerInventoryUI.SetHotbarEnabled(false);
+                playerEquipment.SetBuildToolEnabled(true);
+                break;
+            case GameState.BuildMode:
+                RequestCloseBuildMode();
+                playerInventoryUI.SetHotbarEnabled(true);
+                playerEquipment.SetBuildToolEnabled(false);
+                break;
+            case GameState.BuildCatalog:
+                RequestCloseBuildCatalog();
+                break;
+        }
+    }
+    public void HandleRightClickPressed()
+    {
+        switch(CurrentState)
+        {
+            case GameState.BuildMode:
+                RequestOpenBuildCatalog();
+                break;
+            case GameState.BuildCatalog:
+                RequestCloseBuildCatalog();
                 break;
         }
     }
@@ -122,12 +192,34 @@ public class GameStateController : MonoBehaviour
         if (CurrentState != GameState.Playing) return;
 
         playerInventoryUI.OpenInventory();
-            SetState(GameState.InventoryOpen);
+        SetState(GameState.InventoryOpen);
     }
 
     public void RequestCloseInventory()
     {
         playerInventoryUI.CloseInventory();
         ReturnToGameplay();
+    }
+    public void RequestOpenBuildMode()
+    {
+        if (CurrentState != GameState.Playing) return;
+        SetState(GameState.BuildMode);
+    }
+
+    public void RequestCloseBuildMode()
+    {
+        if (CurrentState != GameState.BuildMode) return;
+        ReturnToGameplay();
+    }
+    public void RequestOpenBuildCatalog()
+    {
+        if (CurrentState != GameState.BuildMode) return;
+        SetState(GameState.BuildCatalog);
+    }
+
+    public void RequestCloseBuildCatalog()
+    {
+        if (CurrentState != GameState.BuildCatalog) return;
+        SetState(GameState.BuildMode);
     }
 }

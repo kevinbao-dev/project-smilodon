@@ -4,7 +4,10 @@ public class PlayerEquipment : MonoBehaviour
 {
     [SerializeField] private PlayerInventory inventory;
     [SerializeField] private Transform equippedItemHolder;
+    [SerializeField] private GameObject buildToolPrefab;
     private GameObject currentEquippedObject;
+    private GameObject currentEquippedPrefab;
+    private GameObject cachedEquippedPrefab;
     private void Awake()
     {
         if (inventory == null)
@@ -36,14 +39,7 @@ public class PlayerEquipment : MonoBehaviour
         {
             return;
         }
-
-        currentEquippedObject = Instantiate(
-            slot.itemData.equippedPrefab,
-            equippedItemHolder
-        );
-
-        currentEquippedObject.transform.localPosition = Vector3.zero;
-        currentEquippedObject.transform.localRotation = Quaternion.identity;
+        EquipPrefab(slot.itemData.equippedPrefab);
     }
 
     private void ClearEquippedObject()
@@ -52,6 +48,33 @@ public class PlayerEquipment : MonoBehaviour
         {
             Destroy(currentEquippedObject);
             currentEquippedObject = null;
+            currentEquippedPrefab = null;
         }
+    }
+
+    public void SetBuildToolEnabled(bool buildModeEnabled)
+    {
+        if (buildModeEnabled)
+        {   
+            cachedEquippedPrefab = currentEquippedPrefab;
+            EquipPrefab(buildToolPrefab);
+        }
+        else
+        {   
+            EquipPrefab(cachedEquippedPrefab);
+            cachedEquippedPrefab = null;
+        }
+    }
+
+    private void EquipPrefab(GameObject prefab)
+    {
+        ClearEquippedObject();
+
+        if (prefab == null) return;
+
+        currentEquippedPrefab = prefab;
+        currentEquippedObject = Instantiate(prefab, equippedItemHolder);
+        currentEquippedObject.transform.localPosition = Vector3.zero;
+        currentEquippedObject.transform.localRotation = Quaternion.identity;
     }
 }

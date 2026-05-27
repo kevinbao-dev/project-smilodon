@@ -9,6 +9,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private CinemachineInputAxisController cameraInputController;
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
     [SerializeField] private Animator animator;
+    [SerializeField] private GameStateController gameStateController;
 
     [Header("Movement")]
     [SerializeField] private float defaultSpeed = 5.0f;
@@ -51,6 +52,7 @@ public class PlayerMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         playerInventory = GetComponent<PlayerInventory>();
+
         playerInputActions = new PlayerInputActions();
 
         playerInputActions.Player.Move.performed += ctx =>
@@ -75,44 +77,39 @@ public class PlayerMovement : MonoBehaviour
         {
             cinemachineCamera = FindAnyObjectByType<CinemachineCamera>();
         }
+
+        if (gameStateController == null)
+        {
+            gameStateController = FindAnyObjectByType<GameStateController>();
+        }
     }
 
     private void OnEnable()
     {
         playerInputActions.Enable();
-        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
-        playerInventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
     }
 
     private void OnDisable()
     {
         playerInputActions.Disable();
-        PlayerInventoryUI inventoryUI = GetComponent<PlayerInventoryUI>();
-        playerInventoryUI.OnInventoryOpenChanged -= HandleInventoryOpenChanged;
     }
 
     private void Update()
     {
         CheckGrounded();
 
+        // New code
+        if (gameStateController != null && !gameStateController.CanMove)
+        {
+            animator.SetFloat("Speed", 0f, 0.2f, Time.deltaTime);
+            ApplyOnlyGravity();
+            return;
+        }
+
         Vector3 horizontalVelocity = HandleMove();
         HandleJumpAndGravity();
         Vector3 finalVelocity = horizontalVelocity + velocity;
         controller.Move(finalVelocity * Time.deltaTime);
-    }
-
-    private void HandleInventoryOpenChanged(bool open)
-    {
-        isInventoryOpen = open;
-        SetCameraInputEnabled(!open);
-    }
-
-    private void SetCameraInputEnabled(bool enabled)
-    {
-        if (cameraInputEnabled == enabled) return;
-
-        cameraInputEnabled = enabled;
-        cameraInputController.enabled = enabled;
     }
     private Vector3 HandleMove()
     {
@@ -128,13 +125,16 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 moveDirection = forward * movement.y + right * movement.x;
 
-        if (playerInputActions.Player.Sprint.IsPressed() && !isInventoryOpen)
+        if (gameStateController != null && gameStateController.CanSprintAndWalk)
         {
-            currentSpeed = sprintSpeed;
-        }
-        else if (playerInputActions.Player.Walk.IsPressed() && !isInventoryOpen)
-        {
-            currentSpeed = walkSpeed;
+            if (playerInputActions.Player.Sprint.IsPressed())
+            {
+                currentSpeed = sprintSpeed;
+            }
+            else if (playerInputActions.Player.Walk.IsPressed())
+            {
+                currentSpeed = walkSpeed;
+            }
         }
 
         float animationSpeed = 0f;
@@ -162,21 +162,37 @@ public class PlayerMovement : MonoBehaviour
             velocity.y = -2.0f;
         }
 
-        if (isGrounded && playerInputActions.Player.Jump.triggered)
+        if (gameStateController != null && gameStateController.CanMove)
         {
-            velocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravity);
+            if (isGrounded && playerInputActions.Player.Jump.triggered)
+            {
+                velocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravity);
+            } 
         }
 
         velocity.y += gravity * Time.deltaTime;
         animator.SetBool("isGrounded", isGrounded);
         animator.SetFloat("Velocity", velocity.y);
     }
+    
+    private void ApplyOnlyGravity()
+    {
+        if (isGrounded && velocity.y < 0f)
+        {
+            velocity.y = -2.0f;
+        }
 
+        velocity.y += gravity * Time.deltaTime;
+        controller.Move(velocity * Time.deltaTime);
+
+        animator.SetBool("isGrounded", isGrounded);
+        animator.SetFloat("Velocity", velocity.y);
+    }
     private void HandleZoom(float scrollY)
     {
         if (cinemachineCamera == null) return;
         if (Mathf.Abs(scrollY) < 0.01f) return;
-        if (isInventoryOpen) return;
+        if (gameStateController != null  && !gameStateController.CanUseCameraZoom) return;
 
         float currentFov = cinemachineCamera.Lens.FieldOfView;
 
