@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 
 public class BuildableDisplayUI : MonoBehaviour
-{
+{   
     [SerializeField] private Image iconImage;
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text descriptionText;

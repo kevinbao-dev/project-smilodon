@@ -116,7 +116,8 @@ public class BuildModeController : MonoBehaviour
 
         if (selectedBuildable != null)
         {
-            placementController.SetSelectedBuildable(selectedBuildable);
+            //placementController.SetSelectedBuildable(selectedBuildable);
+            return;
         }
 
         // TODO: CreatePlacementPreview(selectedBuildable)
