@@ -471,14 +471,17 @@ MonoBehaviour:
     m_Bits: 2048
   overlapBoxHalfExtents: {x: 0.5, y: 0.5, z: 0.5}
   overlapCheckYOffset: 0.5
-  previewSurfaceOffset: 0.5
   placementEffectPrefab: {fileID: 3077343761403282166, guid: ee8aa7c8cb356af4ca52cbc4e1c51e93, type: 3}
-  snappingEnabled: 1
-  snapRadius: 1.5
-  snapPointLayers:
+  destroyEffectPrefab: {fileID: 5162910912013668194, guid: cf82839c411151342a7b2337bda9fb34, type: 3}
+  defaultPreviewSurfaceOffset: 0.15
+  softSnappingEnabled: 1
+  assistRadius: 1.5
+  assistStrength: 1
+  assistPointLayers:
     serializedVersion: 2
     m_Bits: 4096
-  snapOutwardOffset: 1
+  dropRadius: 1
+  maxStackPerDrop: 1
 --- !u!224 &43723462 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4089007566211825115, guid: 6ccad794e65699c449b6c9f20d778149, type: 3}
@@ -9648,6 +9651,7 @@ MonoBehaviour:
   allBuildables:
   - {fileID: 11400000, guid: bb8cfdce108cde440bfdea0d3e257c29, type: 2}
   - {fileID: 11400000, guid: 23e8f13b88c780c4cbe3b4ab95eda56a, type: 2}
+  - {fileID: 11400000, guid: 267d3894a2d696a4990fb216a40f930d, type: 2}
   buildModeController: {fileID: 407703176}
   gameStateController: {fileID: 197991395}
   playerInventory: {fileID: 9048209502957945107}
@@ -34269,7 +34273,7 @@ PrefabInstance:
       objectReference: {fileID: 1926759415}
     - target: {fileID: 3183387218897945671, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: jumpableLayers.m_Bits
-      value: 8
+      value: 6409
       objectReference: {fileID: 0}
     - target: {fileID: 3789740114880572074, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: m_Layer

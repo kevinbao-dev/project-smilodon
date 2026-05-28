@@ -65,6 +65,7 @@ GameObject:
   - component: {fileID: 1009931714796332816}
   - component: {fileID: 6557151715777392467}
   - component: {fileID: 1454495380300573925}
+  - component: {fileID: 2063751386186615263}
   m_Layer: 11
   m_Name: WoodFloorPlacedPrefab
   m_TagString: Untagged
@@ -166,6 +167,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2063751386186615263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 897487367846719994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a53fbf8df3313f42a34ee4d33cc2793, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacedBuildable
+  buildableData: {fileID: 11400000, guid: 23e8f13b88c780c4cbe3b4ab95eda56a, type: 2}
 --- !u!1 &969873412134311524
 GameObject:
   m_ObjectHideFlags: 0
@@ -175,7 +189,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8661261782851229353}
-  - component: {fileID: 7035731328501265851}
+  - component: {fileID: 7784067716511371951}
   m_Layer: 12
   m_Name: FloorSnapPointNorth
   m_TagString: Untagged
@@ -199,7 +213,7 @@ Transform:
   - {fileID: 491994793500368292}
   m_Father: {fileID: 4211328622354483942}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7035731328501265851
+--- !u!114 &7784067716511371951
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -327,7 +341,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6915715676205486758}
-  - component: {fileID: 3342016081926163937}
+  - component: {fileID: 1782622228010424860}
   m_Layer: 12
   m_Name: FloorSnapPointEast
   m_TagString: Untagged
@@ -351,7 +365,7 @@ Transform:
   - {fileID: 6276220060713891555}
   m_Father: {fileID: 4211328622354483942}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
---- !u!114 &3342016081926163937
+--- !u!114 &1782622228010424860
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -408,7 +422,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5871772993449277399}
-  - component: {fileID: 1414637553485773106}
+  - component: {fileID: 2076413176130053527}
   m_Layer: 12
   m_Name: FloorSnapPointSouth
   m_TagString: Untagged
@@ -432,7 +446,7 @@ Transform:
   - {fileID: 8468489950637277910}
   m_Father: {fileID: 4211328622354483942}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
---- !u!114 &1414637553485773106
+--- !u!114 &2076413176130053527
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -507,7 +521,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2400365448448722690}
-  - component: {fileID: 4729797826802092894}
+  - component: {fileID: 8076162358856923713}
   m_Layer: 12
   m_Name: FloorSnapPointWest
   m_TagString: Untagged
@@ -531,7 +545,7 @@ Transform:
   - {fileID: 4672612591569943003}
   m_Father: {fileID: 4211328622354483942}
   m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
---- !u!114 &4729797826802092894
+--- !u!114 &8076162358856923713
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -23,25 +23,28 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private Vector3 overlapBoxHalfExtents = new Vector3(0.5f, 0.5f, 0.5f);
     [SerializeField] private float overlapCheckYOffset = 0.5f;
 
-    [Header("Preview Positioning")]
-    [SerializeField] private float previewSurfaceOffset = 0.5f;
-
     [Header("Placement Feedback / VFX")]
     [SerializeField] private GameObject placementEffectPrefab;
+    [SerializeField] private GameObject destroyEffectPrefab;
+    [SerializeField] private float defaultPreviewSurfaceOffset = 0.5f;
 
-    [Header("Snapping Logic")]
-    [SerializeField] private bool snappingEnabled = true;
-    [SerializeField] private float snapRadius = 1.5f;
-    [SerializeField] private LayerMask snapPointLayers;
-    [SerializeField] private float snapOutwardOffset = 1.0f;
+    [Header("Soft Snapping")]
+    [SerializeField] private bool softSnappingEnabled = true;
+    [SerializeField] private float assistRadius = 1.5f;
+    [SerializeField] private float assistStrength = 1.0f;
+    [SerializeField] private LayerMask assistPointLayers;
+
+    [Header("Build Mode Destroy")]
+    [SerializeField] private float dropRadius = 1.0f;
+    [SerializeField] private int maxStackPerDrop = 1;
+
 
 
     private PlayerInputActions playerInputActions;
 
     private BuildableData selectedBuildable;
+    private PlacedBuildable selectedPlacedBuildable;
     private GameObject currentPreviewObject;
-    private BuildSnapPoint currentTargetSnapPoint;
-    private BuildSnapPoint currentPreviewSnapPoint;
 
     private bool canPlaceCurrentPosition;
     private bool isBuildMode;
@@ -81,6 +84,14 @@ public class BuildPlacementController : MonoBehaviour
     private void Update()
     {
         if (!isBuildMode) return;
+        
+        UpdateDestroySelection();
+
+        if (playerInputActions.Player.MiddleClick.triggered)
+        {
+            TryDestroySelectedBuildable();
+        }
+
         if (selectedBuildable == null) return;
         if (currentPreviewObject == null) return;
 
@@ -109,6 +120,21 @@ public class BuildPlacementController : MonoBehaviour
         {
             CreatePlacementPreview();
         }
+    }
+
+    private void UpdateDestroySelection()
+    {
+        selectedPlacedBuildable = null;
+
+        Ray ray = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+
+        if (!Physics.Raycast(ray, out RaycastHit hit, maxPlacementDistance))
+        {
+            return;
+        }
+        
+        selectedPlacedBuildable = hit.collider.GetComponentInParent<PlacedBuildable>();
+
     }
 
     private void RefreshSelectedBuildableDisplay()
@@ -166,10 +192,9 @@ public class BuildPlacementController : MonoBehaviour
 
         if (selectedBuildable == null) return;
         if (selectedBuildable.buildablePrefab == null) return;
-        if (selectedBuildable.placedPrefab == null) return;
 
         currentPreviewObject = Instantiate(
-            selectedBuildable.placedPrefab,
+            selectedBuildable.buildablePrefab,
             previewParent
         );
 
@@ -184,6 +209,13 @@ public class BuildPlacementController : MonoBehaviour
             Destroy(currentPreviewObject);
             currentPreviewObject = null;
         }
+    }
+
+    private float GetPreviewSurfaceOffset()
+    {
+        return selectedBuildable != null
+            ? selectedBuildable.previewSurfaceOffset
+            : defaultPreviewSurfaceOffset;
     }
 
     private void UpdatePreviewPosition()
@@ -201,20 +233,26 @@ public class BuildPlacementController : MonoBehaviour
         {
             SetPreviewVisible(true);
 
-            Vector3 previewPosition = hit.point + hit.normal * previewSurfaceOffset;
-            Quaternion previewRotation = Quaternion.Euler(selectedBuildable.previewRotationOffset)* Quaternion.Euler(0f, currentRotationY, 0f);
+            Vector3 previewPosition = hit.point + hit.normal * GetPreviewSurfaceOffset();
+            Quaternion previewRotation = GetBasePreviewRotation();
 
-            if (
-                snappingEnabled &&
-                TryGetSnapTransform(
-                    previewPosition,
-                    out Vector3 snappedPosition,
-                    out Quaternion snappedRotation
-                )
-            )
+            currentPreviewObject.transform.position = previewPosition;
+            currentPreviewObject.transform.rotation = previewRotation;
+
+            bool freePlacementEnabled = false;
+            if (playerInputActions.Player.Sprint.IsPressed())
             {
-                previewPosition = snappedPosition;
-                previewRotation = snappedRotation;
+                freePlacementEnabled = true;
+            }
+
+            if (softSnappingEnabled && !freePlacementEnabled)
+            {
+                TryApplySoftSnapping(
+                    previewPosition,
+                    previewRotation,
+                    out previewPosition,
+                    out previewRotation
+                );
             }
 
             currentPreviewObject.transform.position = previewPosition;
@@ -231,6 +269,7 @@ public class BuildPlacementController : MonoBehaviour
         else
         {
             SetPreviewVisible(false);
+            canPlaceCurrentPosition = false;
         }
     }
 
@@ -263,6 +302,16 @@ public class BuildPlacementController : MonoBehaviour
         return true;
     }
 
+    private Quaternion GetBasePreviewRotation()
+    {
+        if (selectedBuildable == null)
+        {
+            return Quaternion.Euler(0f, currentRotationY, 0f);
+        }
+        
+        return Quaternion.Euler(selectedBuildable.previewRotationOffset) * Quaternion.Euler(0f, currentRotationY, 0f);
+    }
+
     private Vector3 GetOverlapBoxHalfExtents()
     {
         return selectedBuildable != null
@@ -277,80 +326,156 @@ public class BuildPlacementController : MonoBehaviour
             : overlapCheckYOffset;
     }
 
-    private float GetSnapOutwardOffset()
+    private bool TryApplySoftSnapping(
+        Vector3 freePosition,
+        Quaternion freeRotation,
+        out Vector3 assistedPosition,
+        out Quaternion assistedRotation
+    )
     {
-        return selectedBuildable != null
-            ? selectedBuildable.snapOutwardOffset
-            : snapOutwardOffset;
-    }
-    private bool TryGetSnapTransform(Vector3 targetPosition, out Vector3 snappedPosition, out Quaternion snappedRotation)
-    {   
-        currentTargetSnapPoint = null;
-        currentPreviewSnapPoint = null;
-        snappedPosition = targetPosition;
-        snappedRotation = Quaternion.Euler(selectedBuildable.previewRotationOffset) * Quaternion.Euler(0f, currentRotationY, 0f);
+        assistedPosition = freePosition;
+        assistedRotation = freeRotation;
 
-        Collider[] hits = Physics.OverlapSphere(
-            targetPosition,
-            snapRadius,
-            snapPointLayers
-        );
+        BuildSnapPoint[] previewSnapPoints =
+            currentPreviewObject.GetComponentsInChildren<BuildSnapPoint>();
 
-        BuildSnapPoint[] previewSnapPoints = currentPreviewObject.GetComponentsInChildren<BuildSnapPoint>();
+        float bestDistance = Mathf.Infinity;
+        Vector3 bestPosition = freePosition;
+        Quaternion bestRotation = freeRotation;
+        bool foundAssist = false;
 
-        foreach (Collider hit in hits)
+        foreach (BuildSnapPoint previewSnapPoint in previewSnapPoints)
         {
-            BuildSnapPoint targetSnapPoint = hit.GetComponentInParent<BuildSnapPoint>();
-            if (targetSnapPoint == null) continue;
-            if (targetSnapPoint.IsOccupied) continue;
+            Collider[] hits = Physics.OverlapSphere(
+                previewSnapPoint.transform.position,
+                assistRadius,
+                assistPointLayers
+            );
 
-            foreach (BuildSnapPoint previewSnapPoint in previewSnapPoints)
+            foreach (Collider hit in hits)
             {
-                //TODO: think about compatibility between snapping points
-                if (previewSnapPoint.snapType != targetSnapPoint.snapType)
+                BuildSnapPoint targetSnapPoint =
+                    hit.GetComponentInParent<BuildSnapPoint>();
+
+                if (targetSnapPoint == null) continue;
+
+                if (!CheckSnapPointsCompatible(previewSnapPoint, targetSnapPoint))
                 {
                     continue;
                 }
 
-                Vector3 previewForward = previewSnapPoint.transform.forward;
-                Vector3 targetForward = targetSnapPoint.transform.forward;
-
-                float alignment = Vector3.Dot(
-                    previewForward,
-                    targetForward
+                float distance = Vector3.Distance(
+                    previewSnapPoint.transform.position,
+                    targetSnapPoint.transform.position
                 );
 
-                if (alignment > -0.9f) continue;
+                if (distance >= bestDistance) continue;
 
                 Quaternion rotationDelta =
                     targetSnapPoint.transform.rotation *
                     Quaternion.Inverse(previewSnapPoint.transform.rotation);
 
-                snappedRotation =
+                Quaternion candidateRotation =
                     rotationDelta * currentPreviewObject.transform.rotation;
 
-                Vector3 previewSocketLocalOffset =
+                Vector3 previewSocketOffset =
                     currentPreviewObject.transform.InverseTransformPoint(
                         previewSnapPoint.transform.position
                     );
 
-                snappedPosition =
+                Vector3 candidatePosition =
                     targetSnapPoint.transform.position -
-                    (snappedRotation * previewSocketLocalOffset);
-                
-                snappedPosition += targetSnapPoint.transform.forward * GetSnapOutwardOffset();
+                    (candidateRotation * previewSocketOffset);
 
-                currentTargetSnapPoint = targetSnapPoint;
-                currentPreviewSnapPoint = previewSnapPoint;
-                return true;
-                    
+                if (targetSnapPoint.snapType == BuildableSnapType.FloorEdge && previewSnapPoint.snapType == BuildableSnapType.FloorEdge)
+                {
+                    candidatePosition +=
+                        targetSnapPoint.transform.forward *
+                        selectedBuildable.snapOutwardOffset;
+                }
+
+                if (IsOverlappingBuildable(candidatePosition))
+                {
+                    continue;
+                }
+
+                bestDistance = distance;
+                bestPosition = candidatePosition;
+                bestRotation = candidateRotation;
+                foundAssist = true;
             }
+        }
+
+        if (!foundAssist) return false;
+
+        assistedPosition = Vector3.Lerp(
+            freePosition,
+            bestPosition,
+            assistStrength
+        );
+
+        assistedRotation = Quaternion.Slerp(
+            freeRotation,
+            bestRotation,
+            assistStrength
+        );
+
+        return true;
+    }
+
+    private bool CheckSnapPointsCompatible(BuildSnapPoint previewSnapPoint, BuildSnapPoint targetSnapPoint)
+    {     
+        if (previewSnapPoint.snapType == BuildableSnapType.FloorEdge &&
+            targetSnapPoint.snapType == BuildableSnapType.FloorEdge)
+        {
+            return AreOppositeFacing(previewSnapPoint, targetSnapPoint);
+        }
+
+        if (previewSnapPoint.snapType == BuildableSnapType.WallBase &&
+            targetSnapPoint.snapType == BuildableSnapType.FloorEdge)
+        {
+            return true;
+        }
+        if (previewSnapPoint.snapType == BuildableSnapType.FloorEdge &&
+            targetSnapPoint.snapType == BuildableSnapType.WallBase)
+        {
+            return true;
+        }
+
+        if (previewSnapPoint.snapType == BuildableSnapType.WallBase &&
+            targetSnapPoint.snapType == BuildableSnapType.WallTop)
+        {
+            return true;
+        }
+
+        if (previewSnapPoint.snapType == BuildableSnapType.WallSide &&
+            targetSnapPoint.snapType == BuildableSnapType.WallSide)
+        {
+            return true;
         }
 
         return false;
     }
 
-    
+
+    private bool AreSameFacing(BuildSnapPoint a, BuildSnapPoint b)
+    {
+        float alignment = Vector3.Dot(
+            a.transform.forward,
+            b.transform.forward
+        );
+
+        return alignment > 0.9f;
+    }
+    private bool AreOppositeFacing(BuildSnapPoint a, BuildSnapPoint b)
+    {
+        float alignment = Vector3.Dot(
+            a.transform.forward,
+            b.transform.forward
+        );
+
+        return alignment < -0.9f;
+    }
 
     private bool IsOverlappingBuildable(Vector3 targetPosition)
     {
@@ -403,7 +528,7 @@ public class BuildPlacementController : MonoBehaviour
 
         currentRotationY += rotateInput * rotationSpeed * Time.deltaTime;
 
-        currentPreviewObject.transform.rotation = Quaternion.Euler(0f, currentRotationY, 0f);
+        currentPreviewObject.transform.rotation = GetBasePreviewRotation();
     }
 
     private void TryPlaceObject()
@@ -416,22 +541,19 @@ public class BuildPlacementController : MonoBehaviour
 
         if (!playerInventory.HasItems(selectedBuildable.costs))
         {
-            gameStateController.BroadcastFeedbackMessage("Invalid build location");
+            gameStateController.BroadcastFeedbackMessage("Not enough resources");
             return;
         }
 
         playerInventory.ConsumeItems(selectedBuildable.costs);
 
         GameObject placedObject = Instantiate(
-            selectedBuildable.placedPrefab,
+            selectedBuildable.buildablePrefab,
             currentPreviewObject.transform.position,
             currentPreviewObject.transform.rotation
         );
 
-        MarkConnectedSnapPointsOccupied(placedObject);
-        ReconcileOccupiedSnapPoints(placedObject);
-
-        if (placementEffectPrefab != null)
+        if (destroyEffectPrefab != null)
         {
             GameObject effect = Instantiate(
                 placementEffectPrefab,
@@ -441,82 +563,6 @@ public class BuildPlacementController : MonoBehaviour
             Destroy(effect, 1.5f);
         }
 
-    }
-
-    private void ReconcileOccupiedSnapPoints(GameObject placedObject)
-    {
-        BuildSnapPoint[] placedSnapPoints =
-            placedObject.GetComponentsInChildren<BuildSnapPoint>();
-
-        foreach (BuildSnapPoint placedSnapPoint in placedSnapPoints)
-        {
-            if (placedSnapPoint.IsOccupied) continue;
-
-            Collider[] nearbyColliders = Physics.OverlapSphere(
-                placedSnapPoint.transform.position,
-                0.15f,
-                snapPointLayers
-            );
-
-            foreach (Collider collider in nearbyColliders)
-            {
-                BuildSnapPoint otherSnapPoint =
-                    collider.GetComponentInParent<BuildSnapPoint>();
-
-                if (otherSnapPoint == null) continue;
-                if (otherSnapPoint == placedSnapPoint) continue;
-                if (otherSnapPoint.IsOccupied) continue;
-
-                if (otherSnapPoint.snapType != placedSnapPoint.snapType)
-                {
-                    continue;
-                }
-
-                float alignment = Vector3.Dot(
-                    placedSnapPoint.transform.forward,
-                    otherSnapPoint.transform.forward
-                );
-
-                if (alignment > -0.9f)
-                {
-                    continue;
-                }
-
-                placedSnapPoint.SetOccupied(true);
-                otherSnapPoint.SetOccupied(true);
-                break;
-            }
-        }
-    }
-
-    private void MarkConnectedSnapPointsOccupied(GameObject placedObject)
-    {
-        if (currentTargetSnapPoint == null) return;
-        if (currentPreviewSnapPoint == null) return;
-
-        currentTargetSnapPoint.SetOccupied(true);
-
-        BuildSnapPoint[] placedSnapPoints =
-            placedObject.GetComponentsInChildren<BuildSnapPoint>();
-
-        foreach (BuildSnapPoint placedSnapPoint in placedSnapPoints)
-        {
-            if (placedSnapPoint.snapType != currentPreviewSnapPoint.snapType)
-            {
-                continue;
-            }
-
-            float distance = Vector3.Distance(
-                placedSnapPoint.transform.position,
-                currentTargetSnapPoint.transform.position
-            );
-
-            if (distance < 0.25f)
-            {
-                placedSnapPoint.SetOccupied(true);
-                break;
-            }
-        }
     }
 
     private void RotatePreview()
@@ -546,6 +592,66 @@ public class BuildPlacementController : MonoBehaviour
         foreach (Renderer renderer in renderers)
         {
             renderer.material = material;
+        }
+    }
+
+    private void TryDestroySelectedBuildable()
+    {
+        if (selectedPlacedBuildable == null) return;
+
+        DropBuildableCosts(selectedPlacedBuildable);
+        if (destroyEffectPrefab != null)
+        {
+            GameObject effect = Instantiate(
+                placementEffectPrefab,
+                selectedPlacedBuildable.gameObject.transform.position,
+                Quaternion.identity
+            );
+            Destroy(effect, 1.5f);
+        }
+        Destroy(selectedPlacedBuildable.gameObject);
+        selectedPlacedBuildable = null;
+    }
+
+    private void DropBuildableCosts(PlacedBuildable placedBuildable)
+    {
+        if (placedBuildable.buildableData == null) return;
+
+        foreach (ItemCost cost in placedBuildable.buildableData.costs)
+        {
+            DropItems(cost.itemData, cost.quantity, placedBuildable.transform.position);
+        }
+    }
+
+    //TODO: add vfx on drop
+    private void DropItems(ItemData itemToDrop, int quantity, Vector3 centerPosition)
+    {
+        int remainingItems = quantity;
+        while (remainingItems > 0)
+        {
+            int stackAmount = Mathf.Min(maxStackPerDrop, remainingItems);
+
+            Vector3 randomOffset = new Vector3(
+                UnityEngine.Random.Range(-dropRadius, dropRadius),
+                0f,
+                UnityEngine.Random.Range(-dropRadius, dropRadius)
+            );
+
+            Vector3 spawnPosition = centerPosition + randomOffset;
+            GameObject droppedObject = Instantiate(
+                itemToDrop.droppedPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+
+            DroppedInteractable droppedItem = droppedObject.GetComponent<DroppedInteractable>();
+
+            if (droppedItem != null)
+            {
+                droppedItem.SetItem(itemToDrop, stackAmount);
+            }
+
+            remainingItems -= stackAmount;
         }
     }
 }

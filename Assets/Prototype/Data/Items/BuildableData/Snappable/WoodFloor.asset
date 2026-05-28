@@ -16,8 +16,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 43bc46f8de7a82340a8d570bf3910153, type: 3}
   description: A wood foundation for home.
   category: 2
-  buildablePrefab: {fileID: 897487367846719994, guid: 298db3ec000a056429f67d2cd244b58a, type: 3}
-  placedPrefab: {fileID: 897487367846719994, guid: 7de87a4dcf6e18f47b41dca201a8a875, type: 3}
+  buildablePrefab: {fileID: 897487367846719994, guid: 7de87a4dcf6e18f47b41dca201a8a875, type: 3}
   placementRange: 10
   placementOffset: {x: 0, y: 0, z: 0}
   costs:
@@ -27,3 +26,5 @@ MonoBehaviour:
   overlapCheckYOffset: 0.25
   snapOutwardOffset: 1.5
   snapSearchRadius: 0.35
+  previewRotationOffset: {x: 0, y: 0, z: 0}
+  previewSurfaceOffset: 0

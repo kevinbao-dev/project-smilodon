@@ -1,6 +1,7 @@
 public enum BuildableSnapType
 {
-    Floor,
-    Wall,
-    Roof
+    FloorEdge,
+    WallBase,
+    WallSide,
+    WallTop
 }

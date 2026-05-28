@@ -16,8 +16,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 0f6c08e3c1d9f6b4cbd8aab9592134a4, type: 3}
   description: A safe barrier from the harsh outdoors.
   category: 2
-  buildablePrefab: {fileID: 897487367846719994, guid: ccbc616c6f1d30649aee455b87bf0983, type: 3}
-  placedPrefab: {fileID: 897487367846719994, guid: 02e297f3977ac7849b1b1097bf3b9eed, type: 3}
+  buildablePrefab: {fileID: 2471981260341188480, guid: 0e329c9dcce11e946a6a2ba54e9476f6, type: 3}
   placementRange: 10
   placementOffset: {x: 0, y: 0, z: 0}
   costs:
@@ -25,6 +24,7 @@ MonoBehaviour:
     quantity: 0
   overlapBoxHalfExtents: {x: 0.9, y: 0.25, z: 0.9}
   overlapCheckYOffset: 0.25
-  snapOutwardOffset: 1.5
+  snapOutwardOffset: 0
   snapSearchRadius: 0.35
-  previewRotationOffset: {x: 90, y: 0, z: 0}
+  previewRotationOffset: {x: 0, y: 0, z: 0}
+  previewSurfaceOffset: 1.05

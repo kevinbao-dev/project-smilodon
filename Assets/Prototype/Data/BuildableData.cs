@@ -16,7 +16,6 @@ public class BuildableData : ScriptableObject
 
     [Header("Placement")]
     public GameObject buildablePrefab;
-    public GameObject placedPrefab;
     public float placementRange = 10f;
     public Vector3 placementOffset;
 
@@ -29,4 +28,5 @@ public class BuildableData : ScriptableObject
     public float snapOutwardOffset = 0f;
     public float snapSearchRadius = 0.35f;
     public Vector3 previewRotationOffset = new Vector3(0f, 0f, 0f);
+    public float previewSurfaceOffset = 0.5f;
 }
