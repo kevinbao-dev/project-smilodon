@@ -202,7 +202,7 @@ public class BuildPlacementController : MonoBehaviour
             SetPreviewVisible(true);
 
             Vector3 previewPosition = hit.point + hit.normal * previewSurfaceOffset;
-            Quaternion previewRotation = Quaternion.Euler(0f, currentRotationY, 0f);
+            Quaternion previewRotation = Quaternion.Euler(selectedBuildable.previewRotationOffset)* Quaternion.Euler(0f, currentRotationY, 0f);
 
             if (
                 snappingEnabled &&
@@ -288,7 +288,7 @@ public class BuildPlacementController : MonoBehaviour
         currentTargetSnapPoint = null;
         currentPreviewSnapPoint = null;
         snappedPosition = targetPosition;
-        snappedRotation = Quaternion.Euler(0f, currentRotationY, 0f);
+        snappedRotation = Quaternion.Euler(selectedBuildable.previewRotationOffset) * Quaternion.Euler(0f, currentRotationY, 0f);
 
         Collider[] hits = Physics.OverlapSphere(
             targetPosition,

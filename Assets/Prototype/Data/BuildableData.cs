@@ -28,4 +28,5 @@ public class BuildableData : ScriptableObject
     public float overlapCheckYOffset = 0.25f;
     public float snapOutwardOffset = 0f;
     public float snapSearchRadius = 0.35f;
+    public Vector3 previewRotationOffset = new Vector3(0f, 0f, 0f);
 }

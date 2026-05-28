@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e641bdc2f3ae9e408b800df086b801c, type: 3}
+  m_Name: WoodWall
+  m_EditorClassIdentifier: Assembly-CSharp::BuildableData
+  displayName: Wood Wall
+  icon: {fileID: 21300000, guid: 0f6c08e3c1d9f6b4cbd8aab9592134a4, type: 3}
+  description: A safe barrier from the harsh outdoors.
+  category: 2
+  buildablePrefab: {fileID: 897487367846719994, guid: ccbc616c6f1d30649aee455b87bf0983, type: 3}
+  placedPrefab: {fileID: 897487367846719994, guid: 02e297f3977ac7849b1b1097bf3b9eed, type: 3}
+  placementRange: 10
+  placementOffset: {x: 0, y: 0, z: 0}
+  costs:
+  - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
+    quantity: 0
+  overlapBoxHalfExtents: {x: 0.9, y: 0.25, z: 0.9}
+  overlapCheckYOffset: 0.25
+  snapOutwardOffset: 1.5
+  snapSearchRadius: 0.35
+  previewRotationOffset: {x: 90, y: 0, z: 0}
