@@ -5,7 +5,6 @@ public class StatusText : MonoBehaviour
 {
     [SerializeField] private TMP_Text text;
     [SerializeField] private GameStateController gameStateController;
-    private bool isFading = false;
     private float timer;
 
     private void OnEnable()

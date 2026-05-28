@@ -10,6 +10,6 @@ public abstract class Interactable : MonoBehaviour
     }
     public abstract void Interact(PlayerInteractor playerInteractor);
 
-    public abstract string GetPromptText();
+    public abstract string GetPromptText(bool canInteract);
 
 }

@@ -21,4 +21,4 @@ MonoBehaviour:
   placementOffset: {x: 0, y: 0, z: 0}
   costs:
   - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
-    quantity: 5
+    quantity: 0

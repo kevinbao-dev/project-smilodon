@@ -14,9 +14,11 @@ public class StorageInteractable : Interactable
             inventoryUi.OpenStorage(storageInventory);
         }
     }
-    public override string GetPromptText()
+    public override string GetPromptText(bool canInteract)
     {
-        return $"{storageName}\n──────────\n[E] Open";
+        return canInteract 
+            ? $"{storageName}\n[E] Open"
+            : $"{storageName}";
     }
 
     public void HandleStorageExitRadius(PlayerInteractor playerInteractor, InventoryContainer storageContainer)

@@ -18,7 +18,7 @@ public class DoorInteractable : Interactable
         }
     }
 
-    public override string GetPromptText()
+    public override string GetPromptText(bool canInteract)
     {
         return doorPromptText;
     }

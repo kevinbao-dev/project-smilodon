@@ -42,7 +42,6 @@ public class PlayerMovement : MonoBehaviour
     private bool isInventoryOpen;
 
     private bool isGrounded;
-    private bool cameraInputEnabled = true;
     private float airborneTime;
 
 

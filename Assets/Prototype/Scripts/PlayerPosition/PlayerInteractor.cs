@@ -10,6 +10,7 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private float interactDistance = 5.0f; 
     [SerializeField] private Vector3 screenCenter;
     [SerializeField] private LayerMask interactableLayers;
+    [SerializeField] private GameStateController gameStateController;
     private Interactable currentInteractable;
     private PlayerInputActions inputActions;
     private PlayerInventory inventory;
@@ -28,26 +29,27 @@ public class PlayerInteractor : MonoBehaviour
         }
         inputActions.Player.Interact.performed += ctx =>
         {
-            if (currentInteractable != null)
+            if (gameStateController != null && gameStateController.CanInteract)
             {
-                if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
+                if (currentInteractable != null)
                 {
-                    inventoryUI.CloseInventory();
-                }
+                    if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
+                    {
+                        inventoryUI.CloseInventory();
+                    }
+                    else
+                    {
+                        currentInteractable.Interact(this);
+                    }
+                } 
                 else
                 {
-                    currentInteractable.Interact(this);
-                }
-            } 
-            else
-            {
-                if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
-                {
-                    inventoryUI.CloseInventory();
+                    if (isInventoryOpen && inventoryUI != null && inventoryUI.gameObject.activeSelf)
+                    {
+                        inventoryUI.CloseInventory();
+                    }
                 }
             }
-
-
         };
 
         inventoryUI.OnInventoryOpenChanged += HandleInventoryOpenChanged;
@@ -99,7 +101,8 @@ public class PlayerInteractor : MonoBehaviour
             if (interactable != null)
             {
                 currentInteractable = interactable;
-                ShowPrompt(interactable.GetPromptText());
+                bool canInteract = gameStateController != null && gameStateController.CanInteract;
+                ShowPrompt(interactable.GetPromptText(canInteract));
                 return;
             }
         }

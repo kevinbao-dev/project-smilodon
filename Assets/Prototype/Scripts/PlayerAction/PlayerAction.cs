@@ -7,9 +7,11 @@ using System;
 public class PlayerAction : MonoBehaviour
 {
     [SerializeField] private Animator animator;
-    [SerializeField] private float primaryActionCooldown = 1f;
+    //TODO: decide if needed? cooldown is currently determine by primary action coroutine completion
+    //[SerializeField] private float primaryActionCooldown = 1f;
     [SerializeField] private AttackHitbox attackHitbox;
     [SerializeField] private float attackDuration = 0.75f;
+    [SerializeField] private GameStateController gameStateController;
     private PlayerInputActions playerInputActions;
     private PlayerInventory playerInventory;
     private PlayerInventoryUI playerInventoryUI;
@@ -59,16 +61,18 @@ public class PlayerAction : MonoBehaviour
     //TODO: Refactor input logic to use gamestatecontroller.
     private void Update()
     {
-        if (playerInputActions.Player.LeftClick.IsPressed())
+        if (gameStateController != null && gameStateController.CanAttack)
         {
-            TryPrimaryAction();
-        }
+            if (playerInputActions.Player.LeftClick.IsPressed())
+            {
+                TryPrimaryAction();
+            }
 
-        playerInputActions.Player.RightClick.performed += ctx =>
-        {
-            HandleSecondaryAction();
-        };
-        
+            playerInputActions.Player.RightClick.performed += ctx =>
+            {
+                HandleSecondaryAction();
+            };
+        }
     }
 
     private void TryPrimaryAction()

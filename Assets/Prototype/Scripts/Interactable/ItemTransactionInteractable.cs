@@ -13,9 +13,11 @@ public class ItemTransactionInteractable : Interactable
             inventoryUi.OpenItemTransactionSystem(itemTransactionSystem);
         }
     }
-    public override string GetPromptText()
+    public override string GetPromptText(bool canInteract)
     {
-        return $"{interactableName}\n──────────\n[E] Use";
+        return canInteract 
+            ? $"{interactableName}\n[E] Use"
+            : $"{interactableName}";
     }
 
     public void HandleItemTransactionExitRadius(PlayerInteractor playerInteractor, ItemTransactionSystem exitedTransactionSystem)

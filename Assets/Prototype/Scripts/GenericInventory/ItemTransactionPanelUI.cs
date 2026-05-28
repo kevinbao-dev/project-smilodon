@@ -42,6 +42,28 @@ public class ItemTransactionPanelUI : MonoBehaviour
         Refresh();
     }
 
+    private void OnEnable()
+    {
+        if (playerInventory != null)
+        {
+            playerInventory.OnInventoryUpdated += HandleInventoryUpdated;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (playerInventory != null)
+        {
+            playerInventory.OnInventoryUpdated -= HandleInventoryUpdated;
+        }
+    }
+
+    private void HandleInventoryUpdated()
+    {
+        if (selectedTransaction == null) return;
+        UpdateSelectedDetails();
+    }
+
     public void Refresh()
     {
         ClearRows();
@@ -118,7 +140,7 @@ public class ItemTransactionPanelUI : MonoBehaviour
         {
             if (i < selectedTransaction.costs.Count)
             {
-                costSlotUis[i].SetCost(selectedTransaction.costs[i]);
+                costSlotUis[i].SetCost(selectedTransaction.costs[i], playerInventory);
             }
             else
             {

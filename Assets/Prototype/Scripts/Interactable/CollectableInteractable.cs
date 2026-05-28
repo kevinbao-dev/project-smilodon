@@ -33,13 +33,18 @@ public class CollectableInteractable : Interactable
 
     }
 
-    public override string GetPromptText()
+    public override string GetPromptText(bool canInteract)
     {
         string itemAndQuantity = quantity > 1
             ? $"{itemData.itemName} x{quantity.ToString()}"
             : $"{itemData.itemName}";
+        
+        if (canInteract)
+        {
+            itemAndQuantity += "\n[E] Pick Up";
+        }
 
-        return $"{itemAndQuantity}\n──────────\n[E] Pick Up"; 
+        return itemAndQuantity; 
     }
 
 }

@@ -16,9 +16,16 @@ public class BuildableData : ScriptableObject
 
     [Header("Placement")]
     public GameObject buildablePrefab;
+    public GameObject placedPrefab;
     public float placementRange = 10f;
     public Vector3 placementOffset;
 
     [Header("Cost")]
     public List<ItemCost> costs = new();
+
+    [Header("Placement Settings")]
+    public Vector3 overlapBoxHalfExtents = new Vector3(0.1f, 0.1f, 0.1f);
+    public float overlapCheckYOffset = 0.25f;
+    public float snapOutwardOffset = 0f;
+    public float snapSearchRadius = 0.35f;
 }

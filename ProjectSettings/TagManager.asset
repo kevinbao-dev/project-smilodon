@@ -18,8 +18,8 @@ TagManager:
   - Enemy
   - DroppedItemPhysics
   - DroppedItemPickupTrigger
-  - 
-  - 
+  - Buildable
+  - BuildableSnapPoint
   - 
   - 
   - 

@@ -23,6 +23,8 @@ public class ItemTransactionSystem : MonoBehaviour
         return true;
     }   
 
+    //TODO refactor to reference count / consume methods from inventory container directly
+
     public bool TryTransaction(InventoryContainer inventory, ItemTransactionData transaction)
     {
         if (!CanAffordTransaction(inventory, transaction))

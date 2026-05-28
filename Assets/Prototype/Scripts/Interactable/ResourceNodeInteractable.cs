@@ -21,9 +21,9 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         return;
     } 
 
-    public override string GetPromptText()
+    public override string GetPromptText(bool canInteract)
     {
-        return $"{resourceName}\n──────────\n";
+        return $"{resourceName}";
     }
 
     public void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot)

@@ -16,6 +16,7 @@ public class InventoryContainer : MonoBehaviour
     [SerializeField] private float dropForce = 4f;
 
     public event Action<List<InventorySlot>> OnInventoryChanged;
+    public event Action OnInventoryUpdated;
 
     protected virtual void Awake()
     {
@@ -30,6 +31,7 @@ public class InventoryContainer : MonoBehaviour
     public void NotifyChanged()
     {
         OnInventoryChanged?.Invoke(slots);
+        OnInventoryUpdated?.Invoke();
     }
 
     public int AddObject(ItemData itemData, int quantity)
@@ -146,5 +148,69 @@ public class InventoryContainer : MonoBehaviour
         }
         return false;
     }
+    
+    public bool HasItem(ItemCost cost) => (CountItem(cost.itemData) >= cost.quantity);
+    
+    public bool HasItems(List<ItemCost> costs)
+    {
+        foreach (ItemCost cost in costs)
+        {
+            if (CountItem(cost.itemData) < cost.quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public void ConsumeItems(List<ItemCost> costs)
+    {
+        foreach (ItemCost cost in costs)
+        {
+            RemoveItem(cost.itemData, cost.quantity);
+        }
+        NotifyChanged();
+    }
+
+    public void RemoveItem(ItemData itemToRemove, int quantityToRemove)
+    {
+        int remainingQuantity = quantityToRemove;
+        
+        foreach (InventorySlot slot in GetSlots())
+        {
+            if (slot.IsEmpty || slot.itemData != itemToRemove) continue;
+
+            int toRemove = Mathf.Min(slot.quantity, quantityToRemove);
+
+            slot.quantity -= toRemove;
+            remainingQuantity -= toRemove;
+
+            if (slot.quantity <= 0)
+            {
+                slot.Clear();
+            }
+
+            if (remainingQuantity <= 0)
+            {
+                return;
+            }
+            
+        }
+    }
+
+    public int CountItem(ItemData itemData)
+    {
+        int totalCount = 0;
+        foreach (InventorySlot slot in GetSlots())
+        {
+            if (!slot.IsEmpty && slot.itemData == itemData)
+            {
+                totalCount += slot.quantity;
+            }
+        }
+        return totalCount;
+    }
+    
 
 }
