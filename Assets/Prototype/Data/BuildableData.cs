@@ -4,6 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "BuildableData", menuName = "Scriptable Objects/BuildableData")]
 public class BuildableData : ScriptableObject
 {
+    [Header("Config")]
+    public string buildableId;
+    
     [Header("Display")]
     public string displayName;
     public Sprite icon;

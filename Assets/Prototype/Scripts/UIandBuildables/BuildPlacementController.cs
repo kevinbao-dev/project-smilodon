@@ -9,6 +9,7 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private Transform previewParent;
     [SerializeField] private BuildableDisplayUI selectedBuildableDisplay;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private WorldBuildableManager worldBuildableManager;
     [SerializeField] private GameObject selectedBuildableDisplayRoot;
     [SerializeField] private PlayerInventory playerInventory;
 
@@ -563,6 +564,14 @@ public class BuildPlacementController : MonoBehaviour
             Destroy(effect, 1.5f);
         }
 
+        PlacedBuildable placedBuildable = placedObject.GetComponent<PlacedBuildable>();
+
+        if (placedBuildable != null)
+        {
+            placedBuildable.buildableData = selectedBuildable;
+            worldBuildableManager.RegisterBuildable(placedBuildable);
+        }
+
     }
 
     private void RotatePreview()
@@ -603,12 +612,14 @@ public class BuildPlacementController : MonoBehaviour
         if (destroyEffectPrefab != null)
         {
             GameObject effect = Instantiate(
-                placementEffectPrefab,
+                destroyEffectPrefab,
                 selectedPlacedBuildable.gameObject.transform.position,
                 Quaternion.identity
             );
             Destroy(effect, 1.5f);
         }
+        
+        worldBuildableManager.UnregisterBuildable(selectedPlacedBuildable);
         Destroy(selectedPlacedBuildable.gameObject);
         selectedPlacedBuildable = null;
     }

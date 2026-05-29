@@ -12,9 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4da3abe502e97c64ca7c5ef3832d3959, type: 3}
   m_Name: Smile
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: smile
   itemName: Smile
   icon: {fileID: 21300000, guid: 4c4016b074d822745b1be397ca3a4419, type: 3}
   description: A smile.
   stackSize: 99
+  damage: 100
   equippedPrefab: {fileID: 0}
+  droppedPrefab: {fileID: 0}
+  collectablePrefab: {fileID: 0}
   itemType: 0
+  combatData: {fileID: 0}

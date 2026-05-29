@@ -66,8 +66,10 @@ public class PauseMenuUI : MonoBehaviour
 
     public void SaveGame()
     {
-        Debug.Log("Save game requested");
-        //TODO: implement SaveSystem.SaveGame();
+        if (gameStateController != null)
+        {
+            gameStateController.RequestSaveGame();
+        }
     }
 
     public void ReturnToMainMenu()

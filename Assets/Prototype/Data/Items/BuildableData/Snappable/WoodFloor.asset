@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e641bdc2f3ae9e408b800df086b801c, type: 3}
   m_Name: WoodFloor
   m_EditorClassIdentifier: Assembly-CSharp::BuildableData
+  buildableId: wood_floor
   displayName: Wood Floor
   icon: {fileID: 21300000, guid: 43bc46f8de7a82340a8d570bf3910153, type: 3}
   description: A wood foundation for home.
@@ -21,7 +22,7 @@ MonoBehaviour:
   placementOffset: {x: 0, y: 0, z: 0}
   costs:
   - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
-    quantity: 0
+    quantity: 1
   overlapBoxHalfExtents: {x: 0.9, y: 0.25, z: 0.9}
   overlapCheckYOffset: 0.25
   snapOutwardOffset: 1.5

@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+
+[Serializable]
+public class SaveGameData
+{
+    public SerializableVector3 playerPosition;
+    public List<InventorySaveData> inventoryItems = new();
+    public List<PlacedBuildableSaveData> placedBuildables = new();
+}
+
+[Serializable]
+public class SerializableVector3
+{
+    public float x;
+    public float y;
+    public float z;
+
+    public SerializableVector3(UnityEngine.Vector3 vector)
+    {
+        x = vector.x;
+        y = vector.y; 
+        z = vector.z;
+    }
+}
+
+[Serializable]
+public class InventorySaveData
+{
+    public string itemId;
+    public int index;
+    public int quantity;
+}
+
+[Serializable]
+public class PlacedBuildableSaveData
+{
+    public string buildableId;
+    public SerializableVector3 position;
+    public SerializableVector3 rotation;
+}

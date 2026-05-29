@@ -11,6 +11,7 @@ public class GameStateController : MonoBehaviour
     [SerializeField] private PlayerEquipment playerEquipment;
     [SerializeField] private PauseMenuUI pauseMenuUI;
     [SerializeField] private TMP_Text displayStateText;
+    [SerializeField] private SaveController saveController;
 
     public GameState CurrentState { get; private set; } = GameState.Playing;
     public event Action<string> OnStatusShowMessageRequested;
@@ -227,5 +228,15 @@ public class GameStateController : MonoBehaviour
     {
         if (CurrentState != GameState.BuildCatalog) return;
         SetState(GameState.BuildMode);
+    }
+
+    public void RequestSaveGame()
+    {
+        //TODO: change this eventually / rethink - might need autosave
+        if (CurrentState != GameState.Paused) return;
+        if (saveController == null) return;
+
+        bool success = saveController.SaveGame();
+        BroadcastFeedbackMessage(success ? "Saved successfully" : "Save failed");
     }
 }

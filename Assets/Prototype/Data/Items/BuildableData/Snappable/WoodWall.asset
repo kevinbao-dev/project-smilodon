@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e641bdc2f3ae9e408b800df086b801c, type: 3}
   m_Name: WoodWall
   m_EditorClassIdentifier: Assembly-CSharp::BuildableData
+  buildableId: wood_wall
   displayName: Wood Wall
   icon: {fileID: 21300000, guid: 0f6c08e3c1d9f6b4cbd8aab9592134a4, type: 3}
   description: A safe barrier from the harsh outdoors.

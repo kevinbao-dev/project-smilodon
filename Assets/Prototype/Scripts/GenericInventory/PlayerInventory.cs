@@ -82,6 +82,28 @@ public class PlayerInventory : InventoryContainer
         return slots[selectedHotbarIndex];
     }
 
+    public List<InventorySaveData> GetSaveData()
+    {
+        List<InventorySaveData> inventorySaveData = new();
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            InventorySlot slot = slots[i];
+            if (slot.IsEmpty || slot.itemData == null) continue;
+
+            inventorySaveData.Add(
+                new InventorySaveData
+                {
+                    itemId = slot.itemData.itemId,
+                    index = i,
+                    quantity = slot.quantity
+                }
+            );
+        }
+
+        return inventorySaveData;
+    }
+
     public List<InventorySlot> GetInventorySlots() => GetSlots();
     public int GetSelectedHotbarIndex() => selectedHotbarIndex;
     public int GetHotbarSize() => hotbarSize;

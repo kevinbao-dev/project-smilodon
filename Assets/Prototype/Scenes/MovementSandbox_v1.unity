@@ -460,6 +460,7 @@ MonoBehaviour:
   previewParent: {fileID: 1764746314}
   selectedBuildableDisplay: {fileID: 552665670}
   gameStateController: {fileID: 197991395}
+  worldBuildableManager: {fileID: 1252693232}
   selectedBuildableDisplayRoot: {fileID: 482117693}
   playerInventory: {fileID: 9048209502957945107}
   maxPlacementDistance: 10
@@ -3142,6 +3143,7 @@ MonoBehaviour:
   playerEquipment: {fileID: 9048209502957945110}
   pauseMenuUI: {fileID: 1602826505}
   displayStateText: {fileID: 1125245330}
+  saveController: {fileID: 1633669505}
 --- !u!1 &206074130
 GameObject:
   m_ObjectHideFlags: 0
@@ -19585,6 +19587,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1249910175}
   m_CullTransparentMesh: 1
+--- !u!1 &1252693231
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1252693233}
+  - component: {fileID: 1252693232}
+  m_Layer: 0
+  m_Name: WorldBuildableManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1252693232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1252693231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e7b5327a7bbe7349931510e7e3f7aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldBuildableManager
+--- !u!4 &1252693233
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1252693231}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: -0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1258151765
 GameObject:
   m_ObjectHideFlags: 0
@@ -25802,6 +25848,53 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5385642fd311d664c8174d7dcc731854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventorySlotUI
+--- !u!1 &1633669504
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1633669506}
+  - component: {fileID: 1633669505}
+  m_Layer: 0
+  m_Name: SaveController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1633669505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1633669504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8174c745dc25da54ca7496876462acd9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveController
+  playerTransform: {fileID: 9048209502957945111}
+  playerInventory: {fileID: 9048209502957945107}
+  worldBuildableManager: {fileID: 1252693232}
+--- !u!4 &1633669506
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1633669504}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: -0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1636292030 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6637858359651764480, guid: 6ccad794e65699c449b6c9f20d778149, type: 3}
@@ -35178,6 +35271,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9259386e8826544290955fb7044b136, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerEquipment
+--- !u!4 &9048209502957945111 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8762019407852342198, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+  m_PrefabInstance: {fileID: 7494275698665019734}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -35193,3 +35291,5 @@ SceneRoots:
   - {fileID: 79605374}
   - {fileID: 407703177}
   - {fileID: 197991394}
+  - {fileID: 1633669506}
+  - {fileID: 1252693233}
