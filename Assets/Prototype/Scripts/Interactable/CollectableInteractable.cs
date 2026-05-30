@@ -2,10 +2,14 @@ using UnityEngine;
 
 public class CollectableInteractable : Interactable
 {
-    [SerializeField] private string itemId;
-    [SerializeField] private int quantity;
+    //TODO: figure out what to do with quantity. initialize with some setter? might need different values, default to 1 and make
+    // non serializeable for now
+    [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
     [SerializeField] private ItemData itemData;
+    [SerializeField] private string itemId;
+    private int quantity;
     public string ItemId => itemId;
+    public int Quantity => quantity;
     private string displayText;
     private PlayerInventory inventory;
 
@@ -13,12 +17,25 @@ public class CollectableInteractable : Interactable
     {
         inventory = GetComponent<PlayerInventory>();
         quantity = 1;
+
+        
+        if (worldCollectableInteractableManager == null)
+        {
+            worldCollectableInteractableManager =
+                FindAnyObjectByType<WorldCollectableInteractableManager>();
+        }
+        if (worldCollectableInteractableManager != null)
+        {
+            worldCollectableInteractableManager.RegisterCollectable(this);
+        }
     }
+    
     public override void Interact(PlayerInteractor playerInteractor)
     {
         int remainingItems = playerInteractor.GetPlayerInventory().AddObject(itemData, quantity);
         if (remainingItems == 0)
         {
+            worldCollectableInteractableManager.MarkCollected(this);
             Destroy(gameObject);
             displayText = quantity > 1
                 ? $"Gathered {itemData.itemName} x{quantity.ToString()}"

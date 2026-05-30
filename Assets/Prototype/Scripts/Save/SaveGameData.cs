@@ -12,6 +12,7 @@ public class SaveGameData
     public List<PlacedBuildableSaveData> placedBuildables = new();
     public List<string> destroyedNodes = new();
     public List<DroppedInteractableSaveData> droppedInteractables = new();
+    public List<string> collectedCollectables = new();
 }
 
 [Serializable]
@@ -50,14 +51,6 @@ public class PlacedBuildableSaveData
     public SerializableVector3 rotation;
 
     public List<InventorySaveData> inventoryItems;
-}
-
-[Serializable]
-public class CollectableInteractableData
-{
-    public string itemId;
-    public int quantity;
-    public SerializableVector3 rotation;
 }
 
 [Serializable]

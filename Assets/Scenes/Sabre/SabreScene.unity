@@ -272,6 +272,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 16851214}
   m_CullTransparentMesh: 1
+--- !u!1 &28571039
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 28571041}
+  - component: {fileID: 28571040}
+  m_Layer: 0
+  m_Name: WorldCollectableInteractableManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &28571040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 28571039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb9e3ce6d43fa1c4382adfbeeb0cf6b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldCollectableInteractableManager
+--- !u!4 &28571041
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 28571039}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.09794, y: 3.46059, z: 23.32483}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &35622451
 GameObject:
   m_ObjectHideFlags: 0
@@ -2797,9 +2841,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cbe05c97e89004419282d25402dd697, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  itemId: 
-  quantity: 0
+  worldCollectableInteractableManager: {fileID: 0}
   itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
+  itemId: wood_003
 --- !u!65 &187365616
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4258,6 +4302,10 @@ PrefabInstance:
     - target: {fileID: 5809804479770887903, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
       propertyPath: m_Name
       value: WoodPickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 5839538865227132510, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
+      propertyPath: itemId
+      value: wood_004
       objectReference: {fileID: 0}
     - target: {fileID: 5839538865227132510, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
       propertyPath: fadeText
@@ -13487,9 +13535,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cbe05c97e89004419282d25402dd697, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  itemId: 
-  quantity: 0
+  worldCollectableInteractableManager: {fileID: 0}
   itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
+  itemId: wood_002
 --- !u!65 &850291121
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -26061,6 +26109,7 @@ MonoBehaviour:
   cameraTransform: {fileID: 914428720}
   worldResourceNodeManager: {fileID: 1107655996}
   worldDroppedInteractableManager: {fileID: 775264032}
+  worldCollectableInteractableManager: {fileID: 28571040}
 --- !u!4 &1633669506
 Transform:
   m_ObjectHideFlags: 0
@@ -35000,6 +35049,10 @@ PrefabInstance:
       value: Wood (1)
       objectReference: {fileID: 0}
     - target: {fileID: 5839538865227132510, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
+      propertyPath: itemId
+      value: wood_001
+      objectReference: {fileID: 0}
+    - target: {fileID: 5839538865227132510, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
       propertyPath: quantity
       value: 100
       objectReference: {fileID: 0}
@@ -35531,3 +35584,4 @@ SceneRoots:
   - {fileID: 1252693233}
   - {fileID: 775264033}
   - {fileID: 1107655997}
+  - {fileID: 28571041}

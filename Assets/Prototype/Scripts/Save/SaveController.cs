@@ -12,6 +12,7 @@ public class SaveController : MonoBehaviour
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
     [SerializeField] private WorldDroppedInteractableManager worldDroppedInteractableManager;
+    [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
 
     private string SavePath => 
         Path.Combine(Application.persistentDataPath, "save.json");
@@ -32,6 +33,7 @@ public class SaveController : MonoBehaviour
             saveData.placedBuildables = worldBuildableManager.GetSaveData();
             saveData.destroyedNodes = worldResourceNodeManager.GetSaveData();
             saveData.droppedInteractables = worldDroppedInteractableManager.GetSaveData();
+            saveData.collectedCollectables = worldCollectableInteractableManager.GetSaveData();
 
             string json = JsonUtility.ToJson(saveData, true);
             File.WriteAllText(SavePath, json);
@@ -66,6 +68,7 @@ public class SaveController : MonoBehaviour
             LoadBuildables(saveData.placedBuildables);
             RemoveNodes(saveData.destroyedNodes);
             LoadDroppedInteractables(saveData.droppedInteractables);
+            RemoveCollectables(saveData.collectedCollectables);
 
             return true;
         }
@@ -84,6 +87,11 @@ public class SaveController : MonoBehaviour
             
             worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
         }
+    }
+
+    private void RemoveCollectables(List<string> collectedIds)
+    {
+        worldCollectableInteractableManager.RemoveCollected(collectedIds);
     }
 
     private void LoadBuildables(List<PlacedBuildableSaveData> placedBuildables)

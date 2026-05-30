@@ -609,6 +609,7 @@ public class BuildPlacementController : MonoBehaviour
         if (selectedPlacedBuildable == null) return;
 
         DropBuildableCosts(selectedPlacedBuildable);
+        //TODO: drop inventory items if buildable is a container. InventoryContainer = selectedPlacedBuildable.GetComponent<InventoryContainer> etc
         if (destroyEffectPrefab != null)
         {
             GameObject effect = Instantiate(
