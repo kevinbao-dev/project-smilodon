@@ -18,6 +18,10 @@ public class DroppedInteractable : Interactable
 
     private void Awake()
     {
+        if (worldDroppedInteractableManager == null)
+        {
+            worldDroppedInteractableManager = FindAnyObjectByType<WorldDroppedInteractableManager>();
+        }
         timer = 0f;
         if (quantity <= 0)
         {
@@ -27,16 +31,9 @@ public class DroppedInteractable : Interactable
 
     private void Start()
     {
-        Debug.Log("dropped item created");
-        if (worldDroppedInteractableManager == null)
-        {
-            worldDroppedInteractableManager = FindAnyObjectByType<WorldDroppedInteractableManager>();
-        }
-
         if (worldDroppedInteractableManager != null)
         {
-            
-            Debug.Log("dropped item registered");
+        
             worldDroppedInteractableManager.RegisterDroppedInteractable(this);
         }
     }
