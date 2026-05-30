@@ -104,6 +104,22 @@ public class PlayerInventory : InventoryContainer
         return inventorySaveData;
     }
 
+    public void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase database)
+    {
+        ClearInventory();
+
+        foreach (InventorySaveData savedItem in saveData)
+        {
+            ItemData itemData = database.GetItemById(savedItem.itemId);
+            if (itemData == null) continue;
+            if (savedItem.index < 0 || savedItem.index >= slots.Count) continue;
+
+            slots[savedItem.index].SetItem(itemData, savedItem.quantity);
+        }
+
+        NotifyChanged();
+    }
+
     public List<InventorySlot> GetInventorySlots() => GetSlots();
     public int GetSelectedHotbarIndex() => selectedHotbarIndex;
     public int GetHotbarSize() => hotbarSize;

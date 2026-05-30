@@ -1,3 +1,4 @@
+using UnityEngine;
 using System;
 using System.Collections.Generic;
 
@@ -5,8 +6,12 @@ using System.Collections.Generic;
 public class SaveGameData
 {
     public SerializableVector3 playerPosition;
+    public SerializableVector3 playerRotation;
+    public SerializableVector3 cameraRotation;
     public List<InventorySaveData> inventoryItems = new();
     public List<PlacedBuildableSaveData> placedBuildables = new();
+    public List<string> destroyedNodes = new();
+    public List<DroppedInteractableSaveData> droppedInteractables = new();
 }
 
 [Serializable]
@@ -21,6 +26,11 @@ public class SerializableVector3
         x = vector.x;
         y = vector.y; 
         z = vector.z;
+    }
+
+    public Vector3 ToVector3()
+    {
+        return new Vector3(x, y, z);
     }
 }
 
@@ -38,4 +48,20 @@ public class PlacedBuildableSaveData
     public string buildableId;
     public SerializableVector3 position;
     public SerializableVector3 rotation;
+}
+
+[Serializable]
+public class CollectableInteractableData
+{
+    public string itemId;
+    public int quantity;
+    public SerializableVector3 rotation;
+}
+
+[Serializable]
+public class DroppedInteractableSaveData
+{
+    public string itemId;
+    public int quantity;
+    public SerializableVector3 position;
 }

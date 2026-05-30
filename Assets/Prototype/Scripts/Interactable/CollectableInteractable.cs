@@ -2,8 +2,10 @@ using UnityEngine;
 
 public class CollectableInteractable : Interactable
 {
+    [SerializeField] private string itemId;
     [SerializeField] private int quantity;
     [SerializeField] private ItemData itemData;
+    public string ItemId => itemId;
     private string displayText;
     private PlayerInventory inventory;
 

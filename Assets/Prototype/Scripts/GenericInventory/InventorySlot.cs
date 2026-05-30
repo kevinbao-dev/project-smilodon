@@ -15,5 +15,10 @@ public class InventorySlot
         itemData = null;
         quantity = 0;
     }
+    public void SetItem(ItemData newItemData, int newQuantity)
+    {
+        itemData = newItemData;
+        quantity = newQuantity;
+    }
     
 }

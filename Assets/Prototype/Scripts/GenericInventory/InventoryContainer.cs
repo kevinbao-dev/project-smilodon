@@ -211,6 +211,14 @@ public class InventoryContainer : MonoBehaviour
         }
         return totalCount;
     }
+
+    public void ClearInventory()
+    {
+        foreach (InventorySlot slot in slots)
+        {
+            slot.Clear();
+        }
+    }
     
 
 }

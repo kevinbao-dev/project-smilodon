@@ -4,6 +4,7 @@ using System;
 
 public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 {
+    [SerializeField] private string nodeId;
     [SerializeField] private ItemType requiredType;
     [SerializeField] private int durability = 100;
     [SerializeField] private ItemData droppedItem;
@@ -14,12 +15,29 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
     [SerializeField] private Canvas damagePopupCanvas;
     [SerializeField] private float dropRadius = 1.0f;
     [SerializeField] private int maxStackPerDrop = 1;
+    [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
+    private bool isDestroyed;
+
+    public string NodeId => nodeId;
+    
     private string damageText;
 
+    private void Awake()
+    {
+        if (worldResourceNodeManager == null)
+        {
+            worldResourceNodeManager =
+                FindAnyObjectByType<WorldResourceNodeManager>();
+        }
+        if (worldResourceNodeManager != null)
+        {
+            worldResourceNodeManager.RegisterNode(this);
+        }
+    }
     public override void Interact(PlayerInteractor playerInteractor)
     {
         return;
-    } 
+    }
 
     public override string GetPromptText(bool canInteract)
     {
@@ -36,9 +54,11 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         {
             durability -= selectedSlot.itemData.damage;
             damageText = selectedSlot.itemData.damage.ToString();
-            if (durability <= 0)
+            if (durability <= 0 && !isDestroyed)
             {
+                isDestroyed = true;
                 DropItems(droppedItem, droppedItemQuantity);
+                worldResourceNodeManager.MarkDestroyed(this);
                 Destroy(gameObject);
             }
         }        

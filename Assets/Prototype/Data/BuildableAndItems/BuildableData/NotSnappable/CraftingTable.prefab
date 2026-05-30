@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6014428372203089615}
   - component: {fileID: 6793598690040516574}
   - component: {fileID: 6134421989876093041}
+  - component: {fileID: 509495111897396948}
   m_Layer: 0
   m_Name: CraftingTable
   m_TagString: Untagged
@@ -128,7 +129,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemTransactionInteractable
   itemTransactionSystem: {fileID: 6134421989876093041}
-  interactableName: CraftingTable
+  interactableName: Crafting Table
 --- !u!114 &6134421989876093041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144,7 +145,19 @@ MonoBehaviour:
   availableTransactions:
   - {fileID: 11400000, guid: 0ee00fb5390fce14dbebb596cc259837, type: 2}
   transactionResultText: {fileID: 0}
-  fadeText: {fileID: 2475910531797546523, guid: 90230558dee6136428dcdcd8c69aa2d0, type: 3}
+--- !u!114 &509495111897396948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3699691221789110744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a53fbf8df3313f42a34ee4d33cc2793, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacedBuildable
+  buildableData: {fileID: 11400000, guid: 7e2e6c763a5bbd349851a956e7014859, type: 2}
 --- !u!1 &4470015378105142181
 GameObject:
   m_ObjectHideFlags: 0

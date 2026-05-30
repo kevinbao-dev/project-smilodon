@@ -1,21 +1,44 @@
 using UnityEngine;
 public class DroppedInteractable : Interactable
-{
+{      
+    [SerializeField] private WorldDroppedInteractableManager worldDroppedInteractableManager;
     [SerializeField] private string droppedPromptText;
-    [SerializeField] private int quantity;
     [SerializeField] private ItemData itemData;
     [SerializeField] private float minPickupTime = 1.5f;
     [SerializeField] private float pickupSpeed = 10f;
     [SerializeField] private float pickupDistance = 0.35f;
+    private int quantity;
     private PlayerInteractor targetPlayer;
     private float timer;
     private bool canPickUp = false;
     private bool isBeingPulled = false;
 
+    public string ItemId => itemData != null ? itemData.itemId : "";
+    public int Quantity => quantity;
+
     private void Awake()
     {
-        quantity = 1;
         timer = 0f;
+        if (quantity <= 0)
+        {
+            quantity = 1;
+        }
+    }
+
+    private void Start()
+    {
+        Debug.Log("dropped item created");
+        if (worldDroppedInteractableManager == null)
+        {
+            worldDroppedInteractableManager = FindAnyObjectByType<WorldDroppedInteractableManager>();
+        }
+
+        if (worldDroppedInteractableManager != null)
+        {
+            
+            Debug.Log("dropped item registered");
+            worldDroppedInteractableManager.RegisterDroppedInteractable(this);
+        }
     }
 
     private void Update()
@@ -70,10 +93,16 @@ public class DroppedInteractable : Interactable
                 ? $"Gathered {itemData.itemName} x{quantity.ToString()}"
                 : $"Gathered {itemData.itemName}";
             ShowFeedback(displayResult);
+            worldDroppedInteractableManager.UnregisterDroppedInteractable(this);
             Destroy(gameObject);
             return;
-        } 
-        quantity = remainingItems;
+        }
+        else
+        {
+            quantity = remainingItems;
+            worldDroppedInteractableManager.UnregisterDroppedInteractable(this);
+            worldDroppedInteractableManager.RegisterDroppedInteractable(this);
+        }
     }
 
     public override string GetPromptText(bool canInteract)

@@ -6,6 +6,7 @@ public class BuildableData : ScriptableObject
 {
     [Header("Config")]
     public string buildableId;
+    public bool isSnappable;
     
     [Header("Display")]
     public string displayName;

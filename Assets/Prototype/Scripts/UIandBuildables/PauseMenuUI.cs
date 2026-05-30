@@ -6,6 +6,7 @@ public class PauseMenuUI : MonoBehaviour
     [SerializeField] private GameObject pauseMenuRoot;
     [SerializeField] private GameObject settingsPanelRoot;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
     
     public bool IsPaused {get; private set; }
 
@@ -73,11 +74,9 @@ public class PauseMenuUI : MonoBehaviour
     }
 
     public void ReturnToMainMenu()
-    {
-        // Time.timeScale = 1f;
-        //TODO: Replace with actual main menu scene manager;
-        Debug.Log("Exit to main menu requested");
-        // SceneManager.LoadScene("MainMenu");
+    {   
+        SaveGame();
+        SceneManager.LoadScene(mainMenuSceneName);
     }
 
     public void QuitGame()

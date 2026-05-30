@@ -8,6 +8,10 @@ public class SaveController : MonoBehaviour
     [SerializeField] private Transform playerTransform;
     [SerializeField] private PlayerInventory playerInventory;
     [SerializeField] private WorldBuildableManager worldBuildableManager;
+    [SerializeField] private GameDataDatabase gameDataDatabase;
+    [SerializeField] private Transform cameraTransform;
+    [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
+    [SerializeField] private WorldDroppedInteractableManager worldDroppedInteractableManager;
 
     private string SavePath => 
         Path.Combine(Application.persistentDataPath, "save.json");
@@ -21,9 +25,13 @@ public class SaveController : MonoBehaviour
             saveData.playerPosition = new SerializableVector3(
                 playerTransform.position
             );
-
+            saveData.playerRotation = new SerializableVector3(
+                playerTransform.eulerAngles
+            );
             saveData.inventoryItems = playerInventory.GetSaveData();
             saveData.placedBuildables = worldBuildableManager.GetSaveData();
+            saveData.destroyedNodes = worldResourceNodeManager.GetSaveData();
+            saveData.droppedInteractables = worldDroppedInteractableManager.GetSaveData();
 
             string json = JsonUtility.ToJson(saveData, true);
             File.WriteAllText(SavePath, json);
@@ -36,5 +44,111 @@ public class SaveController : MonoBehaviour
             Debug.Log($"Save failed: {e}");
             return false;
         }
+    }
+
+    public bool LoadGame()
+    {
+        try
+        {
+            if (!File.Exists(SavePath))
+            {
+                Debug.Log("No save file found");
+                return false;
+            }
+
+            string json = File.ReadAllText(SavePath);
+            SaveGameData saveData = JsonUtility.FromJson<SaveGameData>(json);
+            playerTransform.position = ResolvePlayerPosition(saveData); 
+            playerTransform.rotation = Quaternion.Euler(
+                saveData.playerRotation.ToVector3()
+            );
+            playerInventory.LoadSaveData(saveData.inventoryItems, gameDataDatabase);
+            LoadBuildables(saveData.placedBuildables);
+            RemoveNodes(saveData.destroyedNodes);
+            LoadDroppedInteractables(saveData.droppedInteractables);
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error occured on load: {e}");
+            return false;
+        }
+    }
+
+    private void RemoveNodes(List<string> destroyedNodeIds)
+    {
+        foreach (string nodeId in destroyedNodeIds)
+        {
+            if (nodeId == null) continue;
+            
+            worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
+        }
+    }
+
+    private void LoadBuildables(List<PlacedBuildableSaveData> placedBuildables)
+    {
+        foreach (PlacedBuildableSaveData saved in placedBuildables)
+        {
+            BuildableData buildableData = gameDataDatabase.GetBuildableById(saved.buildableId);
+
+            if (buildableData == null) continue;
+
+            GameObject placedObject = Instantiate(
+                buildableData.buildablePrefab,
+                saved.position.ToVector3(),
+                Quaternion.Euler(saved.rotation.ToVector3())
+            );
+
+            PlacedBuildable placedBuildable = placedObject.GetComponent<PlacedBuildable>();
+
+            if (placedBuildable != null)
+            {
+                placedBuildable.buildableData = buildableData;
+                worldBuildableManager.RegisterBuildable(placedBuildable);
+            }
+        }
+    }
+
+    private void LoadDroppedInteractables(List<DroppedInteractableSaveData> droppedInteractables)
+    {
+        if (droppedInteractables == null) return;
+
+        foreach (DroppedInteractableSaveData saved in droppedInteractables)
+        {
+            ItemData droppedItemData = gameDataDatabase.GetItemById(saved.itemId);
+            if (droppedItemData == null) continue;
+            if (droppedItemData.droppedPrefab == null) continue;
+            
+            GameObject droppedItem = Instantiate(
+                droppedItemData.droppedPrefab,
+                saved.position.ToVector3(),
+                Quaternion.identity
+            );
+
+            DroppedInteractable droppedInteractable = droppedItem.GetComponent<DroppedInteractable>();
+            if (droppedInteractable != null)
+            {
+                droppedInteractable.SetItem(droppedItemData, saved.quantity);
+                worldDroppedInteractableManager.RegisterDroppedInteractable(droppedInteractable);
+            }
+        }
+    }
+
+    public Vector3 ResolvePlayerPosition(SaveGameData saveData)
+    {
+        CharacterController controller = playerTransform.GetComponent<CharacterController>();
+        Vector3 playerPosition = saveData.playerPosition.ToVector3();
+
+        if (controller != null)
+        {
+            // Disable controller temporarily to prevent position resolution
+            controller.enabled = false;
+            playerPosition = saveData.playerPosition.ToVector3();
+            controller.enabled = true;
+            return playerPosition;
+        }
+
+        return playerPosition;
     }
 }

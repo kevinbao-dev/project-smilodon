@@ -220,7 +220,7 @@ public class BuildPlacementController : MonoBehaviour
     }
 
     private void UpdatePreviewPosition()
-    {
+    {   
         Ray ray = playerCamera.ScreenPointToRay(
             Mouse.current.position.ReadValue()
         );
@@ -239,9 +239,9 @@ public class BuildPlacementController : MonoBehaviour
 
             currentPreviewObject.transform.position = previewPosition;
             currentPreviewObject.transform.rotation = previewRotation;
-
+    
             bool freePlacementEnabled = false;
-            if (playerInputActions.Player.Sprint.IsPressed())
+            if (playerInputActions.Player.Sprint.IsPressed() || !selectedBuildable.isSnappable)
             {
                 freePlacementEnabled = true;
             }

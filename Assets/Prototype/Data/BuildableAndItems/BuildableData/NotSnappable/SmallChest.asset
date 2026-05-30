@@ -10,22 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5e641bdc2f3ae9e408b800df086b801c, type: 3}
-  m_Name: WoodWall
+  m_Name: SmallChest
   m_EditorClassIdentifier: Assembly-CSharp::BuildableData
-  buildableId: wood_wall
-  displayName: Wood Wall
-  icon: {fileID: 21300000, guid: 0f6c08e3c1d9f6b4cbd8aab9592134a4, type: 3}
-  description: A safe barrier from the harsh outdoors.
+  buildableId: small_chest
+  isSnappable: 0
+  displayName: Small Chest
+  icon: {fileID: 21300000, guid: 4e486971460b67e4e8d93ba2b5933e2a, type: 3}
+  description: A small chest for storage.
   category: 2
-  buildablePrefab: {fileID: 2471981260341188480, guid: 0e329c9dcce11e946a6a2ba54e9476f6, type: 3}
+  buildablePrefab: {fileID: 2658941450359610579, guid: df41ad64779314f4e843b158aba2401b, type: 3}
   placementRange: 10
   placementOffset: {x: 0, y: 0, z: 0}
-  costs:
-  - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
-    quantity: 0
-  overlapBoxHalfExtents: {x: 0.9, y: 0.25, z: 0.9}
+  costs: []
+  overlapBoxHalfExtents: {x: 0.1, y: 0.1, z: 0.1}
   overlapCheckYOffset: 0.25
   snapOutwardOffset: 0
   snapSearchRadius: 0.35
   previewRotationOffset: {x: 0, y: 0, z: 0}
-  previewSurfaceOffset: 1.05
+  previewSurfaceOffset: 0.5
