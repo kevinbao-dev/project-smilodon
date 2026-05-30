@@ -82,41 +82,10 @@ public class PlayerInventory : InventoryContainer
         return slots[selectedHotbarIndex];
     }
 
-    public List<InventorySaveData> GetSaveData()
-    {
-        List<InventorySaveData> inventorySaveData = new();
-
-        for (int i = 0; i < slots.Count; i++)
-        {
-            InventorySlot slot = slots[i];
-            if (slot.IsEmpty || slot.itemData == null) continue;
-
-            inventorySaveData.Add(
-                new InventorySaveData
-                {
-                    itemId = slot.itemData.itemId,
-                    index = i,
-                    quantity = slot.quantity
-                }
-            );
-        }
-
-        return inventorySaveData;
-    }
-
-    public void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase database)
+    public override void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase gameDatabase)
     {
         ClearInventory();
-
-        foreach (InventorySaveData savedItem in saveData)
-        {
-            ItemData itemData = database.GetItemById(savedItem.itemId);
-            if (itemData == null) continue;
-            if (savedItem.index < 0 || savedItem.index >= slots.Count) continue;
-
-            slots[savedItem.index].SetItem(itemData, savedItem.quantity);
-        }
-
+        base.LoadSaveData(saveData, gameDatabase);
         NotifyChanged();
     }
 

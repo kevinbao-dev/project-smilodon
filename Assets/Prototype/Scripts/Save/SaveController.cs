@@ -107,6 +107,15 @@ public class SaveController : MonoBehaviour
                 placedBuildable.buildableData = buildableData;
                 worldBuildableManager.RegisterBuildable(placedBuildable);
             }
+
+            InventoryContainer container = placedObject.GetComponent<InventoryContainer>();
+            if (container != null && saved.inventoryItems != null)
+            {
+                container.LoadSaveData(
+                    saved.inventoryItems,
+                    gameDataDatabase
+                );
+            }
         }
     }
 
@@ -138,9 +147,9 @@ public class SaveController : MonoBehaviour
     public Vector3 ResolvePlayerPosition(SaveGameData saveData)
     {
         CharacterController controller = playerTransform.GetComponent<CharacterController>();
-        Vector3 playerPosition = saveData.playerPosition.ToVector3();
+        Vector3 playerPosition = playerTransform.position;
 
-        if (controller != null)
+        if (controller != null && saveData.playerPosition != null)
         {
             // Disable controller temporarily to prevent position resolution
             controller.enabled = false;

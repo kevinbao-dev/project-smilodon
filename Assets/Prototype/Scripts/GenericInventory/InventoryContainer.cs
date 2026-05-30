@@ -164,6 +164,49 @@ public class InventoryContainer : MonoBehaviour
         return true;
     }
 
+    public virtual List<InventorySaveData> GetSaveData()
+    {
+        List<InventorySaveData> saveData = new();
+        List<InventorySlot> slots = GetSlots();
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            InventorySlot slot = slots[i];
+
+            if (slot.IsEmpty) continue;
+
+            saveData.Add(new InventorySaveData{
+                itemId = slot.itemData.itemId,
+                index = i,
+                quantity = slot.quantity
+            });
+        }
+
+        return saveData;
+    }
+
+    public virtual void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase gameDatabase)
+    {
+        if (saveData == null) return;
+
+        List<InventorySlot> slots = GetSlots();
+
+        foreach (InventorySlot slot in slots)
+        {
+            slot.Clear();
+        }
+
+        foreach (InventorySaveData savedItem in saveData)
+        {
+            ItemData itemData = gameDatabase.GetItemById(savedItem.itemId);
+
+            if (itemData == null) continue;
+            if (savedItem.index < 0 || savedItem.index >= slots.Count) continue;
+
+            slots[savedItem.index].SetItem(itemData, savedItem.quantity);
+        }
+    }
+
     public void ConsumeItems(List<ItemCost> costs)
     {
         foreach (ItemCost cost in costs)

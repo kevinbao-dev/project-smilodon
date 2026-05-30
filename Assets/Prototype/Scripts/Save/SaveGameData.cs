@@ -48,6 +48,8 @@ public class PlacedBuildableSaveData
     public string buildableId;
     public SerializableVector3 position;
     public SerializableVector3 rotation;
+
+    public List<InventorySaveData> inventoryItems;
 }
 
 [Serializable]

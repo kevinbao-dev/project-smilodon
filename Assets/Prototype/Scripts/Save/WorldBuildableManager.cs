@@ -29,10 +29,15 @@ public class WorldBuildableManager : MonoBehaviour
             if (buildable == null) continue;
             if (buildable.buildableData == null) continue;
 
+            InventoryContainer container = buildable.GetComponent<InventoryContainer>();
+
             saveData.Add(new PlacedBuildableSaveData{
                 buildableId = buildable.buildableData.buildableId,
                 position = new SerializableVector3(buildable.transform.position),
-                rotation = new SerializableVector3(buildable.transform.rotation.eulerAngles)
+                rotation = new SerializableVector3(buildable.transform.rotation.eulerAngles),
+                inventoryItems = container != null
+                    ? container.GetSaveData()
+                    : null
             });
         }
 
