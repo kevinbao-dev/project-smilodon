@@ -19,15 +19,11 @@ public class AttackHitbox : MonoBehaviour
             return;
         }
 
-        Interactable interactable = other.GetComponent<Interactable>();
-        if (interactable != null)
+        if (other.TryGetComponent(out IPrimaryActionTarget target))
         {
-            if (interactable is IPrimaryActionTarget primaryActionTarget)
+            if (!targets.Contains(target))
             {
-                if (!targets.Contains(primaryActionTarget))
-                {
-                    targets.Add(primaryActionTarget);
-                }
+                targets.Add(target);
             }
         }
     }
