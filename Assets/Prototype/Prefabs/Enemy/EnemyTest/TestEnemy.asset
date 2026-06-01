@@ -21,5 +21,5 @@ MonoBehaviour:
   attackCooldown: 2
   attackAngleMin: 15
   attackDamage: 1
-  hitVfxPrefab: {fileID: 3077343761403282166, guid: 25445b1062f69aa458a3e5dc07ea1c42, type: 3}
-  deathVfxPrefab: {fileID: 6441873369525384307, guid: 8598f81da08302742ac222c0decc237c, type: 3}
+  hitVfxPrefab: {fileID: 3077343761403282166, guid: ee8aa7c8cb356af4ca52cbc4e1c51e93, type: 3}
+  deathVfxPrefab: {fileID: 5162910912013668194, guid: 02f52f37859f53145ad5bee0de1d3182, type: 3}

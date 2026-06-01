@@ -1,4 +1,6 @@
 using UnityEngine;
+using System.Collections.Generic;
+using System;
 
 public class EnemyAction : MonoBehaviour
 {
@@ -6,6 +8,7 @@ public class EnemyAction : MonoBehaviour
     [SerializeField] private EnemyData enemyData;
 
     public bool IsAttacking {get; private set; }
+    public event Action<int> OnEnemyHitPlayer;
     private float lastAttackTime;
     private EnemyAnimator enemyAnimator;
 
@@ -38,7 +41,7 @@ public class EnemyAction : MonoBehaviour
         ResetActionState();
         if (enemyAttackHitbox != null)
         {
-           enemyAttackHitbox.OnHit += HandleEnemyHit; 
+           enemyAttackHitbox.OnEnemyHitPlayer += HandleEnemyHitPlayer; 
         }
     }
 
@@ -46,7 +49,7 @@ public class EnemyAction : MonoBehaviour
     {
         if (enemyAttackHitbox != null)
         {
-            enemyAttackHitbox.OnHit -= HandleEnemyHit;
+            enemyAttackHitbox.OnEnemyHitPlayer -= HandleEnemyHitPlayer;
         }
 
     }
@@ -78,9 +81,12 @@ public class EnemyAction : MonoBehaviour
         enemyAttackHitbox.DisableAttackHitbox();
     }
 
-    private void HandleEnemyHit(Collider other)
+    private void HandleEnemyHitPlayer(Collider other)
     {
-        Debug.Log($"Player hit by enemy: {other.name}");
-        // TODO: probably throw an action like PlayerHit or OnPlayerHit etc. and have a new class (PlayerHealth) listen / subscribe to it. do this later.
+        PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
+
+        if (playerHealth == null) return;
+
+        playerHealth.TakeDamage(enemyData.attackDamage);
     }
 }

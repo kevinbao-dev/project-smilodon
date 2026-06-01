@@ -10,6 +10,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
     [SerializeField] private Animator animator;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private PlayerStamina playerStamina;
 
     [Header("Movement")]
     [SerializeField] private float defaultSpeed = 5.0f;
@@ -51,6 +52,7 @@ public class PlayerMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         playerInventory = GetComponent<PlayerInventory>();
+        playerStamina = GetComponent<PlayerStamina>();
 
         playerInputActions = new PlayerInputActions();
 
@@ -109,6 +111,11 @@ public class PlayerMovement : MonoBehaviour
         HandleJumpAndGravity();
         Vector3 finalVelocity = horizontalVelocity + velocity;
         controller.Move(finalVelocity * Time.deltaTime);
+
+        if (IsSprinting())
+        {
+            playerStamina.DrainSprint(Time.deltaTime);
+        } 
     }
     private Vector3 HandleMove()
     {
@@ -126,7 +133,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (gameStateController != null && gameStateController.CanSprintAndWalk)
         {
-            if (playerInputActions.Player.Sprint.IsPressed())
+            if (playerInputActions.Player.Sprint.IsPressed() && playerStamina.CanSprint)
             {
                 currentSpeed = sprintSpeed;
             }
@@ -223,5 +230,15 @@ public class PlayerMovement : MonoBehaviour
             groundCheckRadius,
             jumpableLayers
         );
+    }
+
+    public bool IsSprinting()
+    {
+        return playerInputActions.Player.Sprint.IsPressed()
+            && movement.sqrMagnitude > 0.01f
+            && gameStateController != null
+            && gameStateController.CanSprintAndWalk
+            && playerStamina != null
+            && playerStamina.CanSprint;
     }
 }

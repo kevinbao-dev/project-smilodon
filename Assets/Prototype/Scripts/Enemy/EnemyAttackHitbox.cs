@@ -5,7 +5,7 @@ using System;
 public class EnemyAttackHitbox : MonoBehaviour
 {
     [SerializeField] private Collider hitbox;
-    public event Action<Collider> OnHit;
+    public event Action<Collider> OnEnemyHitPlayer;
     private readonly HashSet<Collider> hitTargets = new();
 
     public void Awake()
@@ -37,7 +37,7 @@ public class EnemyAttackHitbox : MonoBehaviour
         }
 
         hitTargets.Add(other);
-        OnHit?.Invoke(other);
+        OnEnemyHitPlayer?.Invoke(other);
     }
 
     public void EnableAttackHitbox()
