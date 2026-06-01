@@ -19,13 +19,24 @@ public class AttackHitbox : MonoBehaviour
             return;
         }
 
-        if (other.TryGetComponent(out IPrimaryActionTarget target))
+        IPrimaryActionTarget target = null;
+
+        if (!other.TryGetComponent(out target))
         {
-            if (!targets.Contains(target))
-            {
-                targets.Add(target);
-            }
+            target = other.GetComponentInParent<IPrimaryActionTarget>();
         }
+
+        if (target == null)
+        {
+            return;
+        }
+
+        if (!targets.Contains(target))
+        {
+            targets.Add(target);
+        }
+
+        
     }
 
     public void EnableAttackHitbox()

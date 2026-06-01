@@ -144,4 +144,9 @@ public class PlayerAction : MonoBehaviour
     {
         attackHitbox.DisableAttackHitbox();
     }
+
+    public void EndAttack()
+    {
+        isPrimaryActionExecuting = false;
+    }
 }

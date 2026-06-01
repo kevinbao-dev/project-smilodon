@@ -8,11 +8,19 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
     [SerializeField] private DamagePopup damagePopupPrefab;
     [SerializeField] private RectTransform damagePopupParent;
     [SerializeField] private Canvas damagePopupCanvas;
+    [SerializeField] private EnemyData enemyData;
     private int currentHealth;
+
+    public event Action<int, int> OnHealthChanged;
+    public event Action OnDied;
+
+    public string EnemyName => enemyData.enemyName;
+    public int CurrentHealth => currentHealth;
+    public int MaxHealth => enemyData.maxHealth;
 
     public void Awake()
     {
-        currentHealth = maxHealth;
+        currentHealth = enemyData.maxHealth;
     }
 
     public void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot)
@@ -31,10 +39,13 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
     private void TakeDamage(int damage)
     {
         currentHealth -= damage;
+        currentHealth = Mathf.Max(currentHealth, 0);
+        OnHealthChanged?.Invoke(currentHealth, MaxHealth);
         
+        DisplayDamage(damage.ToString());
+
         if (currentHealth <= 0) Die();
             
-        DisplayDamage(damage.ToString());
     }
 
     private void Die()

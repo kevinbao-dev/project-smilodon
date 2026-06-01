@@ -12,4 +12,9 @@ public class AnimationEventRelay : MonoBehaviour
     {
         playerAction.DisableAttackHitbox();
     }
+
+    public void EndAttack()
+    {
+        playerAction.EndAttack();
+    }
 }
