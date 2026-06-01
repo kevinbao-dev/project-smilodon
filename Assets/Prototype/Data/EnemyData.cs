@@ -15,4 +15,7 @@ public class EnemyData : ScriptableObject
     public float attackCooldown = 2f;
     public float attackAngleMin = 15f;
     public int attackDamage = 1;
+
+    public GameObject hitVfxPrefab;
+    public GameObject deathVfxPrefab;
 }

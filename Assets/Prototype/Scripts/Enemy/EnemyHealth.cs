@@ -9,6 +9,7 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
     [SerializeField] private RectTransform damagePopupParent;
     [SerializeField] private Canvas damagePopupCanvas;
     [SerializeField] private EnemyData enemyData;
+    [SerializeField] private EnemyVFX enemyVFX;
     private int currentHealth;
 
     public event Action<int, int> OnHealthChanged;
@@ -41,10 +42,15 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
         currentHealth -= damage;
         currentHealth = Mathf.Max(currentHealth, 0);
         OnHealthChanged?.Invoke(currentHealth, MaxHealth);
-        
+        enemyVFX.PlayHitVFX(transform.position);
+
         DisplayDamage(damage.ToString());
 
-        if (currentHealth <= 0) Die();
+        if (currentHealth <= 0)
+        {
+            Die();
+            enemyVFX.PlayDeathVFX(transform.position);
+        }
             
     }
 
