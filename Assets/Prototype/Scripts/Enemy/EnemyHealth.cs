@@ -29,9 +29,9 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
         //TODO: rework combat system here, perhaps playerACtion or PlayerCombatController etc. can handle damage calculations.
         // Also figure out what i want to do with hardcoded damage values for no item selected (punching)
         int playerDamage = 1;
-        if (selectedSlot != null && !selectedSlot.IsEmpty)
+        if (selectedSlot != null && !selectedSlot.IsEmpty && selectedSlot.itemData.weaponData != null)
         {
-            playerDamage = selectedSlot.itemData.damage;
+            playerDamage = selectedSlot.itemData.weaponData.damage;
         }
         
         TakeDamage(playerDamage);

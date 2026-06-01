@@ -205,6 +205,7 @@ public class InventoryContainer : MonoBehaviour
 
             slots[savedItem.index].SetItem(itemData, savedItem.quantity);
         }
+        NotifyChanged();
     }
 
     public void ConsumeItems(List<ItemCost> costs)

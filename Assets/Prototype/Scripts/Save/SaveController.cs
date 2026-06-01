@@ -81,12 +81,8 @@ public class SaveController : MonoBehaviour
 
     private void RemoveNodes(List<string> destroyedNodeIds)
     {
-        foreach (string nodeId in destroyedNodeIds)
-        {
-            if (nodeId == null) continue;
-            
-            worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
-        }
+        if (destroyedNodeIds == null || destroyedNodeIds.Count == 0) return;
+        worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
     }
 
     private void RemoveCollectables(List<string> collectedIds)

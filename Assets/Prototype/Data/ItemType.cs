@@ -7,5 +7,5 @@ public enum ItemType
     Pickaxe,
     Material,
     Weapon,
-    
+    Armor
 }

@@ -50,10 +50,10 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         {
             damageText = $"Requires {requiredType.ToString()}";
         } 
-        else if (requiredType == selectedSlot.itemData.itemType)
+        else if (requiredType == selectedSlot.itemData.itemType && selectedSlot.itemData.weaponData != null)
         {
-            durability -= selectedSlot.itemData.damage;
-            damageText = selectedSlot.itemData.damage.ToString();
+            durability -= selectedSlot.itemData.weaponData.damage;
+            damageText = selectedSlot.itemData.weaponData.damage.ToString();
             if (durability <= 0 && !isDestroyed)
             {
                 isDestroyed = true;

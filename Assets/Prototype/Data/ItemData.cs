@@ -10,11 +10,11 @@ public class ItemData : ScriptableObject
     public Sprite icon;
     public string description;
     public int stackSize = 99;
-    public int damage = 100;
 
     public GameObject equippedPrefab;
     public GameObject droppedPrefab;
     public GameObject collectablePrefab;
     public ItemType itemType; 
-    public CombatData combatData;
+    public WeaponData weaponData;
+    public ArmorData armorData;
 }

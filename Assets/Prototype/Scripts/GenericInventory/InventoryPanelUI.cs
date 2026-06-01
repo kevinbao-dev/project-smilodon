@@ -21,7 +21,6 @@ public class InventoryPanelUI : MonoBehaviour
                 GetComponentsInChildren<InventorySlotUI>(true)
             );
         }
-    
         InitializeSlots();
         Refresh();
     }

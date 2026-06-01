@@ -6,7 +6,6 @@ using UnityEngine.EventSystems;
 using TMPro;
 using UnityEngine.UI;
 
-
 public class PlayerInventoryUI : MonoBehaviour
 {
     [SerializeField] private PlayerInventory playerInventory;
@@ -24,9 +23,11 @@ public class PlayerInventoryUI : MonoBehaviour
     [SerializeField] private RectTransform inventoryPanelRect;
     [SerializeField] private RectTransform storagePanelRect;
     [SerializeField] private RectTransform transactionPanelRect;
+    [SerializeField] private RectTransform equipmentPanelRect;
     [SerializeField] private Texture2D cursorTexture;
     [SerializeField] private Vector2 cursorHotspot;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private EquipmentPanelUI equipmentPanelUI;
 
     private PlayerInputActions playerInputActions;
     private bool isInventoryOpen;
@@ -37,6 +38,9 @@ public class PlayerInventoryUI : MonoBehaviour
     private InventorySlot cursorInventory;
     private InventoryContainer cursorOriginalContainer;
     private int cursorOriginalSlotIndex = -1;
+    private int cursorOriginalEquipmentIndex = -1;
+
+    private Mouse currentMouse;
 
     private void Awake()
     {
@@ -45,12 +49,20 @@ public class PlayerInventoryUI : MonoBehaviour
             playerInventory = GetComponent<PlayerInventory>();
         }
         playerInputActions = new PlayerInputActions();
-        
+        currentMouse = Mouse.current;
     }
+
     private void Start()
     {   
         playerInventoryPanel.Bind(playerInventory);
         hotbarPanelUI.Bind(playerInventory);
+
+        if (equipmentPanelUI != null)
+        {
+            equipmentPanelUI.Bind(playerInventory.GetEquipmentSlots());
+            equipmentPanelUI.OnEquipmentSlotClicked += HandleEquipmentSlotClicked;
+            equipmentPanelUI.OnEquipmentSlotHoveredChanged += HandleEquipmentSlotHoveredChanged;
+        }
 
         playerInventoryPanel.OnPanelSlotClicked += HandlePanelSlotClicked;
         playerInventoryPanel.OnPanelSlotHoveredChanged += HandlePanelSlotHoveredChanged;
@@ -68,19 +80,22 @@ public class PlayerInventoryUI : MonoBehaviour
         cursorInventory = new InventorySlot();
         UpdateCursorVisual();
         hotbarPanelUI.Refresh();
-        
     }
+
     private void OnEnable()
     {
         playerInputActions.Enable();
         playerInventory.OnInventoryChanged += HandleInventoryChanged;
         playerInventory.OnHotbarSelectionChanged += HandleHotbarSelectionChanged;
+        playerInventory.OnEquipmentChanged += HandleEquipmentChanged;
     }
+
     private void OnDisable()
     {
         playerInputActions.Disable();
         playerInventory.OnInventoryChanged -= HandleInventoryChanged;
         playerInventory.OnHotbarSelectionChanged -= HandleHotbarSelectionChanged;
+        playerInventory.OnEquipmentChanged -= HandleEquipmentChanged;
     }
     
     private void RefreshUI()
@@ -89,16 +104,12 @@ public class PlayerInventoryUI : MonoBehaviour
         playerInventoryPanel.Refresh();
         hotbarPanelUI.Refresh();
 
-        if (storagePanelUI.gameObject.activeSelf)
-        {
-            storagePanelUI.Refresh();
-        }
+        if (equipmentPanelUI != null) equipmentPanelUI.Refresh();
 
-        if (transactionPanelUI.gameObject.activeSelf)
-        {
-            transactionPanelUI.Refresh();
-        }
+        if (storagePanelUI.gameObject.activeSelf) storagePanelUI.Refresh();
+        if (transactionPanelUI.gameObject.activeSelf) transactionPanelUI.Refresh();
     }
+
     private void SetInventoryCursor()
     {
         cursorHotspot = new Vector2(cursorTexture.width / 2f, cursorTexture.height / 2f);
@@ -112,78 +123,85 @@ public class PlayerInventoryUI : MonoBehaviour
         {
             playerInventoryPanel.Refresh();
         }
-
     }
 
     private void Update()
     {
+        if (currentMouse == null) return;
+
+        Vector2 mousePosition = currentMouse.position.ReadValue();
+
         if (!cursorInventory.IsEmpty)
         {
-            cursorItemHolderVisual.position = Mouse.current.position.ReadValue();
+            cursorItemHolderVisual.position = mousePosition;
         }
         
-        //TODO: Refactor input logic to use gamestatecontroller.
         if (isInventoryOpen && !cursorInventory.IsEmpty && playerInputActions.Player.DropItem.triggered)
         {
-            cursorOriginalContainer.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
-            cursorOriginalSlotIndex = -1;
-            cursorOriginalContainer = null;
-            UpdateCursorVisual();
+            DropCursorItemToWorld();
         }
         
-    //TODO: Refactor input logic to use gamestatecontroller.
         if (isInventoryOpen && !cursorInventory.IsEmpty && playerInputActions.Player.LeftClick.triggered)
         {   
             bool mouseInsideStorage = false;
             bool mouseInsideTransaction = false;
-            bool mouseInsideInventory = RectTransformUtility.RectangleContainsScreenPoint(
-                inventoryPanelRect,
-                Mouse.current.position.ReadValue()
-            );
+            bool mouseInsideEquipment = false;
+            bool mouseInsideInventory = RectTransformUtility.RectangleContainsScreenPoint(inventoryPanelRect, mousePosition);
 
             if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf)
             {
-                mouseInsideStorage = RectTransformUtility.RectangleContainsScreenPoint(
-                    storagePanelRect,
-                    Mouse.current.position.ReadValue()
-                );
+                mouseInsideStorage = RectTransformUtility.RectangleContainsScreenPoint(storagePanelRect, mousePosition);
             }
 
             if (transactionPanelUI != null && transactionPanelUI.gameObject.activeSelf)
             {
-                mouseInsideTransaction = RectTransformUtility.RectangleContainsScreenPoint(
-                    transactionPanelRect,
-                    Mouse.current.position.ReadValue()
-                );
+                mouseInsideTransaction = RectTransformUtility.RectangleContainsScreenPoint(transactionPanelRect, mousePosition);
+            }
+
+            if (equipmentPanelRect != null && equipmentPanelUI.gameObject.activeSelf)
+            {
+                mouseInsideEquipment = RectTransformUtility.RectangleContainsScreenPoint(equipmentPanelRect, mousePosition);
             }
             
-            if (!mouseInsideInventory && !mouseInsideStorage && !mouseInsideTransaction)
+            if (!mouseInsideInventory && !mouseInsideStorage && !mouseInsideTransaction && !mouseInsideEquipment)
             {
-                cursorOriginalContainer.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
-                cursorOriginalSlotIndex = -1;
-                cursorOriginalContainer = null;
-                UpdateCursorVisual();
+                DropCursorItemToWorld();
             }
         }
     }
 
+    private void DropCursorItemToWorld()
+    {
+        if (cursorOriginalContainer != null)
+        {
+            cursorOriginalContainer.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
+        }
+        else
+        {
+            playerInventory.DropItemFromSlot(cursorInventory, cursorInventory.quantity);
+        }
+                
+        cursorOriginalSlotIndex = -1;
+        cursorOriginalEquipmentIndex = -1;
+        cursorOriginalContainer = null;
+        cursorInventory.Clear();
+        UpdateCursorVisual();
+    }
+
     private void UpdateCursorVisual()
     {
-        bool hasItem = !cursorInventory.IsEmpty;
-
-        if (!hasItem)
+        if (cursorInventory.IsEmpty)
         {
             cursorItemIcon.enabled = false;
             cursorQuantityText.text = "";
             return;
         }
 
-        ItemData cursorItem = cursorInventory.itemData;
         cursorItemIcon.enabled = true;
-
-        cursorItemIcon.sprite = cursorItem.icon;
+        cursorItemIcon.sprite = cursorInventory.itemData.icon;
         cursorQuantityText.text = cursorInventory.quantity > 1 ? cursorInventory.quantity.ToString() : "";
     }
+
     public void OpenInventory()
     {
         isInventoryOpen = true;
@@ -202,16 +220,46 @@ public class PlayerInventoryUI : MonoBehaviour
 
     public void CloseInventory()
     {
-        List<InventorySlot> slots = playerInventory.GetSlots();
-        if (!cursorInventory.IsEmpty && cursorOriginalSlotIndex >= 0 && cursorOriginalContainer != null)
+        if (!cursorInventory.IsEmpty)
         {
-            InventorySlot originalSlot = cursorOriginalContainer.GetSlots()[cursorOriginalSlotIndex];
-            originalSlot.itemData = cursorInventory.itemData;
-            originalSlot.quantity += cursorInventory.quantity;
+            // Safely attempt to return item to its originating slot if it matches criteria
+            if (cursorOriginalSlotIndex >= 0 && cursorOriginalContainer != null)
+            {
+                InventorySlot originalSlot = cursorOriginalContainer.GetSlots()[cursorOriginalSlotIndex];
+                if (originalSlot.IsEmpty || originalSlot.itemData == cursorInventory.itemData)
+                {
+                    originalSlot.itemData = cursorInventory.itemData;
+                    originalSlot.quantity += cursorInventory.quantity;
+                    cursorOriginalContainer.NotifyChanged();
+                }
+                else
+                {
+                    // Fallback to avoid destroying or overlaying items
+                    playerInventory.AddObject(cursorInventory.itemData, cursorInventory.quantity);
+                }
+            }
+            else if (cursorOriginalEquipmentIndex >= 0)
+            {
+                var eqSlots = playerInventory.GetEquipmentSlots();
+                if (eqSlots[cursorOriginalEquipmentIndex].IsEmpty)
+                {
+                    eqSlots[cursorOriginalEquipmentIndex].SetItem(cursorInventory.itemData);
+                    playerInventory.NotifyEquipmentChanged();
+                }
+                else
+                {
+                    playerInventory.AddObject(cursorInventory.itemData, cursorInventory.quantity);
+                }
+            }
+            else
+            {
+                playerInventory.AddObject(cursorInventory.itemData, cursorInventory.quantity);
+            }
         }
 
         cursorInventory.Clear();
         cursorOriginalSlotIndex = -1;
+        cursorOriginalEquipmentIndex = -1;
         cursorOriginalContainer = null;
         ClearHoveredSlots();
         UpdateCursorVisual();
@@ -233,15 +281,9 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         playerInventoryPanel.SetHovered(-1);
         hotbarPanelUI.SetHovered(-1);
-        if (storagePanelUI != null)
-        {
-            storagePanelUI.SetHovered(-1);
-        }
-        
-        if (transactionPanelUI != null)
-        {
-            transactionPanelUI.SetHovered(-1);
-        }
+        if (storagePanelUI != null) storagePanelUI.SetHovered(-1);
+        if (transactionPanelUI != null) transactionPanelUI.SetHovered(-1);
+        if (equipmentPanelUI != null) equipmentPanelUI.SetHovered(-1);
     }
 
     private void HandlePanelSlotClicked(InventoryContainer container, int index, PointerEventData.InputButton button)
@@ -252,12 +294,10 @@ public class PlayerInventoryUI : MonoBehaviour
         if (button == PointerEventData.InputButton.Left)
         {
             HandleSlotLeftClicked(container, index, shiftHeld, ctrlHeld);
-            return;
         }
-        if (button == PointerEventData.InputButton.Right)
+        else if (button == PointerEventData.InputButton.Right)
         {
             HandleSlotRightClicked(container, index, shiftHeld, ctrlHeld);
-            return;
         }
     }
 
@@ -267,9 +307,11 @@ public class PlayerInventoryUI : MonoBehaviour
         List<InventorySlot> slots = container.GetSlots();
         InventorySlot clickedSlot = slots[index];
         
-        if (shiftHeld && !ctrlHeld && cursorInventory.IsEmpty && !clickedSlot.IsEmpty && clickedSlot.quantity >= 1) PickUpHalfSlot(container, index, clickedSlot);
-
-        if (!shiftHeld && !ctrlHeld)
+        if (shiftHeld && !ctrlHeld && cursorInventory.IsEmpty && !clickedSlot.IsEmpty && clickedSlot.quantity >= 1) 
+        {
+            PickUpHalfSlot(container, index, clickedSlot);
+        }
+        else if (!shiftHeld && !ctrlHeld)
         {
             if (cursorInventory.IsEmpty)
             {
@@ -278,37 +320,28 @@ public class PlayerInventoryUI : MonoBehaviour
             }
             else
             {
-                if (clickedSlot.IsEmpty)
+                if (clickedSlot.IsEmpty || (clickedSlot.itemData == cursorInventory.itemData && !clickedSlot.IsFull()))
                 {
                     PlaceOneFromCursor(container, index, clickedSlot);
                 }
-                else
-                {
-                    if (clickedSlot.itemData == cursorInventory.itemData && !clickedSlot.IsFull())
-                    {
-                        PlaceOneFromCursor(container, index, clickedSlot);
-                    }
-                }   
             }
         }
         RefreshUI();
-
+        container.NotifyChanged();
     }
     
     private void PickUpHalfSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {
-        int halfQuantity = (int) Math.Ceiling(targetSlot.quantity / 2.0f);
+        int halfQuantity = (int)Math.Ceiling(targetSlot.quantity / 2.0f);
         cursorOriginalContainer = container;
         cursorOriginalSlotIndex = index;
         cursorInventory.itemData = targetSlot.itemData;
         cursorInventory.quantity = halfQuantity;
         targetSlot.quantity -= halfQuantity;
 
-        if (targetSlot.quantity <= 0)
-        {
-            targetSlot.Clear();
-        }
+        if (targetSlot.quantity <= 0) targetSlot.Clear();
     }
+
     private void PickUpOneSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {
         cursorOriginalContainer = container;
@@ -317,11 +350,9 @@ public class PlayerInventoryUI : MonoBehaviour
         cursorInventory.quantity = 1;
         targetSlot.quantity -= 1;
 
-        if (targetSlot.quantity <= 0)
-        {
-            targetSlot.Clear();
-        }
+        if (targetSlot.quantity <= 0) targetSlot.Clear();
     }
+
     private void PlaceOneFromCursor(InventoryContainer container, int index, InventorySlot targetSlot)
     {
         targetSlot.itemData = cursorInventory.itemData;
@@ -335,7 +366,7 @@ public class PlayerInventoryUI : MonoBehaviour
             cursorInventory.Clear();
         }
     }
-    #endregion HandleSlotRightClickedMethods
+    #endregion
 
     #region HandleSlotLeftClickedMethods
     private void HandleSlotLeftClicked(InventoryContainer container, int index, bool shiftHeld, bool ctrlHeld)
@@ -345,30 +376,43 @@ public class PlayerInventoryUI : MonoBehaviour
 
         if (!shiftHeld && !ctrlHeld)
         {
-            if (cursorInventory.IsEmpty && !clickedSlot.IsEmpty) PickUpWholeSlot(container, index, clickedSlot);
-            else
+            if (cursorInventory.IsEmpty && !clickedSlot.IsEmpty) 
+            {
+                PickUpWholeSlot(container, index, clickedSlot);
+            }
+            else if (!cursorInventory.IsEmpty)
             {
                 if (clickedSlot.IsEmpty) PlaceWholeCursorSlot(container, index, clickedSlot);
-                else
-                {
-                    if (clickedSlot.itemData == cursorInventory.itemData) MergeWholeCursorSlot(container, index, clickedSlot);
-                    else SwapCursorWithSlot(container, index, clickedSlot);
-                }
+                else if (clickedSlot.itemData == cursorInventory.itemData) MergeWholeCursorSlot(container, index, clickedSlot);
+                else SwapCursorWithSlot(container, index, clickedSlot);
             } 
         }
 
-        if (!shiftHeld && ctrlHeld)
+        if (!shiftHeld && ctrlHeld && container == playerInventory && (storagePanelUI == null || !storagePanelUI.gameObject.activeSelf))
         {
-            if (container == playerInventory && (storagePanelUI == null || !storagePanelUI.gameObject.activeSelf))
-            {
-                DropSlot(container, clickedSlot);
-            }
+            DropSlot(container, clickedSlot);
         }
 
         if (shiftHeld && !ctrlHeld && cursorInventory.IsEmpty)
         {
             if (container == playerInventory)
             {
+                if (clickedSlot.itemData != null && clickedSlot.itemData.itemType == ItemType.Armor)
+                {
+                    var eqSlots = playerInventory.GetEquipmentSlots();
+                    for (int i = 0; i < eqSlots.Count; i++)
+                    {
+                        if (eqSlots[i].CanAccept(clickedSlot.itemData) && eqSlots[i].IsEmpty)
+                        {
+                            eqSlots[i].SetItem(clickedSlot.itemData);
+                            clickedSlot.Clear();
+                            playerInventory.NotifyEquipmentChanged();
+                            container.NotifyChanged();
+                            RefreshUI();
+                            return;
+                        }
+                    }
+                }
                 if (storagePanelUI != null && storagePanelUI.gameObject.activeSelf)
                 {
                     MoveSlotBetweenContainers(playerInventory, index, activeStorageContainer);
@@ -381,12 +425,12 @@ public class PlayerInventoryUI : MonoBehaviour
         }
         RefreshHotbarEquipment(playerInventory, index);
         RefreshUI();
+        container.NotifyChanged();
     }
     
     private void MoveSlotBetweenContainers(InventoryContainer source, int index, InventoryContainer target)
     {
         InventorySlot sourceSlot = source.GetSlots()[index];
-
         if (sourceSlot.IsEmpty) return;
 
         ItemData itemData = sourceSlot.itemData;
@@ -396,16 +440,12 @@ public class PlayerInventoryUI : MonoBehaviour
         int movedQuantity = sourceQuantity - remainingQuantity;
 
         sourceSlot.quantity -= movedQuantity;
-
-        if (sourceSlot.quantity <= 0)
-        {
-            sourceSlot.Clear();
-        }
+        if (sourceSlot.quantity <= 0) sourceSlot.Clear();
 
         source.NotifyChanged();
         target.NotifyChanged();
-        
     }
+
     private void PickUpWholeSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {
         cursorOriginalContainer = container;
@@ -415,6 +455,7 @@ public class PlayerInventoryUI : MonoBehaviour
         targetSlot.Clear();
         if (container == playerInventory && playerInventory.GetSelectedHotbarIndex() == index) playerInventory.HandleHotbarSelect(index);  
     }
+
     private void PlaceWholeCursorSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {
         targetSlot.itemData = cursorInventory.itemData;
@@ -423,6 +464,7 @@ public class PlayerInventoryUI : MonoBehaviour
         cursorOriginalSlotIndex = -1;
         cursorOriginalContainer = null;
     }
+
     private void MergeWholeCursorSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {   
         int spaceAvailable = targetSlot.itemData.stackSize - targetSlot.quantity;
@@ -438,30 +480,77 @@ public class PlayerInventoryUI : MonoBehaviour
             cursorOriginalContainer = null;
         }
     }
+
     private void DropSlot(InventoryContainer container, InventorySlot targetSlot)
     {
         container.DropItemFromSlot(targetSlot, targetSlot.quantity);
     }
 
-    // Expand later to support cross-container switch
     private void SwapCursorWithSlot(InventoryContainer container, int index, InventorySlot targetSlot)
     {
-        if (cursorOriginalSlotIndex >= 0 && cursorOriginalContainer != null)
-        { 
-            InventorySlot originalSlot = cursorOriginalContainer.GetSlots()[cursorOriginalSlotIndex];
-            if (originalSlot.IsEmpty || originalSlot.quantity <= 0)
+        // Safe context-free state swap between active clicked container slot and running cursor
+        ItemData oldCursorItem = cursorInventory.itemData;
+        int oldCursorQuantity = cursorInventory.quantity;
+
+        cursorInventory.SetItem(targetSlot.itemData, targetSlot.quantity);
+        targetSlot.SetItem(oldCursorItem, oldCursorQuantity);
+
+        // Update tracking logic based on target's container bounds
+        cursorOriginalContainer = container;
+        cursorOriginalSlotIndex = index;
+        cursorOriginalEquipmentIndex = -1;
+    }
+    #endregion
+
+    private void HandleEquipmentSlotClicked(int index, PointerEventData.InputButton button)
+    {
+        if (button != PointerEventData.InputButton.Left) return;
+
+        List<EquipmentSlot> eqSlots = playerInventory.GetEquipmentSlots();
+        if (index < 0 || index >= eqSlots.Count) return;
+        
+        EquipmentSlot clickedSlot = eqSlots[index];
+
+        if (cursorInventory.IsEmpty && !clickedSlot.IsEmpty)
+        {
+            cursorInventory.SetItem(clickedSlot.itemData, 1);
+            cursorOriginalContainer = null;
+            cursorOriginalSlotIndex = -1;
+            cursorOriginalEquipmentIndex = index;
+
+            clickedSlot.Clear();
+            playerInventory.NotifyEquipmentChanged();
+        }
+        else if (!cursorInventory.IsEmpty && clickedSlot.CanAccept(cursorInventory.itemData))
+        {
+            if (clickedSlot.IsEmpty)
             {
-                originalSlot.itemData = targetSlot.itemData;
-                originalSlot.quantity = targetSlot.quantity;
-                targetSlot.itemData = cursorInventory.itemData;
-                targetSlot.quantity = cursorInventory.quantity;
+                clickedSlot.SetItem(cursorInventory.itemData);
                 cursorInventory.Clear();
                 cursorOriginalContainer = null;
-                cursorOriginalSlotIndex = -1;    
+                cursorOriginalSlotIndex = -1;
+                cursorOriginalEquipmentIndex = -1;
             }
+            else
+            {
+                ItemData equippedArmor = clickedSlot.itemData;
+                clickedSlot.SetItem(cursorInventory.itemData);
+                cursorInventory.SetItem(equippedArmor, 1);
+
+                cursorOriginalContainer = null;
+                cursorOriginalSlotIndex = -1;
+                cursorOriginalEquipmentIndex = index;
+            }
+            playerInventory.NotifyEquipmentChanged();
         }
+        RefreshUI();
     }
-    #endregion HandleSlotLeftClickedMethods
+
+    private void HandleEquipmentSlotHoveredChanged(int index, bool isHovered)
+    {
+        int hoveredIndex = isHovered ? index : -1;
+        if (equipmentPanelUI != null) equipmentPanelUI.SetHovered(hoveredIndex);
+    }
 
     private void HandlePanelSlotHoveredChanged(InventoryContainer container, int index, bool IsHovered)
     {
@@ -478,8 +567,8 @@ public class PlayerInventoryUI : MonoBehaviour
                 storagePanelUI.SetHovered(hoveredIndex);
             }
         }
-        
     }
+
     private void HandleHotbarSelectionChanged(int index)
     {
         hotbarPanelUI.SetSelected(index);
@@ -500,7 +589,9 @@ public class PlayerInventoryUI : MonoBehaviour
 
         bool transactionResult = activeTransactionSystem.TryTransaction(playerInventory, transaction);
         if (!transactionResult)
-
+        {
+            Debug.Log("Transaction failed?");
+        }
         RefreshUI();
     }
 
@@ -519,7 +610,6 @@ public class PlayerInventoryUI : MonoBehaviour
         storagePanelUI.OnPanelSlotHoveredChanged += HandlePanelSlotHoveredChanged;
 
         activeStorageContainer = storage;
-
         RefreshUI();
     }
 
@@ -544,20 +634,14 @@ public class PlayerInventoryUI : MonoBehaviour
         transactionPanelUI.OnTransactionSelected += HandleTransactionSelected;
 
         activeTransactionSystem = itemTransactionSystem;
-
         RefreshUI();
     }
 
     public void CloseStorage()
     {
         ClearHoveredSlots();
-        
-        if (storagePanelRoot != null) 
-            storagePanelRoot.SetActive(false);
-
-        if (storagePanelUI != null)
-            storagePanelUI.gameObject.SetActive(false);
-        
+        if (storagePanelRoot != null) storagePanelRoot.SetActive(false);
+        if (storagePanelUI != null) storagePanelUI.gameObject.SetActive(false);
         activeStorageContainer = null;
     }
 
@@ -582,6 +666,7 @@ public class PlayerInventoryUI : MonoBehaviour
         SetHotbarVisible(enabled);
         SetHotbarInputActive(enabled);
     }
+
     public void SetHotbarVisible(bool enabled)
     {
         hotbarPanel.SetActive(enabled);
@@ -599,4 +684,9 @@ public class PlayerInventoryUI : MonoBehaviour
         }
     }
     
+    // Helper check used when modifying fields externally or debugging inventory structural changes
+    private void HandleEquipmentChanged() 
+    {
+        if (equipmentPanelUI != null) equipmentPanelUI.Refresh();
+    }
 }

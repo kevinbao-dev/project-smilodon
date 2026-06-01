@@ -7,9 +7,23 @@ using UnityEngine.InputSystem;
 public class PlayerInventory : InventoryContainer
 {
     [SerializeField] private int hotbarSize = 8;
+
+    [SerializeField] private List<EquipmentSlot> equipmentSlots = new()
+        {
+            new EquipmentSlot { armorType = ArmorType.Head },
+            new EquipmentSlot { armorType = ArmorType.Gloves },
+            new EquipmentSlot { armorType = ArmorType.Chest },
+            new EquipmentSlot { armorType = ArmorType.Legs },
+            new EquipmentSlot { armorType = ArmorType.Shoes },
+            new EquipmentSlot { armorType = ArmorType.Jewelry },
+        };
+    
     private PlayerInputActions playerInputActions;
     private bool itemFound;
+
     public event Action<int> OnHotbarSelectionChanged;
+    public event Action OnEquipmentChanged;
+
     private int selectedHotbarIndex = -1;
     
     
@@ -21,8 +35,15 @@ public class PlayerInventory : InventoryContainer
         playerInputActions.Player.HotbarSelect.performed += ctx =>
         {   
             string keyPressed = ctx.control.displayName;
-            int indexPressed = int.Parse(keyPressed) - 1;
-            HandleHotbarSelect(indexPressed);
+    
+            if (int.TryParse(keyPressed, out int rawIndex))
+            {
+                int indexPressed = rawIndex - 1;
+                if (indexPressed >= 0 && indexPressed < hotbarSize)
+                {
+                    HandleHotbarSelect(indexPressed);
+                }
+            }
         };
 
         playerInputActions.Player.DropItem.performed += ctx =>
@@ -31,14 +52,15 @@ public class PlayerInventory : InventoryContainer
         };
     }
 
-    private void OnEnable()
-    {
-        playerInputActions.Enable();
-    }
+    private void OnEnable() => playerInputActions.Enable();
+    private void OnDisable() => playerInputActions.Disable();
 
-    private void OnDisable()
+    public List<EquipmentSlot> GetEquipmentSlots() => equipmentSlots;
+
+    public void NotifyEquipmentChanged()
     {
-        playerInputActions.Disable();
+        OnEquipmentChanged?.Invoke();
+        //TODO: // Hook up stat recalculations here later (e.g., playerStats.UpdateArmor(CalculateTotalArmor()))
     }
 
     private void HandleHotbarDrop()
@@ -82,11 +104,65 @@ public class PlayerInventory : InventoryContainer
         return slots[selectedHotbarIndex];
     }
 
+    public override List<InventorySaveData> GetSaveData()
+    {
+        // 1. Get standard items (0 to slots.Count - 1) from the base container class
+        List<InventorySaveData> baseData = base.GetSaveData();
+
+        // 2. Append the unique player armor data using the custom offset limit
+        for (int i = 0; i < equipmentSlots.Count; i++)
+        {
+            EquipmentSlot eqSlot = equipmentSlots[i];
+            if (eqSlot.IsEmpty) continue;
+
+            baseData.Add(new InventorySaveData
+            {
+                itemId = eqSlot.itemData.itemId,
+                index = 1000 + i, // Unique player equipment marker
+                quantity = 1
+            });
+        }
+
+        return baseData;
+    }
+
     public override void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase gameDatabase)
     {
-        ClearInventory();
-        base.LoadSaveData(saveData, gameDatabase);
-        NotifyChanged();
+        if (saveData == null) return;
+        
+        // Clear equipment slots locally before processing
+        foreach (var eqSlot in equipmentSlots)
+        {
+            eqSlot.Clear();
+        }
+
+        // Filter out the equipment data FIRST so it doesn't pass to the base container loop
+        List<InventorySaveData> normalItems = new List<InventorySaveData>();
+
+        foreach (InventorySaveData savedItem in saveData)
+        {
+            if (savedItem.index >= 1000)
+            {
+                int eqIndex = savedItem.index - 1000;
+                ItemData itemData = gameDatabase.GetItemById(savedItem.itemId);
+                
+                if (itemData != null && eqIndex >= 0 && eqIndex < equipmentSlots.Count)
+                {
+                    equipmentSlots[eqIndex].SetItem(itemData);
+                }
+            }
+            else
+            {
+                // Gather standard slots to give to the base class
+                normalItems.Add(savedItem);
+            }
+        }
+
+        // Pass the filtered data back to the base script to safely populate regular slots
+        base.LoadSaveData(normalItems, gameDatabase);
+        
+        // Fire your player UI updates
+        NotifyEquipmentChanged();
     }
 
     public List<InventorySlot> GetInventorySlots() => GetSlots();

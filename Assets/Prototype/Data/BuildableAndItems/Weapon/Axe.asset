@@ -17,9 +17,9 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 954a9f40393676d499d624469f97705f, type: 3}
   description: A basic axe
   stackSize: 1
-  damage: 33
   equippedPrefab: {fileID: 5787311166255640413, guid: 023872a7d7a87204aa778b1fcb7ce5ee, type: 3}
   droppedPrefab: {fileID: 5787311166255640413, guid: 308fa4950a7800141925f0d6bd495111, type: 3}
   collectablePrefab: {fileID: 5787311166255640413, guid: 50c5e474e036dbd4bbcfaf3fbfec682e, type: 3}
   itemType: 1
-  combatData: {fileID: 0}
+  weaponData: {fileID: 11400000, guid: bd41a6ba2674040419f13a1b449a3fc5, type: 2}
+  armorData: {fileID: 0}
