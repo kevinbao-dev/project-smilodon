@@ -9408,10 +9408,10 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 66298588}
+  - {fileID: 728828947}
   - {fileID: 1110390324}
   - {fileID: 1830375219}
-  - {fileID: 728828947}
+  - {fileID: 66298588}
   m_Father: {fileID: 1231722348}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -9789,10 +9789,10 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1462916220}
+  - {fileID: 436047687}
   - {fileID: 1049864650}
   - {fileID: 2049064036}
-  - {fileID: 436047687}
+  - {fileID: 1462916220}
   m_Father: {fileID: 1231722348}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -16947,10 +16947,10 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 189396882}
+  - {fileID: 117871839}
   - {fileID: 584596631}
   - {fileID: 1017361572}
-  - {fileID: 117871839}
+  - {fileID: 189396882}
   m_Father: {fileID: 1231722348}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -21075,6 +21075,7 @@ MonoBehaviour:
   confirmButton: {fileID: 623148176}
   confirmButtonText: {fileID: 1627389366}
   playerInventory: {fileID: 9048209502957945107}
+  discoveryController: {fileID: 9048209502957945125}
 --- !u!114 &1162720689
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25645,6 +25646,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 50b9d40fa0b46334d822bc7575aee34e, type: 2}
   - {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
   - {fileID: 11400000, guid: 5180f821d356a7b44a7a38192f28fce1, type: 2}
+  - {fileID: 11400000, guid: 1e7b76db369060a458db70d67f4f2e41, type: 2}
   buildables:
   - {fileID: 11400000, guid: 23e8f13b88c780c4cbe3b4ab95eda56a, type: 2}
   - {fileID: 11400000, guid: 267d3894a2d696a4990fb216a40f930d, type: 2}
@@ -29713,6 +29715,11 @@ MonoBehaviour:
   worldResourceNodeManager: {fileID: 1107655996}
   worldDroppedInteractableManager: {fileID: 775264032}
   worldCollectableInteractableManager: {fileID: 28571040}
+  playerHealth: {fileID: 9048209502957945115}
+  playerStamina: {fileID: 9048209502957945116}
+  playerVitalsController: {fileID: 9048209502957945120}
+  foodController: {fileID: 9048209502957945121}
+  discoveryController: {fileID: 9048209502957945125}
 --- !u!4 &1633669506
 Transform:
   m_ObjectHideFlags: 0
@@ -39409,6 +39416,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 940515865}
     - target: {fileID: 1553942604773202014, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      propertyPath: playerStamina
+      value: 
+      objectReference: {fileID: 9048209502957945116}
+    - target: {fileID: 1553942604773202014, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: gameStateController
       value: 
       objectReference: {fileID: 197991395}
@@ -39724,6 +39735,10 @@ PrefabInstance:
       propertyPath: zDropOffset
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5204204509222118737, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      propertyPath: discoveryController
+      value: 
+      objectReference: {fileID: 9048209502957945125}
     - target: {fileID: 5711435192415797056, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: crosshair
       value: 
@@ -39840,6 +39855,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9048209502957945121}
+    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9048209502957945125}
   m_SourcePrefab: {fileID: 100100000, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
 --- !u!1001 &7515128054489609282
 PrefabInstance:
@@ -40594,6 +40612,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodController
   foodSlotCount: 3
+--- !u!114 &9048209502957945125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1180993544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19a17fdc14eb79d478f62fe91b061926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDiscoveryController
+  transactionsToCheck:
+  - {fileID: 11400000, guid: e220a494d4b0c084599a01755247c36c, type: 2}
+  - {fileID: 11400000, guid: 0ee00fb5390fce14dbebb596cc259837, type: 2}
+  - {fileID: 11400000, guid: cb672d38cefc5ca48b07c2f7edfc6e88, type: 2}
+  startingDiscoveredItems: []
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

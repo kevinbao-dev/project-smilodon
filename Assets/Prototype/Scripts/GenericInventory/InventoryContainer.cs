@@ -6,6 +6,8 @@ public class InventoryContainer : MonoBehaviour
 {
     [SerializeField] protected int inventorySize = 32;
     [SerializeField] protected List<InventorySlot> slots = new();
+
+    [Header("Drop Settings")]
     [SerializeField] private float xStartOffset = 0f;
     [SerializeField] private float yStartOffset = 0f;
     [SerializeField] private float zStartOffset = 0f;
@@ -34,8 +36,13 @@ public class InventoryContainer : MonoBehaviour
         OnInventoryUpdated?.Invoke();
     }
 
-    public int AddObject(ItemData itemData, int quantity)
+    public virtual int AddObject(ItemData itemData, int quantity)
     {
+        if (itemData == null || quantity <= 0)
+        {
+            return quantity;
+        }
+
         int remainingQuantity = quantity;
 
         foreach (InventorySlot slot in slots)
@@ -43,13 +50,20 @@ public class InventoryContainer : MonoBehaviour
             if (!slot.IsEmpty && slot.itemData == itemData && !slot.IsFull())
             {
                 remainingQuantity = AddObjectToSlot(itemData, remainingQuantity, slot);
-                if (remainingQuantity == 0) break;
+
+                if (remainingQuantity == 0)
+                {
+                    break;
+                }
             }
         }
 
         foreach (InventorySlot slot in slots)
-        {  
-            if (remainingQuantity <= 0) break;
+        {
+            if (remainingQuantity <= 0)
+            {
+                break;
+            }
 
             if (slot.IsEmpty)
             {
@@ -63,24 +77,36 @@ public class InventoryContainer : MonoBehaviour
 
     public int AddObjectToSlot(ItemData itemData, int quantity, InventorySlot slot)
     {
+        if (itemData == null || slot == null || quantity <= 0)
+        {
+            return quantity;
+        }
+
         slot.itemData = itemData;
 
         int spaceAvailable = itemData.stackSize - slot.quantity;
         int amountToAdd = Mathf.Min(spaceAvailable, quantity);
 
         slot.quantity += amountToAdd;
-        
+
         return quantity - amountToAdd;
     }
 
-    //TODO: Add animation with throw
     public void DropItemFromSlot(InventorySlot slotToDrop, int quantity)
     {
         if (slotToDrop == null || slotToDrop.IsEmpty) return;
+        if (quantity <= 0) return;
+
         int amountToDrop = Mathf.Min(quantity, slotToDrop.quantity);
         ItemData itemData = slotToDrop.itemData;
 
-        Vector3 dropItemStartPosition = transform.position + Vector3.up * yStartOffset + Vector3.forward * xStartOffset + Vector3.right * zStartOffset;
+        if (itemData == null || itemData.droppedPrefab == null) return;
+
+        Vector3 dropItemStartPosition =
+            transform.position
+            + Vector3.up * yStartOffset
+            + Vector3.forward * xStartOffset
+            + Vector3.right * zStartOffset;
 
         GameObject droppedItem = Instantiate(
             itemData.droppedPrefab,
@@ -98,22 +124,26 @@ public class InventoryContainer : MonoBehaviour
                 UnityEngine.Random.Range(-zDropOffset, zDropOffset)
             );
 
-            Vector3 throwDirection = (transform.forward + Vector3.up * yThrowTrajectoryOffset + droppedItemOffset).normalized;
+            Vector3 throwDirection =
+                (transform.forward + Vector3.up * yThrowTrajectoryOffset + droppedItemOffset).normalized;
+
             rb.AddForce(throwDirection * dropForce, ForceMode.Impulse);
-        
         }
 
         DroppedInteractable droppedInteractable = droppedItem.GetComponent<DroppedInteractable>();
+
         if (droppedInteractable != null)
         {
             droppedInteractable.SetItem(itemData, amountToDrop);
         }
 
         slotToDrop.quantity -= amountToDrop;
-        
-        if (slotToDrop.quantity <= 0) {
+
+        if (slotToDrop.quantity <= 0)
+        {
             slotToDrop.Clear();
         }
+
         NotifyChanged();
     }
 
@@ -121,41 +151,7 @@ public class InventoryContainer : MonoBehaviour
     {
         foreach (InventorySlot slot in slots)
         {
-            if (slot.IsEmpty) return false;
-        }
-        return true;
-    }
-
-    public bool CanAdd(ItemData itemData, int quantity)
-    {
-        int remainingQuantity = quantity;
-        foreach (InventorySlot slot in slots)
-        {
-            if (slot.IsEmpty) remainingQuantity -= itemData.stackSize;
-            else
-            {
-                if (slot.itemData == itemData)
-                {
-                    int availableSpace = itemData.stackSize - slot.quantity;
-                    remainingQuantity -= availableSpace;
-                }
-            }
-
-            if (remainingQuantity <= 0)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    public bool HasItem(ItemCost cost) => (CountItem(cost.itemData) >= cost.quantity);
-    
-    public bool HasItems(List<ItemCost> costs)
-    {
-        foreach (ItemCost cost in costs)
-        {
-            if (CountItem(cost.itemData) < cost.quantity)
+            if (slot.IsEmpty)
             {
                 return false;
             }
@@ -164,68 +160,118 @@ public class InventoryContainer : MonoBehaviour
         return true;
     }
 
-    public virtual List<InventorySaveData> GetSaveData()
+    public bool CanAdd(ItemData itemData, int quantity)
     {
-        List<InventorySaveData> saveData = new();
-        List<InventorySlot> slots = GetSlots();
+        if (itemData == null) return false;
+        if (quantity <= 0) return true;
 
-        for (int i = 0; i < slots.Count; i++)
-        {
-            InventorySlot slot = slots[i];
-
-            if (slot.IsEmpty) continue;
-
-            saveData.Add(new InventorySaveData{
-                itemId = slot.itemData.itemId,
-                index = i,
-                quantity = slot.quantity
-            });
-        }
-
-        return saveData;
-    }
-
-    public virtual void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase gameDatabase)
-    {
-        if (saveData == null) return;
-
-        List<InventorySlot> slots = GetSlots();
+        int remainingQuantity = quantity;
 
         foreach (InventorySlot slot in slots)
         {
-            slot.Clear();
+            if (slot.IsEmpty)
+            {
+                remainingQuantity -= itemData.stackSize;
+            }
+            else if (slot.itemData == itemData)
+            {
+                int availableSpace = itemData.stackSize - slot.quantity;
+                remainingQuantity -= availableSpace;
+            }
+
+            if (remainingQuantity <= 0)
+            {
+                return true;
+            }
         }
 
-        foreach (InventorySaveData savedItem in saveData)
-        {
-            ItemData itemData = gameDatabase.GetItemById(savedItem.itemId);
-
-            if (itemData == null) continue;
-            if (savedItem.index < 0 || savedItem.index >= slots.Count) continue;
-
-            slots[savedItem.index].SetItem(itemData, savedItem.quantity);
-        }
-        NotifyChanged();
+        return false;
     }
 
-    public void ConsumeItems(List<ItemCost> costs)
+    public bool HasItem(ItemCost cost)
     {
+        if (cost == null || cost.itemData == null)
+        {
+            return false;
+        }
+
+        return CountItem(cost.itemData) >= cost.quantity;
+    }
+
+    public bool HasItems(List<ItemCost> costs)
+    {
+        if (costs == null)
+        {
+            return false;
+        }
+
         foreach (ItemCost cost in costs)
         {
-            RemoveItem(cost.itemData, cost.quantity);
+            if (!HasItem(cost))
+            {
+                return false;
+            }
         }
-        NotifyChanged();
+
+        return true;
     }
 
-    public void RemoveItem(ItemData itemToRemove, int quantityToRemove)
+    public bool ConsumeItems(List<ItemCost> costs)
+    {
+        if (costs == null)
+        {
+            return false;
+        }
+
+        if (!HasItems(costs))
+        {
+            return false;
+        }
+
+        foreach (ItemCost cost in costs)
+        {
+            RemoveItemWithoutNotify(cost.itemData, cost.quantity);
+        }
+
+        NotifyChanged();
+        return true;
+    }
+
+    public bool RemoveItem(ItemData itemToRemove, int quantityToRemove)
+    {
+        if (itemToRemove == null)
+        {
+            return false;
+        }
+
+        if (quantityToRemove <= 0)
+        {
+            return true;
+        }
+
+        if (CountItem(itemToRemove) < quantityToRemove)
+        {
+            return false;
+        }
+
+        RemoveItemWithoutNotify(itemToRemove, quantityToRemove);
+        NotifyChanged();
+
+        return true;
+    }
+
+    private void RemoveItemWithoutNotify(ItemData itemToRemove, int quantityToRemove)
     {
         int remainingQuantity = quantityToRemove;
-        
+
         foreach (InventorySlot slot in GetSlots())
         {
-            if (slot.IsEmpty || slot.itemData != itemToRemove) continue;
+            if (slot.IsEmpty || slot.itemData != itemToRemove)
+            {
+                continue;
+            }
 
-            int toRemove = Mathf.Min(slot.quantity, quantityToRemove);
+            int toRemove = Mathf.Min(slot.quantity, remainingQuantity);
 
             slot.quantity -= toRemove;
             remainingQuantity -= toRemove;
@@ -239,13 +285,18 @@ public class InventoryContainer : MonoBehaviour
             {
                 return;
             }
-            
         }
     }
 
     public int CountItem(ItemData itemData)
     {
+        if (itemData == null)
+        {
+            return 0;
+        }
+
         int totalCount = 0;
+
         foreach (InventorySlot slot in GetSlots())
         {
             if (!slot.IsEmpty && slot.itemData == itemData)
@@ -253,7 +304,67 @@ public class InventoryContainer : MonoBehaviour
                 totalCount += slot.quantity;
             }
         }
+
         return totalCount;
+    }
+
+    public virtual List<InventorySaveData> GetSaveData()
+    {
+        List<InventorySaveData> saveData = new();
+        List<InventorySlot> slots = GetSlots();
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            InventorySlot slot = slots[i];
+
+            if (slot.IsEmpty)
+            {
+                continue;
+            }
+
+            saveData.Add(new InventorySaveData
+            {
+                itemId = slot.itemData.itemId,
+                index = i,
+                quantity = slot.quantity
+            });
+        }
+
+        return saveData;
+    }
+
+    public virtual void LoadSaveData(List<InventorySaveData> saveData, GameDataDatabase gameDatabase)
+    {
+        if (saveData == null || gameDatabase == null)
+        {
+            return;
+        }
+
+        List<InventorySlot> slots = GetSlots();
+
+        foreach (InventorySlot slot in slots)
+        {
+            slot.Clear();
+        }
+
+        foreach (InventorySaveData savedItem in saveData)
+        {
+            ItemData itemData = gameDatabase.GetItemById(savedItem.itemId);
+
+            if (itemData == null)
+            {
+                continue;
+            }
+
+            if (savedItem.index < 0 || savedItem.index >= slots.Count)
+            {
+                continue;
+            }
+
+            slots[savedItem.index].SetItem(itemData, savedItem.quantity);
+        }
+
+        NotifyChanged();
     }
 
     public void ClearInventory()
@@ -262,7 +373,7 @@ public class InventoryContainer : MonoBehaviour
         {
             slot.Clear();
         }
-    }
-    
 
+        NotifyChanged();
+    }
 }

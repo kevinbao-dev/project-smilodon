@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 public class PlayerInventory : InventoryContainer
 {
     [SerializeField] private int hotbarSize = 8;
+    [SerializeField] private PlayerDiscoveryController discoveryController;
 
     [SerializeField] private List<EquipmentSlot> equipmentSlots = new()
         {
@@ -56,6 +57,19 @@ public class PlayerInventory : InventoryContainer
     private void OnDisable() => playerInputActions.Disable();
 
     public List<EquipmentSlot> GetEquipmentSlots() => equipmentSlots;
+    
+    public override int AddObject(ItemData itemData, int quantity)
+    {
+        int remainingQuantity = base.AddObject(itemData, quantity);
+        int amountAdded = quantity - remainingQuantity;
+
+        if (amountAdded > 0 && discoveryController != null)
+        {
+            discoveryController.TryDiscoverItem(itemData);
+        }
+
+        return remainingQuantity;
+    }
 
     public void NotifyEquipmentChanged()
     {

@@ -6,4 +6,5 @@ public class WeaponData : ScriptableObject
     public DamageType damageType;
     public int swingRadius;
     public int damage;
+    public int staminaCost;
 }

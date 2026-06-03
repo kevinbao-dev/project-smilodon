@@ -13,6 +13,8 @@ public class SaveGameData
     public List<string> destroyedNodes = new();
     public List<DroppedInteractableSaveData> droppedInteractables = new();
     public List<string> collectedCollectables = new();
+    public PlayerStatusSaveData playerStatus = new();
+    public DiscoverySaveData discoverySaveData = new();
 }
 
 [Serializable]
@@ -59,4 +61,25 @@ public class DroppedInteractableSaveData
     public string itemId;
     public int quantity;
     public SerializableVector3 position;
+}
+
+[Serializable]
+public class PlayerStatusSaveData
+{
+    public int currentHealth;
+    public int currentStamina;
+    public List<ActiveFoodBuffSaveData> activeFoodBuffs;
+}
+
+[Serializable]
+public class ActiveFoodBuffSaveData
+{
+    public string itemId;
+    public float remainingDuration;
+}
+
+[Serializable]
+public class DiscoverySaveData
+{
+    public List<string> discoveredItemIds = new();
 }

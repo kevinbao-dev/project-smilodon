@@ -14,6 +14,13 @@ public class SaveController : MonoBehaviour
     [SerializeField] private WorldDroppedInteractableManager worldDroppedInteractableManager;
     [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
 
+    [Header("Player Vitals")]
+    [SerializeField] private PlayerHealth playerHealth;
+    [SerializeField] private PlayerStamina playerStamina;
+    [SerializeField] private PlayerVitalsController playerVitalsController;
+    [SerializeField] private FoodController foodController;
+    [SerializeField] private PlayerDiscoveryController discoveryController;
+
     private string SavePath => 
         Path.Combine(Application.persistentDataPath, "save.json");
     
@@ -34,6 +41,9 @@ public class SaveController : MonoBehaviour
             saveData.destroyedNodes = worldResourceNodeManager.GetSaveData();
             saveData.droppedInteractables = worldDroppedInteractableManager.GetSaveData();
             saveData.collectedCollectables = worldCollectableInteractableManager.GetSaveData();
+
+            saveData.playerStatus = GetPlayerStatusSaveData();
+            saveData.discoverySaveData = discoveryController.GetSaveData();
 
             string json = JsonUtility.ToJson(saveData, true);
             File.WriteAllText(SavePath, json);
@@ -70,6 +80,12 @@ public class SaveController : MonoBehaviour
             LoadDroppedInteractables(saveData.droppedInteractables);
             RemoveCollectables(saveData.collectedCollectables);
 
+            LoadPlayerStatus(saveData.playerStatus);
+            discoveryController.LoadSaveData(
+                saveData.discoverySaveData,
+                gameDataDatabase
+            );
+
             return true;
         }
         catch (Exception e)
@@ -77,6 +93,34 @@ public class SaveController : MonoBehaviour
             Debug.LogError($"Error occured on load: {e}");
             return false;
         }
+    }
+
+    private PlayerStatusSaveData GetPlayerStatusSaveData()
+    {
+        PlayerStatusSaveData statusSaveData = new();
+
+        if (playerHealth != null) statusSaveData.currentHealth = playerHealth.CurrentHealth;
+        if (playerStamina != null) statusSaveData.currentStamina = playerStamina.CurrentStamina;
+        if (foodController != null) statusSaveData.activeFoodBuffs = foodController.GetSaveData();
+
+        return statusSaveData;
+    }
+
+    private void LoadPlayerStatus(PlayerStatusSaveData playerStatus)
+    {
+        if (playerStatus == null) return;
+        
+        if (foodController != null)
+        {
+            foodController.LoadSaveData(
+                playerStatus.activeFoodBuffs,
+                gameDataDatabase
+            );
+        }
+
+        if (playerVitalsController != null) playerVitalsController.RefreshVitals();
+        if (playerHealth != null) playerHealth.LoadSaveData(playerStatus.currentHealth);
+        if (playerStamina != null) playerStamina.LoadSaveData(playerStatus.currentStamina);
     }
 
     private void RemoveNodes(List<string> destroyedNodeIds)

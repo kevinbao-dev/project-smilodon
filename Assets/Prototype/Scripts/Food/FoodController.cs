@@ -270,6 +270,67 @@ public class FoodController : MonoBehaviour
         return displayData;
     }
 
+    public List<ActiveFoodBuffSaveData> GetSaveData()
+    {
+        List<ActiveFoodBuffSaveData> saveData = new();
+
+        foreach (ActiveFoodBuff buff in activeFoodBuffs)
+        {
+            if (buff == null) continue;
+            if (buff.itemData == null) continue;
+            if (buff.foodData == null) continue;
+            if (buff.remainingDuration <= 0f) continue;
+
+            saveData.Add(new ActiveFoodBuffSaveData{
+                itemId = buff.itemData.itemId,
+                remainingDuration = buff.remainingDuration
+            });
+        }
+
+        return saveData;
+    }
+
+    public void LoadSaveData(
+        List<ActiveFoodBuffSaveData> savedFoodBuffs,
+        GameDataDatabase gameDataDatabase
+    )
+    {
+        activeFoodBuffs.Clear();
+
+        if (savedFoodBuffs == null)
+        {
+            OnFoodSlotsChanged?.Invoke();
+            ForceBonusChangedEvent();
+            return;
+        }
+
+        foreach (ActiveFoodBuffSaveData saved in savedFoodBuffs)
+        {
+            if (saved == null) continue;
+            if (string.IsNullOrEmpty(saved.itemId)) continue;
+            if (saved.remainingDuration <= 0f) continue;
+            if (activeFoodBuffs.Count >= foodSlotCount) break;
+
+            ItemData itemData = gameDataDatabase.GetItemById(saved.itemId);
+            
+            if (itemData == null) continue;
+            if (itemData.foodData == null) continue;
+
+            ActiveFoodBuff loadedBuff = new(itemData, itemData.foodData);
+
+            loadedBuff.remainingDuration = Mathf.Clamp(
+                saved.remainingDuration,
+                0f,
+                itemData.foodData.durationSeconds
+            );
+
+            activeFoodBuffs.Add(loadedBuff);
+        }
+
+        OnFoodSlotsChanged?.Invoke();
+        ForceBonusChangedEvent();
+    }
+
 
 
 

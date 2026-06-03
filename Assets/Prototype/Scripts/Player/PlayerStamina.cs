@@ -1,24 +1,39 @@
 using UnityEngine;
-using TMPro;
 using System;
 
 public class PlayerStamina : MonoBehaviour
 {
     [SerializeField] private PlayerVitalsController vitalsController;
+
+    [Header("Stamina Settings")]
     [SerializeField] private float staminaDrainRate = 5f;
     [SerializeField] private float staminaRegenRate = 10f;
     [SerializeField] private float staminaRegenDelay = 1.5f;
+
     private float currentStamina;
     private float lastStaminaUseTime;
+    private bool initialized;
 
+    public event Action<int, int> OnPlayerStaminaChanged;
 
-    public event Action<float, float> OnPlayerStaminaChanged;
+    public int CurrentStamina => Mathf.FloorToInt(currentStamina);
 
-    public float CurrentStamina => currentStamina;
-    public float MaxStamina => vitalsController != null ? vitalsController.MaxStamina : 0;
+    public int MaxStamina
+    {
+        get
+        {
+            if (vitalsController != null)
+            {
+                return vitalsController.MaxStamina;
+            }
+
+            return 100;
+        }
+    }
+
     public bool CanSprint => currentStamina > 0f;
 
-    public void Awake()
+    private void Awake()
     {
         if (vitalsController == null)
         {
@@ -26,7 +41,7 @@ public class PlayerStamina : MonoBehaviour
         }
     }
 
-    public void OnEnable()
+    private void OnEnable()
     {
         if (vitalsController != null)
         {
@@ -34,7 +49,7 @@ public class PlayerStamina : MonoBehaviour
         }
     }
 
-    public void OnDisable()
+    private void OnDisable()
     {
         if (vitalsController != null)
         {
@@ -44,8 +59,15 @@ public class PlayerStamina : MonoBehaviour
 
     private void Start()
     {
+        if (initialized)
+        {
+            NotifyStaminaChanged();
+            return;
+        }
+
+        initialized = true;
         currentStamina = MaxStamina;
-        NotifyChanged();
+        NotifyStaminaChanged();
     }
 
     private void Update()
@@ -53,58 +75,88 @@ public class PlayerStamina : MonoBehaviour
         TryRegenStamina(Time.deltaTime);
     }
 
-    public bool TryUseStamina(float amount)
+    public bool TryUseStamina(int amount)
     {
-        if (amount <= 0f) return true;
-        if (currentStamina < amount) return false;
+        if (amount <= 0)
+        {
+            return true;
+        }
+
+        if (currentStamina < amount)
+        {
+            return false;
+        }
 
         currentStamina -= amount;
+        currentStamina = Mathf.Clamp(currentStamina, 0f, MaxStamina);
+
         lastStaminaUseTime = Time.time;
 
-        NotifyChanged();
+        NotifyStaminaChanged();
         return true;
     }
 
     public void DrainSprint(float deltaTime)
     {
-        if (currentStamina <= 0f) return;
+        if (currentStamina <= 0f)
+        {
+            return;
+        }
 
         currentStamina -= staminaDrainRate * deltaTime;
-        currentStamina = Mathf.Max(currentStamina, 0f);
+        currentStamina = Mathf.Clamp(currentStamina, 0f, MaxStamina);
 
         lastStaminaUseTime = Time.time;
 
-        NotifyChanged();
+        NotifyStaminaChanged();
     }
 
-    public void TryRegenStamina(float deltaTime)
+    private void TryRegenStamina(float deltaTime)
     {
-        if (currentStamina >= MaxStamina) return;
-        if (Time.time < lastStaminaUseTime + staminaRegenDelay) return;
-
-        currentStamina += staminaRegenRate * deltaTime;
-        currentStamina = Mathf.Min(currentStamina, MaxStamina);
-
-        NotifyChanged();
-    }
-
-    private void HandleMaxStaminaChanged(int oldMaxStam, int newMaxStam)
-    {   
-        float maxStamDiff = newMaxStam - oldMaxStam;
-
-        if (maxStamDiff > 0)
+        if (currentStamina >= MaxStamina)
         {
-            currentStamina += maxStamDiff;
+            return;
         }
 
-        currentStamina = Mathf.Clamp(currentStamina, 0, newMaxStam);
+        if (Time.time < lastStaminaUseTime + staminaRegenDelay)
+        {
+            return;
+        }
 
-        NotifyChanged();
+        currentStamina += staminaRegenRate * deltaTime;
+        currentStamina = Mathf.Clamp(currentStamina, 0f, MaxStamina);
+
+        NotifyStaminaChanged();
     }
 
-    private void NotifyChanged()
+    private void HandleMaxStaminaChanged(int oldMaxStamina, int newMaxStamina)
     {
-        OnPlayerStaminaChanged?.Invoke(currentStamina, MaxStamina);
+        int maxStaminaDifference = newMaxStamina - oldMaxStamina;
+
+        if (maxStaminaDifference > 0)
+        {
+            currentStamina += maxStaminaDifference;
+        }
+
+        currentStamina = Mathf.Clamp(currentStamina, 0f, newMaxStamina);
+
+        NotifyStaminaChanged();
     }
 
+    private void NotifyStaminaChanged()
+    {
+        OnPlayerStaminaChanged?.Invoke(CurrentStamina, MaxStamina);
+    }
+
+    public int GetSaveData()
+    {
+        return CurrentStamina;
+    }
+
+    public void LoadSaveData(int savedStamina)
+    {   
+        initialized = true;
+        currentStamina = Mathf.Clamp(savedStamina, 0, MaxStamina);
+        NotifyStaminaChanged();
+    }
 }

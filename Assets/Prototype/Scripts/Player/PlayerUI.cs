@@ -21,7 +21,34 @@ public class PlayerUI : MonoBehaviour
     private void Awake()
     {   
         if (playerHealth == null)
+        {
             playerHealth = GetComponentInParent<PlayerHealth>();
+        }
+
+        if (playerStamina == null)
+        {
+            playerStamina = GetComponentInParent<PlayerStamina>();
+        }
+    }
+
+    private void Start()
+    {
+        if (visualRoot != null)
+        {
+            visualRoot.SetActive(true);
+        }
+
+        if (playerHealth != null)
+        {
+            playerHealth.OnPlayerHealthChanged += HandlePlayerHealthChanged;
+            HandlePlayerHealthChanged(playerHealth.CurrentHealth, playerHealth.MaxHealth);
+        }
+
+        if (playerStamina != null)
+        {
+            playerStamina.OnPlayerStaminaChanged += HandlePlayerStaminaChanged;
+            HandlePlayerStaminaChanged(playerStamina.CurrentStamina, playerStamina.MaxStamina);
+        }
     }
 
     private void OnDestroy()
@@ -29,40 +56,39 @@ public class PlayerUI : MonoBehaviour
         if (playerHealth != null)
         {
             playerHealth.OnPlayerHealthChanged -= HandlePlayerHealthChanged;
+        }
+
+        if (playerStamina != null)
+        {
             playerStamina.OnPlayerStaminaChanged -= HandlePlayerStaminaChanged;
         }
-    }
-    private void Start()
-    {
-        healthTextDynamic.text = $"{playerHealth.CurrentHealth}/{playerHealth.MaxHealth}";
-        healthSlider.maxValue = playerHealth.MaxHealth;
-        healthSlider.value = playerHealth.CurrentHealth;
-
-        staminaValue.text = $"{playerStamina.CurrentStamina}/{playerStamina.MaxStamina}";
-        staminaSlider.maxValue = playerStamina.MaxStamina;
-        staminaSlider.value = playerStamina.CurrentStamina;
-
-        
-
-        visualRoot.SetActive(true);
-        playerHealth.OnPlayerHealthChanged += HandlePlayerHealthChanged;
-        playerStamina.OnPlayerStaminaChanged += HandlePlayerStaminaChanged;
     }
 
     private void HandlePlayerHealthChanged(int current, int max)
     {
-        healthTextDynamic.text = $"{current.ToString()}/{max.ToString()}";
-        healthSlider.maxValue = max;
-        healthSlider.value = current;
+        if (healthTextDynamic != null)
+        {
+            healthTextDynamic.text = $"{current}/{max}";
+        }
+
+        if (healthSlider != null)
+        {
+            healthSlider.maxValue = max;
+            healthSlider.value = current;
+        }
     }
 
-    private void HandlePlayerStaminaChanged(float current, float max)
+    private void HandlePlayerStaminaChanged(int current, int max)
     {
-        int currStam = Mathf.CeilToInt(current);
-        int maxStam = Mathf.CeilToInt(max);
-        staminaValue.text = $"{currStam.ToString()}/{maxStam.ToString()}";
-        staminaSlider.maxValue = maxStam;
-        staminaSlider.value = currStam;
+        if (staminaValue != null)
+        {
+            staminaValue.text = $"{current}/{max}";
+        }
 
+        if (staminaSlider != null)
+        {
+            staminaSlider.maxValue = max;
+            staminaSlider.value = current;
+        }
     }
 }

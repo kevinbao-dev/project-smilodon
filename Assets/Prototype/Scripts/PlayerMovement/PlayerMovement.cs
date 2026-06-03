@@ -34,6 +34,9 @@ public class PlayerMovement : MonoBehaviour
 
     [SerializeField] private float maxFov = 90.0f;
 
+    [Header("Player Actions")]
+    [SerializeField] private int jumpStaminaCost = 20;
+
 
     private PlayerInventory playerInventory;
     private CharacterController controller;
@@ -172,7 +175,10 @@ public class PlayerMovement : MonoBehaviour
         {
             if (isGrounded && playerInputActions.Player.Jump.triggered)
             {
-                velocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravity);
+                if (playerStamina != null && playerStamina.TryUseStamina(jumpStaminaCost))
+                {
+                    velocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravity);
+                }
             } 
         }
 

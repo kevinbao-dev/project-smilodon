@@ -13,6 +13,11 @@ public class PlayerAction : MonoBehaviour
     [SerializeField] private float attackDuration = 0.75f;
     [SerializeField] private GameStateController gameStateController;
     [SerializeField] private PlayerCombatController playerCombatController;
+    [SerializeField] private PlayerStamina playerStamina;
+
+    [Header("Player Action Cost")]
+    [SerializeField] private int defaultAttackCost = 5;
+
     private PlayerInputActions playerInputActions;
     private PlayerInventory playerInventory;
     private PlayerInventoryUI playerInventoryUI;
@@ -31,6 +36,7 @@ public class PlayerAction : MonoBehaviour
         playerInteractor = GetComponent<PlayerInteractor>();
         playerInventoryUI = GetComponent<PlayerInventoryUI>();
         playerCombatController = GetComponent<PlayerCombatController>();
+        playerStamina = GetComponent<PlayerStamina>();
     }
 
     private void Start()
@@ -85,16 +91,35 @@ public class PlayerAction : MonoBehaviour
         }
 
         InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
+
+        int attackStaminaCost = defaultAttackCost;
         if (selectedSlot != null && !selectedSlot.IsEmpty)
         {
             if (selectedSlot.itemData != null)
             {
                 ItemType type = selectedSlot.itemData.itemType;
                 if (type == ItemType.Material) return;
+
+                if (type == ItemType.Food)
+                {
+                    int index = playerInventory.GetSelectedHotbarIndex();
+                    playerInventoryUI.TryConsumeFoodFromSlot(playerInventory, index);
+                    return;
+                }
+                
+                if (type == ItemType.Weapon || type == ItemType.Axe || type == ItemType.Pickaxe)
+                {   
+                    attackStaminaCost = selectedSlot.itemData.weaponData.staminaCost;
+                }
             }
         }
+
+        if (playerStamina != null && playerStamina.TryUseStamina(attackStaminaCost))
+        {
+            primaryActionRoutine = StartCoroutine(PrimaryActionRoutine());
+        }
         
-        primaryActionRoutine = StartCoroutine(PrimaryActionRoutine());
+        
     }
 
     private IEnumerator PrimaryActionRoutine()

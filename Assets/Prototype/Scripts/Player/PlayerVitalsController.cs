@@ -53,19 +53,27 @@ public class PlayerVitalsController : MonoBehaviour
 
     private void HandleFoodBonusesChanged(int bonusHealth, int bonusStamina)
     {
-        CheckForVitalsChanges();
+        CheckForVitalsChanged();
     }
 
-    private void CheckForVitalsChanges()
+    public void RefreshVitals()
+    {
+        CheckForVitalsChanged();
+    }
+
+    private void CheckForVitalsChanged()
     {
         int currentMaxHealth = MaxHealth;
         int currentMaxStamina = MaxStamina;
+
+        bool changed = false;
 
         if (currentMaxHealth != previousMaxHealth)
         {
             int oldMaxHealth = previousMaxHealth;
             previousMaxHealth = currentMaxHealth;
             OnMaxHealthChanged?.Invoke(oldMaxHealth, currentMaxHealth);
+            changed = true;
         }
 
         if (currentMaxStamina != previousMaxStamina)
@@ -73,6 +81,12 @@ public class PlayerVitalsController : MonoBehaviour
             int oldMaxStamina = previousMaxStamina;
             previousMaxStamina = currentMaxStamina;
             OnMaxStaminaChanged?.Invoke(oldMaxStamina, currentMaxStamina);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            OnVitalsChanged?.Invoke();
         }
     }
 }

@@ -584,15 +584,6 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         hotbarPanelUI.SetSelected(index);
         playerInventoryPanel.SetSelected(index);
-
-        if (isInventoryOpen) return;
-
-        bool consumedFood = TryConsumeFoodFromSlot(playerInventory, index);
-
-        if (consumedFood)
-        {
-            playerInventory.RefreshSelectedHotbarItem();
-        }
     }
 
     private void RefreshHotbarEquipment(InventoryContainer container, int index)
@@ -615,7 +606,7 @@ public class PlayerInventoryUI : MonoBehaviour
         RefreshUI();
     }
 
-    private bool TryConsumeFoodFromSlot(InventoryContainer container, int index)
+    public bool TryConsumeFoodFromSlot(InventoryContainer container, int index)
     {
         if (foodController == null) return false;
         if (container == null) return false;

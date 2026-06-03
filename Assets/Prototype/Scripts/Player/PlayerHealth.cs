@@ -16,12 +16,13 @@ public class PlayerHealth : MonoBehaviour
     //[SerializeField] private PlayerVFX enemyVFX;
 
     private int currentHealth;
+    private bool initialized;
 
     public event Action<int, int> OnPlayerHealthChanged;
     public event Action OnDied;
 
     public int CurrentHealth => currentHealth;
-    public int MaxHealth => vitalsController != null ? vitalsController.MaxHealth : 0;
+    public int MaxHealth => vitalsController != null ? vitalsController.MaxHealth : 50;
 
     public void Awake()
     {
@@ -54,6 +55,13 @@ public class PlayerHealth : MonoBehaviour
 
     private void Start()
     {
+        if (initialized)
+        {
+            NotifyHealthChanged();
+            return;
+        }
+
+        initialized = true;
         currentHealth = MaxHealth;
         NotifyHealthChanged();
     }
@@ -106,7 +114,7 @@ public class PlayerHealth : MonoBehaviour
 
     private void NotifyHealthChanged()
     {
-        OnPlayerHealthChanged?.Invoke(currentHealth, MaxHealth);
+        OnPlayerHealthChanged?.Invoke(CurrentHealth, MaxHealth);
     }
 
     private void Die()
@@ -141,5 +149,18 @@ public class PlayerHealth : MonoBehaviour
 
         popupRect.anchoredPosition = localPoint;
         popup.Initialize(damageText);
+    }
+    
+    public int GetSaveData()
+    {
+        return CurrentHealth;
+    }
+
+    public void LoadSaveData(int savedHealth)
+    {   
+        initialized = true;
+        currentHealth = Mathf.Clamp(savedHealth, 0, MaxHealth);
+        OnPlayerHealthChanged?.Invoke(currentHealth, MaxHealth);
+        NotifyHealthChanged();
     }
 }

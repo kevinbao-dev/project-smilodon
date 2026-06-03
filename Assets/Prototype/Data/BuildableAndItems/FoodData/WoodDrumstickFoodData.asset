@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   bonusHealth: 100
   bonusStamina: 100
-  durationSeconds: 60
+  durationSeconds: 600
   refreshPercentRemaining: 0.5

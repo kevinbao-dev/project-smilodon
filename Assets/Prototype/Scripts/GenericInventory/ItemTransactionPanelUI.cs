@@ -18,6 +18,7 @@ public class ItemTransactionPanelUI : MonoBehaviour
     [SerializeField] private Button confirmButton;
     [SerializeField] private TMP_Text confirmButtonText;
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private PlayerDiscoveryController discoveryController;
 
     private int selectedIndex = -1;
     private ItemTransactionData selectedTransaction;
@@ -32,7 +33,8 @@ public class ItemTransactionPanelUI : MonoBehaviour
     public void Bind(ItemTransactionSystem system)
     {
         transactionSystem = system;
-        transactions = transactionSystem.GetAvailableTransactions();
+        
+        RefreshTransactions();
 
         confirmButton.onClick.RemoveListener(HandleConfirmClicked);
         confirmButton.onClick.AddListener(HandleConfirmClicked);
@@ -42,11 +44,36 @@ public class ItemTransactionPanelUI : MonoBehaviour
         Refresh();
     }
 
+    private void RefreshTransactions()
+    {
+        if (transactionSystem == null)
+        {
+            transactions = new List<ItemTransactionData>();
+            return;
+        }
+
+        List<ItemTransactionData> allTransactions = transactionSystem.GetAvailableTransactions();
+
+        if (discoveryController != null)
+        {
+            transactions = discoveryController.GetUnlockedTransactions(allTransactions);
+        }
+        else
+        {
+            transactions = allTransactions;
+        }
+    }
+
     private void OnEnable()
     {
         if (playerInventory != null)
         {
             playerInventory.OnInventoryUpdated += HandleInventoryUpdated;
+        }
+
+        if (discoveryController != null)
+        {
+            discoveryController.OnDiscoveryChanged += HandleDiscoveryChanged;
         }
     }
 
@@ -56,6 +83,18 @@ public class ItemTransactionPanelUI : MonoBehaviour
         {
             playerInventory.OnInventoryUpdated -= HandleInventoryUpdated;
         }
+
+        if (discoveryController != null)
+        {
+            discoveryController.OnDiscoveryChanged -= HandleDiscoveryChanged;
+        }
+    }
+
+    private void HandleDiscoveryChanged()
+    {
+        RefreshTransactions();
+        ClearSelectedTransaction();
+        Refresh();
     }
 
     private void HandleInventoryUpdated()
