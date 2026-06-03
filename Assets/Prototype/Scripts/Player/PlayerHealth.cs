@@ -4,7 +4,8 @@ using System;
 
 public class PlayerHealth : MonoBehaviour
 {
-    [SerializeField] private int baseHealth = 50;
+    [SerializeField] private PlayerCombatController combatController;
+    [SerializeField] private PlayerVitalsController vitalsController;
 
     [Header("Damage Display")]
     [SerializeField] private DamagePopup damagePopupPrefab;
@@ -20,20 +21,57 @@ public class PlayerHealth : MonoBehaviour
     public event Action OnDied;
 
     public int CurrentHealth => currentHealth;
-    public int MaxHealth => baseHealth;
+    public int MaxHealth => vitalsController != null ? vitalsController.MaxHealth : 0;
 
     public void Awake()
     {
-        currentHealth = baseHealth;
+        if (vitalsController == null)
+        {
+            vitalsController = GetComponent<PlayerVitalsController>();
+        }
+
+        if (combatController == null)
+        { 
+            combatController = GetComponent<PlayerCombatController>();
+        }
     }
 
-    public void TakeDamage(int damage)
+    public void OnEnable()
     {
-        currentHealth -= damage;
+        if (vitalsController != null)
+        {
+            vitalsController.OnMaxHealthChanged += HandleMaxHealthChanged;
+        }
+    }
+
+    public void OnDisable()
+    {
+        if (vitalsController != null)
+        {
+            vitalsController.OnMaxHealthChanged -= HandleMaxHealthChanged;
+        }
+    }
+
+    private void Start()
+    {
+        currentHealth = MaxHealth;
+        NotifyHealthChanged();
+    }
+
+    public void TakeDamage(int rawDamage)
+    {   
+        int damageTaken = rawDamage;
+
+        if (combatController != null)
+        {
+            damageTaken = combatController.CalculateIncomingDamage(rawDamage);
+        }
+
+        currentHealth -= damageTaken;
         currentHealth = Mathf.Max(currentHealth, 0);
         OnPlayerHealthChanged?.Invoke(currentHealth, MaxHealth);
 
-        DisplayDamage(damage.ToString());
+        DisplayDamage(damageTaken.ToString());
 
         if (currentHealth <= 0)
         {
@@ -41,6 +79,34 @@ public class PlayerHealth : MonoBehaviour
             //TODO: Handle death
         }
             
+    }
+
+    public void Heal(int amount)
+    {
+        if (amount <= 0 ) return;
+
+        currentHealth += amount;
+        currentHealth = Mathf.Clamp(currentHealth, 0, MaxHealth);
+        NotifyHealthChanged();
+    }
+
+    private void HandleMaxHealthChanged(int oldMaxHealth, int newMaxHealth)
+    {
+        int maxHealthDiff = newMaxHealth - oldMaxHealth;
+
+        if (maxHealthDiff > 0)
+        {
+            currentHealth += maxHealthDiff;
+        }
+
+        currentHealth = Mathf.Clamp(currentHealth, 0, newMaxHealth);
+
+        NotifyHealthChanged();
+    }
+
+    private void NotifyHealthChanged()
+    {
+        OnPlayerHealthChanged?.Invoke(currentHealth, MaxHealth);
     }
 
     private void Die()

@@ -2,5 +2,5 @@ using UnityEngine;
 
 public interface IPrimaryActionTarget
 {
-    void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot);
+    void OnPrimaryAction(int damageTaken, InventorySlot selectedSlot);
 }

@@ -44,7 +44,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         return $"{resourceName}";
     }
 
-    public void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot)
+    public void OnPrimaryAction(int damage, InventorySlot selectedSlot)
     {
         if (selectedSlot == null || selectedSlot.IsEmpty || selectedSlot.itemData.itemType != requiredType)
         {

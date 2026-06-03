@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmorData
   armor: 1
   armorType: 0
+  armorPrefab: {fileID: 1399375226393626501, guid: 0cf7cc58b64742a4f8d2cb57c246a712, type: 3}

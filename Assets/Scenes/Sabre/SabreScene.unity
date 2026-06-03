@@ -10525,6 +10525,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 640529452}
   m_CullTransparentMesh: 1
+--- !u!4 &649486766 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 948144249623719736, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+  m_PrefabInstance: {fileID: 7494275698665019734}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &649842262 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2693088365268179741, guid: d47b1af1556ee024b8571adee714a506, type: 3}
@@ -26109,6 +26114,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1491210608}
   m_CullTransparentMesh: 1
+--- !u!1 &1495207431
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1495207432}
+  m_Layer: 7
+  m_Name: ArmorVisualSlotHead
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1495207432
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1495207431}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.026281418, y: -0.00000023833624, z: 0.0000000062668244, w: 0.99965465}
+  m_LocalPosition: {x: -0, y: 0.0013, z: -0.00029}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 649486766}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1507623240
 GameObject:
   m_ObjectHideFlags: 0
@@ -37879,6 +37915,10 @@ PrefabInstance:
       propertyPath: gameStateController
       value: 
       objectReference: {fileID: 197991395}
+    - target: {fileID: 1553942604773202014, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      propertyPath: playerCombatController
+      value: 
+      objectReference: {fileID: 9048209502957945119}
     - target: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       propertyPath: m_Name
       value: Player
@@ -38274,6 +38314,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8762019407852342198, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 297941699}
+    - targetCorrespondingSourceObject: {fileID: 948144249623719736, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1495207432}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       insertIndex: -1
@@ -38281,6 +38324,18 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9048209502957945116}
+    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9048209502957945118}
+    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9048209502957945117}
+    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9048209502957945119}
+    - targetCorrespondingSourceObject: {fileID: 2549776207652164703, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9048209502957945120}
   m_SourcePrefab: {fileID: 100100000, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
 --- !u!1001 &7515128054489609282
 PrefabInstance:
@@ -38942,7 +38997,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd271146dcd80fb44a20f8a46c2d0668, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  baseHealth: 50
+  combatController: {fileID: 9048209502957945119}
+  vitalsController: {fileID: 9048209502957945120}
   damagePopupPrefab: {fileID: 9118974748846854175, guid: 0ab4ef750610d0548b570bde0a402812, type: 3}
   damagePopupParent: {fileID: 1385966611}
   damagePopupCanvas: {fileID: 792736001}
@@ -38958,10 +39014,68 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21fa7e47729480c4ab86a462eb394c49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStamina
-  maxStamina: 100
+  vitalsController: {fileID: 9048209502957945120}
   staminaDrainRate: 5
   staminaRegenRate: 10
   staminaRegenDelay: 1.5
+--- !u!114 &9048209502957945117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1180993544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aaf35bc39e691a44a9dbbca5a078dcd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentVisuals
+  playerInventory: {fileID: 9048209502957945107}
+  visualSlots:
+  - armorType: 0
+    visualParent: {fileID: 1495207432}
+--- !u!114 &9048209502957945118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1180993544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5101a4e3946a5354a84e4b2694f9a07d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentController
+  playerInventory: {fileID: 9048209502957945107}
+--- !u!114 &9048209502957945119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1180993544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8387c7f8805a0df44b70d96c0e86cd1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatController
+  playerInventory: {fileID: 9048209502957945107}
+  baseDamage: 1
+  baseArmor: 0
+--- !u!114 &9048209502957945120
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1180993544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b2fc98e560315846b0c758a5bae0f56, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerVitalsController
+  baseMaxHealth: 125
+  baseMaxStamina: 125
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

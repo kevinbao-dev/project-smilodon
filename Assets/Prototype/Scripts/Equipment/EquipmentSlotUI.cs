@@ -20,7 +20,7 @@ public class EquipmentSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     public void SetSlot(EquipmentSlot slot)
     {
-        if (slot.IsEmpty || slot == null)
+        if (slot == null || slot.IsEmpty)
         {
             slotIconImage.enabled = false;
             return;

@@ -24,17 +24,14 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
         currentHealth = enemyData.maxHealth;
     }
 
-    public void OnPrimaryAction(PlayerAction playerAction, InventorySlot selectedSlot)
+    public void OnPrimaryAction(int damage, InventorySlot selectedSlot)
     {
-        //TODO: rework combat system here, perhaps playerACtion or PlayerCombatController etc. can handle damage calculations.
-        // Also figure out what i want to do with hardcoded damage values for no item selected (punching)
-        int playerDamage = 1;
-        if (selectedSlot != null && !selectedSlot.IsEmpty && selectedSlot.itemData.weaponData != null)
-        {
-            playerDamage = selectedSlot.itemData.weaponData.damage;
-        }
+        //TODO: damage can depend on weapon type eventually. for now, we just rely on the passed in value for damage!
+        // if (selectedSlot != null && !selectedSlot.IsEmpty && selectedSlot.itemData.weaponData != null)
+        // {
+        // }
         
-        TakeDamage(playerDamage);
+        TakeDamage(damage);
     }
 
     private void TakeDamage(int damage)

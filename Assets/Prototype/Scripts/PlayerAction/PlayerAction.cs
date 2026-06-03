@@ -12,6 +12,7 @@ public class PlayerAction : MonoBehaviour
     [SerializeField] private AttackHitbox attackHitbox;
     [SerializeField] private float attackDuration = 0.75f;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private PlayerCombatController playerCombatController;
     private PlayerInputActions playerInputActions;
     private PlayerInventory playerInventory;
     private PlayerInventoryUI playerInventoryUI;
@@ -29,6 +30,7 @@ public class PlayerAction : MonoBehaviour
         playerInventory = GetComponent<PlayerInventory>();
         playerInteractor = GetComponent<PlayerInteractor>();
         playerInventoryUI = GetComponent<PlayerInventoryUI>();
+        playerCombatController = GetComponent<PlayerCombatController>();
     }
 
     private void Start()
@@ -106,9 +108,10 @@ public class PlayerAction : MonoBehaviour
     private void HandlePrimaryActionHit(List<IPrimaryActionTarget> targets)
     {
         InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
+        int damage = playerCombatController.CalculateOutgoingDamage();
         foreach (IPrimaryActionTarget target in targets)
         {
-            target.OnPrimaryAction(this, selectedSlot);
+            target.OnPrimaryAction(damage, selectedSlot);
         }
     }
     

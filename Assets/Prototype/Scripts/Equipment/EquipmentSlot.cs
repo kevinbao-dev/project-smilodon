@@ -17,7 +17,6 @@ public class EquipmentSlot
     public void SetItem(ItemData newItemData)
     {
         itemData = newItemData;
-        armorType = newItemData.armorData.armorType;
     }
 
     public bool CanAccept(ItemData item)

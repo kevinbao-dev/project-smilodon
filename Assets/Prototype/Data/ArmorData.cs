@@ -5,4 +5,5 @@ public class ArmorData : ScriptableObject
 {
     public int armor;
     public ArmorType armorType;
+    public GameObject armorPrefab;
 }
