@@ -88,8 +88,8 @@ public class PlayerStamina : MonoBehaviour
         NotifyChanged();
     }
 
-    private void HandleMaxStaminaChanged(float oldMaxStam, float newMaxStam)
-    {
+    private void HandleMaxStaminaChanged(int oldMaxStam, int newMaxStam)
+    {   
         float maxStamDiff = newMaxStam - oldMaxStam;
 
         if (maxStamDiff > 0)

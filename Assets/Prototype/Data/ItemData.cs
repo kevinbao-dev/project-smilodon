@@ -17,4 +17,5 @@ public class ItemData : ScriptableObject
     public ItemType itemType; 
     public WeaponData weaponData;
     public ArmorData armorData;
+    public FoodData foodData;
 }

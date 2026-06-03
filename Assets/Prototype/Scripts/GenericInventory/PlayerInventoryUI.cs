@@ -28,6 +28,7 @@ public class PlayerInventoryUI : MonoBehaviour
     [SerializeField] private Vector2 cursorHotspot;
     [SerializeField] private GameStateController gameStateController;
     [SerializeField] private EquipmentPanelUI equipmentPanelUI;
+    [SerializeField] private FoodController foodController;
 
     private PlayerInputActions playerInputActions;
     private bool isInventoryOpen;
@@ -306,6 +307,16 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         List<InventorySlot> slots = container.GetSlots();
         InventorySlot clickedSlot = slots[index];
+
+        if (!shiftHeld && !ctrlHeld && container == playerInventory)
+        {
+            bool consumedFood = TryConsumeFoodFromSlot(container, index);
+
+            if (consumedFood)
+            {
+                return;
+            }
+        }
         
         if (shiftHeld && !ctrlHeld && cursorInventory.IsEmpty && !clickedSlot.IsEmpty && clickedSlot.quantity >= 1) 
         {
@@ -573,6 +584,15 @@ public class PlayerInventoryUI : MonoBehaviour
     {
         hotbarPanelUI.SetSelected(index);
         playerInventoryPanel.SetSelected(index);
+
+        if (isInventoryOpen) return;
+
+        bool consumedFood = TryConsumeFoodFromSlot(playerInventory, index);
+
+        if (consumedFood)
+        {
+            playerInventory.RefreshSelectedHotbarItem();
+        }
     }
 
     private void RefreshHotbarEquipment(InventoryContainer container, int index)
@@ -593,6 +613,41 @@ public class PlayerInventoryUI : MonoBehaviour
             Debug.Log("Transaction failed?");
         }
         RefreshUI();
+    }
+
+    private bool TryConsumeFoodFromSlot(InventoryContainer container, int index)
+    {
+        if (foodController == null) return false;
+        if (container == null) return false;
+
+        List<InventorySlot> slots = container.GetSlots();
+
+        if (index < 0 || index >= slots.Count) return false;
+
+        InventorySlot slot = slots[index];
+
+        if (slot.IsEmpty) return false;
+        if (slot.itemData == null) return false;
+        if (slot.itemData.itemType != ItemType.Food) return false;
+
+        bool consumed = foodController.TryConsumeFood(slot.itemData);
+
+        if (!consumed)
+        {
+            return false;
+        }
+
+        slot.quantity -= 1;
+
+        if (slot.quantity <= 0)
+        {
+            slot.Clear();
+        }
+
+        container.NotifyChanged();
+        RefreshUI();
+
+        return true;
     }
 
     public void OpenStorage(InventoryContainer storage)

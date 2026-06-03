@@ -4,90 +4,75 @@ using System;
 public class PlayerVitalsController : MonoBehaviour
 {
     [SerializeField] private int baseMaxHealth = 50;
-    [SerializeField] private float baseMaxStamina = 100f;
+    [SerializeField] private int baseMaxStamina = 100;
+    [SerializeField] private FoodController foodController;
 
     private int bonusMaxHealth;
-    private float bonusMaxStamina;
+    private int bonusMaxStamina;
 
     public int BaseMaxHealth => baseMaxHealth;
-    public float BaseMaxStamina => baseMaxStamina;
+    public int BaseMaxStamina => baseMaxStamina;
+
+    public int FoodBonusHealth => foodController != null ? foodController.BonusHealth : 0;
+    public int FoodBonusStamina => foodController != null ? foodController.BonusStamina : 0;
 
     public int BonusMaxHealth => bonusMaxHealth;
-    public float BonusMaxStamina => bonusMaxStamina;
+    public int BonusMaxStamina => bonusMaxStamina;
 
-    public int MaxHealth => baseMaxHealth + bonusMaxHealth;
-    public float MaxStamina => baseMaxStamina + bonusMaxStamina;
+    public int MaxHealth => baseMaxHealth + bonusMaxHealth + FoodBonusHealth;
+    public int MaxStamina => baseMaxStamina + bonusMaxStamina + FoodBonusStamina;
 
     public event Action OnVitalsChanged;
     public event Action<int, int> OnMaxHealthChanged;
-    public event Action<float, float> OnMaxStaminaChanged;
+    public event Action<int, int> OnMaxStaminaChanged;
 
-    private void Start()
+    private int previousMaxHealth;
+    private int previousMaxStamina;
+
+    private void Awake()
     {
-        NotifyVitalsChanged();
+        previousMaxHealth = MaxHealth;
+        previousMaxStamina = MaxStamina;
     }
 
-    public void SetBonusMaxHealth(int newBonusMaxHealth)
+    private void OnEnable()
     {
-        int oldMaxHealth = MaxHealth;
-        bonusMaxHealth = Mathf.Max(0, newBonusMaxHealth);
-
-        int newMaxHealth = MaxHealth;
-
-        if (newMaxHealth != oldMaxHealth)
+        if (foodController != null)
         {
-            OnMaxHealthChanged?.Invoke(oldMaxHealth, newMaxHealth);
-            NotifyVitalsChanged();
+            foodController.OnFoodBonusesChanged += HandleFoodBonusesChanged;
         }
     }
 
-    public void SetBonusMaxStamina(float newBonusMaxStamina)
+    private void OnDisable()
     {
-        float oldMaxStamina = MaxStamina;
-        bonusMaxStamina = Mathf.Max(0, newBonusMaxStamina);
-
-        float newMaxStamina = MaxStamina;
-
-        if (newMaxStamina != oldMaxStamina)
+        if (foodController != null)
         {
-            OnMaxStaminaChanged?.Invoke(oldMaxStamina, newMaxStamina);
-            NotifyVitalsChanged();
+            foodController.OnFoodBonusesChanged -= HandleFoodBonusesChanged;
         }
     }
 
-    public void AddBonusMaxHealth(int amount)
+    private void HandleFoodBonusesChanged(int bonusHealth, int bonusStamina)
     {
-        SetBonusMaxHealth(bonusMaxHealth + amount);
+        CheckForVitalsChanges();
     }
 
-    public void AddBonusMaxStamina(int amount)
+    private void CheckForVitalsChanges()
     {
-        SetBonusMaxStamina(bonusMaxStamina + amount);
-    }
+        int currentMaxHealth = MaxHealth;
+        int currentMaxStamina = MaxStamina;
 
-    public void ClearVitalBonuses()
-    {
-        int oldMaxHealth = MaxHealth;
-        float oldMaxStamina = MaxStamina;
-
-        bonusMaxHealth = 0;
-        bonusMaxStamina = 0f;
-
-        if (MaxHealth != oldMaxHealth)
+        if (currentMaxHealth != previousMaxHealth)
         {
-            OnMaxHealthChanged?.Invoke(oldMaxHealth, MaxHealth);
+            int oldMaxHealth = previousMaxHealth;
+            previousMaxHealth = currentMaxHealth;
+            OnMaxHealthChanged?.Invoke(oldMaxHealth, currentMaxHealth);
         }
 
-        if (MaxStamina != oldMaxStamina)
+        if (currentMaxStamina != previousMaxStamina)
         {
-            OnMaxStaminaChanged?.Invoke(oldMaxStamina, MaxStamina);
+            int oldMaxStamina = previousMaxStamina;
+            previousMaxStamina = currentMaxStamina;
+            OnMaxStaminaChanged?.Invoke(oldMaxStamina, currentMaxStamina);
         }
-
-        NotifyVitalsChanged();
-    }
-
-    private void NotifyVitalsChanged()
-    {
-        OnVitalsChanged?.Invoke();
     }
 }
