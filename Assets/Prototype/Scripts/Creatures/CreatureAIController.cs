@@ -15,7 +15,6 @@ public class CreatureAIController : MonoBehaviour
     [SerializeField] private bool logDebugInfo = false;
 
     private CreatureAIState currentState = CreatureAIState.Idle;
-
     private CreatureIdentity currentTarget;
     private CreatureIdentity currentThreat;
 
@@ -27,41 +26,16 @@ public class CreatureAIController : MonoBehaviour
     public CreatureIdentity CurrentTarget => currentTarget;
     public CreatureIdentity CurrentThreat => currentThreat;
 
-    private CreatureData Data => identity != null
-        ? identity.CreatureData
-        : null;
+    private CreatureData Data => identity != null ? identity.CreatureData : null;
 
     private void Awake()
     {
-        if (identity == null)
-        {
-            identity = GetComponent<CreatureIdentity>();
-        }
-
-        if (health == null)
-        {
-            health = GetComponent<CreatureHealth>();
-        }
-
-        if (perception == null)
-        {
-            perception = GetComponent<CreaturePerception>();
-        }
-
-        if (motor == null)
-        {
-            motor = GetComponent<CreatureMotor>();
-        }
-
-        if (combat == null)
-        {
-            combat = GetComponent<CreatureCombat>();
-        }
-
-        if (creatureAnimator == null)
-        {
-            creatureAnimator = GetComponent<CreatureAnimator>();
-        }
+        if (identity == null) identity = GetComponent<CreatureIdentity>();
+        if (health == null) health = GetComponent<CreatureHealth>();
+        if (perception == null) perception = GetComponent<CreaturePerception>();
+        if (motor == null) motor = GetComponent<CreatureMotor>();
+        if (combat == null) combat = GetComponent<CreatureCombat>();
+        if (creatureAnimator == null) creatureAnimator = GetComponent<CreatureAnimator>();
     }
 
     private void OnEnable()
@@ -89,8 +63,7 @@ public class CreatureAIController : MonoBehaviour
 
     private void Update()
     {
-        if (Data == null) return;
-        if (currentState == CreatureAIState.Dead) return;
+        if (Data == null || currentState == CreatureAIState.Dead) return;
 
         stateTimer -= Time.deltaTime;
 
@@ -108,8 +81,7 @@ public class CreatureAIController : MonoBehaviour
     {
         if (perception == null) return;
 
-        List<CreaturePerceptionTarget> visibleTargets =
-            perception.GetVisibleTargets(Data.detectionRange);
+        List<CreaturePerceptionTarget> visibleTargets = perception.GetVisibleTargets(Data.detectionRange);
 
         if (logDebugInfo)
         {
@@ -126,23 +98,10 @@ public class CreatureAIController : MonoBehaviour
 
         foreach (CreaturePerceptionTarget target in visibleTargets)
         {
-            if (target.identity == null) continue;
-            if (target.identity.CreatureData == null) continue;
+            if (target.identity == null || target.identity.CreatureData == null) continue;
 
-            CreatureRelationshipType relationship =
-                Data.GetRelationshipTo(target.identity.Faction);
-
+            CreatureRelationshipType relationship = Data.GetRelationshipTo(target.identity.Faction);
             float proximityScore = Data.detectionRange - target.distance;
-
-            if (logDebugInfo)
-            {
-                Debug.Log(
-                    $"{name} sees {target.identity.DisplayName} | " +
-                    $"Faction: {target.identity.Faction} | " +
-                    $"Relationship: {relationship} | " +
-                    $"Distance: {target.distance}"
-                );
-            }
 
             switch (relationship)
             {
@@ -153,7 +112,6 @@ public class CreatureAIController : MonoBehaviour
                         bestFleeThreat = target.identity;
                     }
                     break;
-
                 case CreatureRelationshipType.Attack:
                     if (proximityScore > bestAttackScore)
                     {
@@ -161,7 +119,6 @@ public class CreatureAIController : MonoBehaviour
                         bestAttackTarget = target.identity;
                     }
                     break;
-
                 case CreatureRelationshipType.Warn:
                     if (proximityScore > bestWarnScore)
                     {
@@ -171,12 +128,6 @@ public class CreatureAIController : MonoBehaviour
                     break;
             }
         }
-
-        // Priority order:
-        // 1. Flee
-        // 2. Attack
-        // 3. Warn
-        // 4. Return home / idle / continue current passive behavior
 
         if (bestFleeThreat != null)
         {
@@ -191,19 +142,10 @@ public class CreatureAIController : MonoBehaviour
             currentTarget = bestAttackTarget;
             currentThreat = null;
 
-            float distanceToTarget = Vector3.Distance(
-                transform.position,
-                currentTarget.transform.position
-            );
+            float distanceToTarget = Vector3.Distance(transform.position, currentTarget.transform.position);
 
-            if (distanceToTarget <= Data.attackRange)
-            {
-                EnterState(CreatureAIState.Attack);
-            }
-            else
-            {
-                EnterState(CreatureAIState.Chase);
-            }
+            if (distanceToTarget <= Data.attackRange) EnterState(CreatureAIState.Attack);
+            else EnterState(CreatureAIState.Chase);
 
             return;
         }
@@ -213,10 +155,7 @@ public class CreatureAIController : MonoBehaviour
             currentTarget = bestWarnTarget;
             currentThreat = null;
 
-            if (currentState != CreatureAIState.Warn)
-            {
-                aggressionTimer = 0f;
-            }
+            if (currentState != CreatureAIState.Warn) aggressionTimer = 0f;
 
             EnterState(CreatureAIState.Warn);
             return;
@@ -235,37 +174,14 @@ public class CreatureAIController : MonoBehaviour
     {
         switch (currentState)
         {
-            case CreatureAIState.Idle:
-                TickIdle();
-                break;
-
-            case CreatureAIState.Wander:
-                TickWander();
-                break;
-
-            case CreatureAIState.Graze:
-                TickGraze();
-                break;
-
-            case CreatureAIState.Warn:
-                TickWarn();
-                break;
-
-            case CreatureAIState.Flee:
-                TickFlee();
-                break;
-
-            case CreatureAIState.Chase:
-                TickChase();
-                break;
-
-            case CreatureAIState.Attack:
-                TickAttack();
-                break;
-
-            case CreatureAIState.ReturnHome:
-                TickReturnHome();
-                break;
+            case CreatureAIState.Idle: TickIdle(); break;
+            case CreatureAIState.Wander: TickWander(); break;
+            case CreatureAIState.Graze: TickGraze(); break;
+            case CreatureAIState.Warn: TickWarn(); break;
+            case CreatureAIState.Flee: TickFlee(); break;
+            case CreatureAIState.Chase: TickChase(); break;
+            case CreatureAIState.Attack: TickAttack(); break;
+            case CreatureAIState.ReturnHome: TickReturnHome(); break;
         }
     }
 
@@ -273,17 +189,13 @@ public class CreatureAIController : MonoBehaviour
     {
         if (stateTimer > 0f) return;
 
-        CreatureAIState nextPassiveState = Random.value > 0.5f
-            ? CreatureAIState.Wander
-            : CreatureAIState.Graze;
-
+        CreatureAIState nextPassiveState = Random.value > 0.5f ? CreatureAIState.Wander : CreatureAIState.Graze;
         EnterState(nextPassiveState);
     }
 
     private void TickGraze()
     {
         if (stateTimer > 0f) return;
-
         EnterState(CreatureAIState.Wander);
     }
 
@@ -297,11 +209,7 @@ public class CreatureAIController : MonoBehaviour
             motor.SetDestination(wanderPoint);
         }
 
-        motor.MoveToward(
-            motor.CurrentDestination,
-            Data.walkSpeed,
-            Data.wanderPointReachedDistance
-        );
+        motor.MoveToward(motor.CurrentDestination, Data.walkSpeed, Data.wanderPointReachedDistance);
 
         if (motor.HasReachedDestination(Data.wanderPointReachedDistance))
         {
@@ -318,10 +226,7 @@ public class CreatureAIController : MonoBehaviour
             return;
         }
 
-        float distanceToTarget = Vector3.Distance(
-            transform.position,
-            currentTarget.transform.position
-        );
+        float distanceToTarget = Vector3.Distance(transform.position, currentTarget.transform.position);
 
         if (distanceToTarget > Data.detectionRange)
         {
@@ -354,10 +259,7 @@ public class CreatureAIController : MonoBehaviour
 
         if (motor == null) return;
 
-        float distanceToThreat = Vector3.Distance(
-            transform.position,
-            currentThreat.transform.position
-        );
+        float distanceToThreat = Vector3.Distance(transform.position, currentThreat.transform.position);
 
         if (distanceToThreat >= Data.fleeDistance)
         {
@@ -366,30 +268,18 @@ public class CreatureAIController : MonoBehaviour
             return;
         }
 
-        motor.FleeFrom(
-            currentThreat.transform.position,
-            Data.runSpeed
-        );
+        motor.FleeFrom(currentThreat.transform.position, Data.runSpeed);
     }
 
     private void TickChase()
     {
-        if (currentTarget == null)
+        if (currentTarget == null || motor == null)
         {
             EnterState(CreatureAIState.Idle);
             return;
         }
 
-        if (motor == null)
-        {
-            EnterState(CreatureAIState.Idle);
-            return;
-        }
-
-        float distanceFromHome = Vector3.Distance(
-            transform.position,
-            motor.HomePosition
-        );
+        float distanceFromHome = Vector3.Distance(transform.position, motor.HomePosition);
 
         if (distanceFromHome > Data.leashRange)
         {
@@ -398,10 +288,7 @@ public class CreatureAIController : MonoBehaviour
             return;
         }
 
-        float distanceToTarget = Vector3.Distance(
-            transform.position,
-            currentTarget.transform.position
-        );
+        float distanceToTarget = Vector3.Distance(transform.position, currentTarget.transform.position);
 
         if (distanceToTarget <= Data.attackRange)
         {
@@ -409,36 +296,23 @@ public class CreatureAIController : MonoBehaviour
             return;
         }
 
-        if (combat != null && combat.IsAttacking)
-        {
-            return;
-        }
+        if (combat != null && combat.IsAttacking) return;
 
-        motor.MoveToward(
-            currentTarget.transform.position,
-            Data.runSpeed,
-            Data.attackRange
-        );
+        motor.MoveToward(currentTarget.transform.position, Data.runSpeed, Data.attackRange);
     }
 
     private void TickAttack()
     {
-        if (currentTarget == null)
+        if (currentTarget == null || motor == null || combat == null)
         {
             EnterState(CreatureAIState.Idle);
             return;
         }
 
-        if (motor == null || combat == null)
-        {
-            EnterState(CreatureAIState.Idle);
-            return;
-        }
+        // The "Attack Commitment" Lock
+        if (combat.IsAttacking) return;
 
-        float distanceToTarget = Vector3.Distance(
-            transform.position,
-            currentTarget.transform.position
-        );
+        float distanceToTarget = Vector3.Distance(transform.position, currentTarget.transform.position);
 
         if (distanceToTarget > Data.attackRange)
         {
@@ -447,14 +321,12 @@ public class CreatureAIController : MonoBehaviour
         }
 
         motor.Stop();
+        motor.FaceTarget(currentTarget.transform.position);
 
-        if (!motor.IsFacingTarget(currentTarget.transform.position))
+        if (motor.IsFacingTarget(currentTarget.transform.position))
         {
-            motor.FaceTarget(currentTarget.transform.position);
-            return;
+            combat.TryAttack(currentTarget);
         }
-
-        combat.TryAttack(currentTarget);
     }
 
     private void TickReturnHome()
@@ -465,11 +337,7 @@ public class CreatureAIController : MonoBehaviour
             return;
         }
 
-        motor.MoveToward(
-            motor.HomePosition,
-            Data.walkSpeed,
-            Data.stoppingDistance
-        );
+        motor.MoveToward(motor.HomePosition, Data.walkSpeed, Data.stoppingDistance);
 
         if (motor.HasReachedDestination(Data.stoppingDistance))
         {
@@ -481,121 +349,49 @@ public class CreatureAIController : MonoBehaviour
     {
         if (currentState == newState) return;
 
-        if (logDebugInfo)
-        {
-            Debug.Log($"{name}: {currentState} -> {newState}");
-        }
+        if (logDebugInfo) Debug.Log($"{name}: {currentState} -> {newState}");
 
         currentState = newState;
 
         switch (newState)
         {
             case CreatureAIState.Idle:
-                stateTimer = Random.Range(
-                    Data.idleDurationMin,
-                    Data.idleDurationMax
-                );
-
-                if (motor != null)
-                {
-                    motor.Stop();
-                }
-
-                break;
-
             case CreatureAIState.Graze:
-                stateTimer = Random.Range(
-                    Data.idleDurationMin,
-                    Data.idleDurationMax
-                );
-
-                if (motor != null)
-                {
-                    motor.Stop();
-                }
-
+                stateTimer = Random.Range(Data.idleDurationMin, Data.idleDurationMax);
+                if (motor != null) motor.Stop();
                 break;
-
             case CreatureAIState.Wander:
-                if (motor != null)
-                {
-                    motor.ClearDestination();
-                }
-
+            case CreatureAIState.Flee:
+            case CreatureAIState.Chase:
+                if (motor != null) motor.ClearDestination();
                 break;
-
             case CreatureAIState.Warn:
                 aggressionTimer = 0f;
-
-                if (motor != null)
-                {
-                    motor.Stop();
-                }
-
+                if (motor != null) motor.Stop();
                 break;
-
-            case CreatureAIState.Flee:
-                if (motor != null)
-                {
-                    motor.ClearDestination();
-                }
-
-                break;
-
-            case CreatureAIState.Chase:
-                if (motor != null)
-                {
-                    motor.ClearDestination();
-                }
-
-                break;
-
             case CreatureAIState.Attack:
-                if (motor != null)
-                {
-                    motor.Stop();
-                }
-
+                if (motor != null) motor.Stop();
                 break;
-
             case CreatureAIState.ReturnHome:
                 currentTarget = null;
                 currentThreat = null;
-
-                if (motor != null)
-                {
-                    motor.ClearDestination();
-                }
-
+                if (motor != null) motor.ClearDestination();
                 break;
-
             case CreatureAIState.Dead:
                 currentTarget = null;
                 currentThreat = null;
-
-                if (motor != null)
-                {
-                    motor.Stop();
-                }
-
-                if (combat != null)
-                {
-                    combat.ResetCombatState();
-                }
-
+                if (motor != null) motor.Stop();
+                if (combat != null) combat.ResetCombatState();
                 break;
         }
     }
 
     private void HandleDamaged(DamageInfo damageInfo)
     {
-        if (Data == null) return;
-        if (currentState == CreatureAIState.Dead) return;
+        if (Data == null || currentState == CreatureAIState.Dead) return;
 
         CreatureIdentity attackerIdentity = damageInfo.attackerIdentity;
-
-        if (attackerIdentity == null) return;
-        if (attackerIdentity == identity) return;
+        if (attackerIdentity == null || attackerIdentity == identity) return;
 
         if (Data.fleesWhenDamaged)
         {
@@ -630,38 +426,26 @@ public class CreatureAIController : MonoBehaviour
             case CreatureAIState.ReturnHome:
                 moveSpeed = Data.walkSpeed;
                 break;
-
             case CreatureAIState.Chase:
             case CreatureAIState.Flee:
                 moveSpeed = Data.runSpeed;
-                break;
-
-            default:
-                moveSpeed = 0f;
                 break;
         }
 
         creatureAnimator.SetMoveSpeed(moveSpeed);
 
-        bool isAlert =
-            currentState == CreatureAIState.Alert ||
-            currentState == CreatureAIState.Warn ||
-            currentState == CreatureAIState.Chase ||
-            currentState == CreatureAIState.Attack ||
-            currentState == CreatureAIState.Flee;
+        bool isAlert = currentState == CreatureAIState.Alert ||
+                       currentState == CreatureAIState.Warn ||
+                       currentState == CreatureAIState.Chase ||
+                       currentState == CreatureAIState.Attack ||
+                       currentState == CreatureAIState.Flee;
 
         creatureAnimator.SetAlert(isAlert);
     }
 
     private void OnDrawGizmosSelected()
     {
-        CreatureData data = null;
-
-        if (identity != null)
-        {
-            data = identity.CreatureData;
-        }
-
+        CreatureData data = identity != null ? identity.CreatureData : null;
         if (data == null) return;
 
         Gizmos.color = Color.yellow;

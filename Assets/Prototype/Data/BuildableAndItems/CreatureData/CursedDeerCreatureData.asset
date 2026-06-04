@@ -45,6 +45,6 @@ MonoBehaviour:
   - targetFaction: 1
     relationshipType: 3
   - targetFaction: 0
-    relationshipType: 0
+    relationshipType: 3
   hitVfxPrefab: {fileID: 0}
   deathVfxPrefab: {fileID: 0}
