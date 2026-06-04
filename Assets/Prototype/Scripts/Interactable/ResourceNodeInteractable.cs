@@ -64,7 +64,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         return resourceNodeData.resourceName;
     }
 
-    public void OnPrimaryAction(int damage, InventorySlot selectedSlot)
+    public void OnPrimaryAction(DamageInfo damageInfo, InventorySlot selectedSlot)
     {
         if (isDestroyed) return;
 
@@ -98,7 +98,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
             return;
         }
 
-        int toolDamage = selectedItem.weaponData.damage;
+        int toolDamage = damageInfo.damage;
 
         currentDurability -= toolDamage;
         damageText = toolDamage.ToString();

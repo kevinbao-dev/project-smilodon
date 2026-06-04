@@ -37,11 +37,11 @@ public class EnemyHealth : MonoBehaviour, IPrimaryActionTarget
         currentHealth = enemyData.maxHealth;
     }
 
-    public void OnPrimaryAction(int damage, InventorySlot selectedSlot)
+    public void OnPrimaryAction(DamageInfo damageInfo, InventorySlot selectedSlot)
     {
         if (isDead) return;
 
-        TakeDamage(damage);
+        TakeDamage(damageInfo.damage);
     }
 
     private void TakeDamage(int damage)

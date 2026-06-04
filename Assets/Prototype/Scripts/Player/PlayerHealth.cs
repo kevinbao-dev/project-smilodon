@@ -2,7 +2,7 @@ using UnityEngine;
 using TMPro;
 using System;
 
-public class PlayerHealth : MonoBehaviour
+public class PlayerHealth : MonoBehaviour, IDamageable
 {
     [SerializeField] private PlayerCombatController combatController;
     [SerializeField] private PlayerVitalsController vitalsController;
@@ -66,13 +66,13 @@ public class PlayerHealth : MonoBehaviour
         NotifyHealthChanged();
     }
 
-    public void TakeDamage(int rawDamage)
+    public void TakeDamage(DamageInfo damageInfo)
     {   
-        int damageTaken = rawDamage;
+        int damageTaken = damageInfo.damage;
 
         if (combatController != null)
         {
-            damageTaken = combatController.CalculateIncomingDamage(rawDamage);
+            damageTaken = combatController.CalculateIncomingDamage(damageInfo.damage);
         }
 
         currentHealth -= damageTaken;

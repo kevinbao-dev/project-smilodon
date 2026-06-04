@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2ad5b4d5cc7c854b92c18e6cab4229e, type: 3}
+  m_Name: CursedDeerCreatureData
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureData
+  creatureId: cursed_deer
+  displayName: Cursed Deer
+  faction: 2
+  temperament: 3
+  drops:
+  - itemData: {fileID: 11400000, guid: 1e7b76db369060a458db70d67f4f2e41, type: 2}
+    minQuantity: 2
+    maxQuantity: 5
+    dropChance: 1
+  maxHealth: 20
+  attackDamage: 5
+  walkSpeed: 2
+  runSpeed: 5
+  rotationSpeed: 8
+  detectionRange: 12
+  attackRange: 2
+  fleeDistance: 10
+  leashRange: 25
+  stoppingDistance: 1.5
+  attackAngle: 25
+  decisionInterval: 0.25
+  wanderRadius: 8
+  wanderPointReachedDistance: 1.5
+  idleDurationMin: 1.5
+  idleDurationMax: 4
+  aggressionDelay: 2
+  attackCooldown: 1.5
+  attacksWhenDamaged: 0
+  fleesWhenDamaged: 0
+  relationships:
+  - targetFaction: 1
+    relationshipType: 3
+  - targetFaction: 0
+    relationshipType: 0
+  hitVfxPrefab: {fileID: 0}
+  deathVfxPrefab: {fileID: 0}

@@ -22,6 +22,7 @@ public class PlayerAction : MonoBehaviour
     private PlayerInventory playerInventory;
     private PlayerInventoryUI playerInventoryUI;
     private PlayerInteractor playerInteractor;
+    private CreatureIdentity playerCreatureIdentity;
     private bool isInventoryOpen;
     private bool isPrimaryActionExecuting;
 
@@ -134,9 +135,16 @@ public class PlayerAction : MonoBehaviour
     {
         InventorySlot selectedSlot = playerInventory.GetSelectedHotbarSlot();
         int damage = playerCombatController.CalculateOutgoingDamage();
+
+        DamageInfo damageInfo = new DamageInfo(
+            damage: damage,
+            attackerIdentity: playerCreatureIdentity,
+            //TODO: Calcualte actualy raycast / contact point
+            hitPoint: transform.position
+        );
         foreach (IPrimaryActionTarget target in targets)
         {
-            target.OnPrimaryAction(damage, selectedSlot);
+            target.OnPrimaryAction(damageInfo, selectedSlot);
         }
     }
     

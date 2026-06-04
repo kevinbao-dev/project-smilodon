@@ -86,7 +86,11 @@ public class EnemyAction : MonoBehaviour
         PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
 
         if (playerHealth == null) return;
-
-        playerHealth.TakeDamage(enemyData.attackDamage);
+        
+        DamageInfo damage = new DamageInfo(
+            damage: enemyData.attackDamage,
+            attacker: gameObject
+        );
+        playerHealth.TakeDamage(damage);
     }
 }
