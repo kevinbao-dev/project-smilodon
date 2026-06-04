@@ -262,7 +262,7 @@ public class BuildPlacementController : MonoBehaviour
             canPlaceCurrentPosition = ValidatePlacement(previewPosition);
 
             SetPreviewMaterial(
-                canPlaceCurrentPosition
+                canPlaceCurrentPosition && playerInventory.HasItems(selectedBuildable.costs)
                     ? validPlacementMaterial
                     : invalidPlacementMaterial
             );
@@ -531,7 +531,7 @@ public class BuildPlacementController : MonoBehaviour
 
         currentPreviewObject.transform.rotation = GetBasePreviewRotation();
     }
-
+    
     private void TryPlaceObject()
     {
         if (!canPlaceCurrentPosition){

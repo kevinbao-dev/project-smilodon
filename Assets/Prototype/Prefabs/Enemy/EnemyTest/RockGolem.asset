@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8b6f15f17a8a7d4c86feeb56113629a, type: 3}
-  m_Name: TestEnemy
+  m_Name: RockGolem
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Enemy
+  enemyName: Rock Golem
   maxHealth: 100
   detectionRange: 10
   attackRange: 1
@@ -20,6 +20,11 @@ MonoBehaviour:
   rotationSpeed: 11
   attackCooldown: 2
   attackAngleMin: 15
-  attackDamage: 1
-  hitVfxPrefab: {fileID: 3077343761403282166, guid: ee8aa7c8cb356af4ca52cbc4e1c51e93, type: 3}
+  attackDamage: 25
+  hitVfxPrefab: {fileID: 0}
   deathVfxPrefab: {fileID: 5162910912013668194, guid: 02f52f37859f53145ad5bee0de1d3182, type: 3}
+  drops:
+  - itemData: {fileID: 11400000, guid: 50b9d40fa0b46334d822bc7575aee34e, type: 2}
+    minQuantity: 5
+    maxQuantity: 10
+    dropChance: 1

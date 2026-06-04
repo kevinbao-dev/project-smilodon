@@ -1,4 +1,6 @@
 using UnityEngine;
+using System;
+using System.Collections.Generic;
 
 [CreateAssetMenu(menuName = "Enemies/Enemy Data")]
 public class EnemyData : ScriptableObject
@@ -18,4 +20,5 @@ public class EnemyData : ScriptableObject
 
     public GameObject hitVfxPrefab;
     public GameObject deathVfxPrefab;
+    public List<ItemDrop> drops;
 }

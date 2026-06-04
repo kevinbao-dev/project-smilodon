@@ -5,35 +5,50 @@ using System;
 public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 {
     [SerializeField] private string nodeId;
-    [SerializeField] private ItemType requiredType;
-    [SerializeField] private int durability = 100;
-    [SerializeField] private ItemData droppedItem;
-    [SerializeField] private int droppedItemQuantity = 1;
-    [SerializeField] private string resourceName;
+
+    [Header("Resource Data")]
+    [SerializeField] private ResourceNodeData resourceNodeData;
+
+    [Header("Loot")]
+    [SerializeField] private ItemDropper itemDropper;
+
+    [Header("Damage Display")]
     [SerializeField] private DamagePopup damagePopupPrefab;
     [SerializeField] private RectTransform damagePopupParent;
     [SerializeField] private Canvas damagePopupCanvas;
-    [SerializeField] private float dropRadius = 1.0f;
-    [SerializeField] private int maxStackPerDrop = 1;
+
+    [Header("World State")]
     [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
+
+    private int currentDurability;
     private bool isDestroyed;
+    private string damageText;
 
     public string NodeId => nodeId;
-    
-    private string damageText;
 
     private void Awake()
     {
+        if (itemDropper == null)
+        {
+            itemDropper = GetComponent<ItemDropper>();
+        }
+
         if (worldResourceNodeManager == null)
         {
-            worldResourceNodeManager =
-                FindAnyObjectByType<WorldResourceNodeManager>();
+            worldResourceNodeManager = FindAnyObjectByType<WorldResourceNodeManager>();
         }
+
         if (worldResourceNodeManager != null)
         {
             worldResourceNodeManager.RegisterNode(this);
         }
+
+        if (resourceNodeData != null)
+        {
+            currentDurability = resourceNodeData.durability;
+        }
     }
+
     public override void Interact(PlayerInteractor playerInteractor)
     {
         return;
@@ -41,34 +56,82 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     public override string GetPromptText(bool canInteract)
     {
-        return $"{resourceName}";
+        if (resourceNodeData == null)
+        {
+            return "Resource";
+        }
+
+        return resourceNodeData.resourceName;
     }
 
     public void OnPrimaryAction(int damage, InventorySlot selectedSlot)
     {
-        if (selectedSlot == null || selectedSlot.IsEmpty || selectedSlot.itemData.itemType != requiredType)
+        if (isDestroyed) return;
+
+        if (resourceNodeData == null)
         {
-            damageText = $"Requires {requiredType.ToString()}";
-        } 
-        else if (requiredType == selectedSlot.itemData.itemType && selectedSlot.itemData.weaponData != null)
+            damageText = "Missing resource data";
+            DisplayDamage(damageText);
+            return;
+        }
+
+        if (selectedSlot == null || selectedSlot.IsEmpty)
         {
-            durability -= selectedSlot.itemData.weaponData.damage;
-            damageText = selectedSlot.itemData.weaponData.damage.ToString();
-            if (durability <= 0 && !isDestroyed)
-            {
-                isDestroyed = true;
-                DropItems(droppedItem, droppedItemQuantity);
-                worldResourceNodeManager.MarkDestroyed(this);
-                Destroy(gameObject);
-            }
-        }        
+            damageText = $"Requires {resourceNodeData.requiredType}";
+            DisplayDamage(damageText);
+            return;
+        }
+
+        ItemData selectedItem = selectedSlot.itemData;
+
+        if (selectedItem.itemType != resourceNodeData.requiredType)
+        {
+            damageText = $"Requires {resourceNodeData.requiredType}";
+            DisplayDamage(damageText);
+            return;
+        }
+
+        if (selectedItem.weaponData == null)
+        {
+            damageText = $"Requires {resourceNodeData.requiredType}";
+            DisplayDamage(damageText);
+            return;
+        }
+
+        int toolDamage = selectedItem.weaponData.damage;
+
+        currentDurability -= toolDamage;
+        damageText = toolDamage.ToString();
 
         DisplayDamage(damageText);
+
+        if (currentDurability <= 0)
+        {
+            DestroyNode();
+        }
+    }
+
+    private void DestroyNode()
+    {
+        if (isDestroyed) return;
+
+        isDestroyed = true;
+
+        if (itemDropper != null && resourceNodeData != null && resourceNodeData.drops != null)
+        {
+            itemDropper.DropLoot(resourceNodeData.drops);
+        }
+
+        if (worldResourceNodeManager != null)
+        {
+            worldResourceNodeManager.MarkDestroyed(this);
+        }
+
+        Destroy(gameObject);
     }
 
     private void DisplayDamage(string damage = "0")
     {
-
         DamagePopup popup = Instantiate(
             damagePopupPrefab,
             damagePopupParent,
@@ -76,13 +139,20 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         );
 
         RectTransform popupRect = popup.GetComponent<RectTransform>();
+
         Vector3 targetWorldPosition = transform.position;
         Vector2 screenPosition = Camera.main.WorldToScreenPoint(targetWorldPosition);
+
         Vector2 screenCenter = new Vector2(
             Screen.width / 2f,
             Screen.height / 2f
         );
-        Vector2 blendedScreenPosition = Vector2.Lerp(screenCenter, screenPosition, 0.6f);
+
+        Vector2 blendedScreenPosition = Vector2.Lerp(
+            screenCenter,
+            screenPosition,
+            0.6f
+        );
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             damagePopupParent,
@@ -94,37 +164,4 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         popupRect.anchoredPosition = localPoint;
         popup.Initialize(damage);
     }
-
-    private void DropItems(ItemData itemToDrop, int quantity)
-    {
-        int remainingItems = quantity;
-        while (remainingItems > 0)
-        {
-            int stackAmount = Mathf.Min(maxStackPerDrop, remainingItems);
-
-            Vector3 randomOffset = new Vector3(
-                UnityEngine.Random.Range(-dropRadius, dropRadius),
-                0f,
-                UnityEngine.Random.Range(-dropRadius, dropRadius)
-            );
-
-            Vector3 spawnPosition = transform.position + randomOffset;
-            GameObject droppedObject = Instantiate(
-                itemToDrop.droppedPrefab,
-                spawnPosition,
-                Quaternion.identity
-            );
-
-            DroppedInteractable droppedItem = droppedObject.GetComponent<DroppedInteractable>();
-
-            if (droppedItem != null)
-            {
-                droppedItem.SetItem(itemToDrop, stackAmount);
-            }
-
-            remainingItems -= stackAmount;
-        }
-    }
-
-
 }

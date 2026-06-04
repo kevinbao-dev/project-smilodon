@@ -498,8 +498,9 @@ GameObject:
   - component: {fileID: 2432297828105795701}
   - component: {fileID: 6449982839375712953}
   - component: {fileID: 5053020080582185932}
+  - component: {fileID: 1791668558049624062}
   m_Layer: 0
-  m_Name: TestEnemy
+  m_Name: RockGolem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -612,12 +613,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f366e885b70c2c4b84e63696ee0c838, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 100
   damagePopupPrefab: {fileID: 9118974748846854175, guid: 0ab4ef750610d0548b570bde0a402812, type: 3}
   damagePopupParent: {fileID: 0}
   damagePopupCanvas: {fileID: 0}
   enemyData: {fileID: 11400000, guid: 3de9bb518385d3b4f8d26ccec56ccb0b, type: 2}
   enemyVFX: {fileID: 5053020080582185932}
+  itemDropper: {fileID: 1791668558049624062}
 --- !u!114 &2432297828105795701
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -657,6 +658,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyVFX
   enemyData: {fileID: 11400000, guid: 3de9bb518385d3b4f8d26ccec56ccb0b, type: 2}
+--- !u!114 &1791668558049624062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4204153616275175594}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cb951300b75d7c40a6d854894f3dfaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
+  lootTable:
+  - itemData: {fileID: 11400000, guid: 50b9d40fa0b46334d822bc7575aee34e, type: 2}
+    minQuantity: 5
+    maxQuantity: 10
+    dropChance: 1
+  dropRadius: 1
+  maxStackPerDrop: 1
+  spawnHeightOffset: 0
 --- !u!1 &4905986683500340346
 GameObject:
   m_ObjectHideFlags: 0

@@ -8,6 +8,7 @@ public class PlayerInventory : InventoryContainer
 {
     [SerializeField] private int hotbarSize = 8;
     [SerializeField] private PlayerDiscoveryController discoveryController;
+    [SerializeField] private GameStateController gameStateController;
 
     [SerializeField] private List<EquipmentSlot> equipmentSlots = new()
         {
@@ -35,8 +36,12 @@ public class PlayerInventory : InventoryContainer
         playerInputActions = new PlayerInputActions();
         playerInputActions.Player.HotbarSelect.performed += ctx =>
         {   
+            if (gameStateController != null && !gameStateController.CanUseHotbar)
+            {
+                return;
+            }
             string keyPressed = ctx.control.displayName;
-    
+
             if (int.TryParse(keyPressed, out int rawIndex))
             {
                 int indexPressed = rawIndex - 1;
@@ -49,6 +54,10 @@ public class PlayerInventory : InventoryContainer
 
         playerInputActions.Player.DropItem.performed += ctx =>
         {   
+            if (gameStateController != null && !gameStateController.CanUseHotbar)
+            {
+                return;
+            }
             HandleHotbarDrop();
         };
     }
@@ -57,7 +66,7 @@ public class PlayerInventory : InventoryContainer
     private void OnDisable() => playerInputActions.Disable();
 
     public List<EquipmentSlot> GetEquipmentSlots() => equipmentSlots;
-    
+
     public override int AddObject(ItemData itemData, int quantity)
     {
         int remainingQuantity = base.AddObject(itemData, quantity);
@@ -79,6 +88,11 @@ public class PlayerInventory : InventoryContainer
 
     private void HandleHotbarDrop()
     {
+        if (gameStateController != null && !gameStateController.CanUseHotbar)
+        {
+            return;
+        }
+
         if (selectedHotbarIndex == -1) return;
 
         DropItemFromSlot(slots[selectedHotbarIndex], 1);
@@ -98,6 +112,11 @@ public class PlayerInventory : InventoryContainer
     //TODO: Refactor input logic to use gamestatecontroller.
     public void HandleHotbarSelect(int index)
     {
+        if (gameStateController != null && !gameStateController.CanUseHotbar)
+        {
+            return;
+        }
+        
         InventorySlot slot = slots[index];
         if (selectedHotbarIndex == index || slot.IsEmpty)
         {

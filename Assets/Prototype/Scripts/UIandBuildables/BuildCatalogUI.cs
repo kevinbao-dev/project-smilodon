@@ -25,6 +25,7 @@ public class BuildCatalogUI : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private PlayerDiscoveryController discoveryController;
 
     private readonly List<BuildableData> visibleBuildables = new();
 
@@ -46,6 +47,11 @@ public class BuildCatalogUI : MonoBehaviour
             playerInventory.OnInventoryUpdated += HandleInventoryUpdated;
         }
 
+        if (discoveryController != null)
+        {
+            discoveryController.OnDiscoveryChanged += HandleDiscoveryChanged;
+        }
+
         Refresh();
     }
 
@@ -54,6 +60,11 @@ public class BuildCatalogUI : MonoBehaviour
         if (playerInventory != null)
         {
             playerInventory.OnInventoryUpdated -= HandleInventoryUpdated;
+        }
+
+        if (discoveryController != null)
+        {
+            discoveryController.OnDiscoveryChanged -= HandleDiscoveryChanged;
         }
     }
 
@@ -64,6 +75,7 @@ public class BuildCatalogUI : MonoBehaviour
             if (slotUis[i] == null) continue;
 
             slotUis[i].Initialize(i);
+
             slotUis[i].OnSlotClicked -= HandleSlotClicked;
             slotUis[i].OnSlotHoveredChanged -= HandleSlotHoveredChanged;
 
@@ -129,14 +141,18 @@ public class BuildCatalogUI : MonoBehaviour
     public void Refresh()
     {
         visibleBuildables.Clear();
-        
-        //TODO: Add player-based logic to determine what to show. Progress based?
+
         foreach (BuildableData buildable in allBuildables)
         {
-            if (buildable != null && buildable.category == currentCategory)
+            if (buildable == null) continue;
+            if (buildable.category != currentCategory) continue;
+
+            if (discoveryController != null && !discoveryController.IsBuildableUnlocked(buildable))
             {
-                visibleBuildables.Add(buildable);
+                continue;
             }
+
+            visibleBuildables.Add(buildable);
         }
 
         for (int i = 0; i < slotUis.Count; i++)
@@ -162,6 +178,12 @@ public class BuildCatalogUI : MonoBehaviour
         selectedBuildableDisplay.SetBuildable(selectedBuildable);
     }
 
+    private void HandleDiscoveryChanged()
+    {
+        ClearSelectedBuildable();
+        Refresh();
+    }
+
     private void HandleSlotClicked(int index, PointerEventData.InputButton button)
     {
         if (button != PointerEventData.InputButton.Left) return;
@@ -172,7 +194,7 @@ public class BuildCatalogUI : MonoBehaviour
             ClearSelectedBuildable();
             return;
         }
-        
+
         selectedIndex = index;
         selectedBuildable = visibleBuildables[index];
 
@@ -197,6 +219,7 @@ public class BuildCatalogUI : MonoBehaviour
         for (int i = 0; i < slotUis.Count; i++)
         {
             if (slotUis[i] == null) continue;
+
             slotUis[i].SetHovered(i == hoveredIndex);
         }
 
@@ -213,8 +236,10 @@ public class BuildCatalogUI : MonoBehaviour
     private void UpdateSelectedDetails(BuildableData targetBuildable)
     {
         if (selectedBuildableDisplay == null) return;
+
         selectedBuildableDisplay.SetBuildable(targetBuildable);
     }
+
     private void ClearSelectedBuildable()
     {
         selectedIndex = -1;
@@ -229,7 +254,7 @@ public class BuildCatalogUI : MonoBehaviour
         {
             buildModeController.SelectBuildable(selectedBuildable);
         }
-        
+
         UpdateSlotSelection();
     }
 
@@ -238,6 +263,7 @@ public class BuildCatalogUI : MonoBehaviour
         for (int i = 0; i < slotUis.Count; i++)
         {
             if (slotUis[i] == null) continue;
+
             slotUis[i].SetSelected(i == selectedIndex);
         }
     }

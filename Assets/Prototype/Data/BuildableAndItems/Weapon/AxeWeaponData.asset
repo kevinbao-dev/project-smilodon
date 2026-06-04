@@ -10,8 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b10ef67621275c44f978fdd81e8f3369, type: 3}
-  m_Name: WeaponData
+  m_Name: AxeWeaponData
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   damageType: 4
   swingRadius: 0
   damage: 99
+  staminaCost: 15

@@ -13,7 +13,7 @@ public class FadeText : MonoBehaviour
     // TODO: see if we can refactor so onnly gamestatecontroller broadcasts;
     private void OnEnable()
     {
-        //Interactable.OnFeedbackMessageRequested += Show;
+        Interactable.OnFeedbackMessageRequested += Show;
         ItemTransactionSystem.OnFeedbackMessageRequested += Show;
         GameStateController.OnFeedbackMessageRequested += Show;
         PlayerDiscoveryController.OnFeedbackMessageRequested += Show;
@@ -21,7 +21,7 @@ public class FadeText : MonoBehaviour
 
     private void OnDisable()
     {
-        //Interactable.OnFeedbackMessageRequested -= Show;
+        Interactable.OnFeedbackMessageRequested -= Show;
         ItemTransactionSystem.OnFeedbackMessageRequested -= Show;
         GameStateController.OnFeedbackMessageRequested -= Show;
         PlayerDiscoveryController.OnFeedbackMessageRequested -= Show;

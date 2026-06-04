@@ -21,7 +21,9 @@ MonoBehaviour:
   buildablePrefab: {fileID: 2658941450359610579, guid: df41ad64779314f4e843b158aba2401b, type: 3}
   placementRange: 10
   placementOffset: {x: 0, y: 0, z: 0}
-  costs: []
+  costs:
+  - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
+    quantity: 1
   overlapBoxHalfExtents: {x: 0.1, y: 0.1, z: 0.1}
   overlapCheckYOffset: 0.25
   snapOutwardOffset: 0

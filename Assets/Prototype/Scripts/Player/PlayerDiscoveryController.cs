@@ -7,14 +7,19 @@ public class PlayerDiscoveryController : MonoBehaviour
     [Header("Recipe Unlocking")]
     [SerializeField] private List<ItemTransactionData> transactionsToCheck = new();
 
+    [Header("Buildable Unlocking")]
+    [SerializeField] private List<BuildableData> buildablesToCheck = new();
+
     [Header("Starting Discoveries")]
     [SerializeField] private List<ItemData> startingDiscoveredItems = new();
 
     private readonly HashSet<ItemData> discoveredItems = new();
     private readonly HashSet<ItemTransactionData> unlockedTransactions = new();
+    private readonly HashSet<BuildableData> unlockedBuildables = new();
 
     public event Action<ItemData> OnItemDiscovered;
     public event Action<ItemTransactionData> OnTransactionUnlocked;
+    public event Action<BuildableData> OnBuildableUnlocked;
     public event Action OnDiscoveryChanged;
 
     public static event Action<string> OnFeedbackMessageRequested;
@@ -23,6 +28,7 @@ public class PlayerDiscoveryController : MonoBehaviour
     {
         InitializeStartingDiscoveries();
         RebuildUnlockedTransactions();
+        RebuildUnlockedBuildables();
     }
 
     private void InitializeStartingDiscoveries()
@@ -42,6 +48,8 @@ public class PlayerDiscoveryController : MonoBehaviour
             return false;
         }
 
+        Debug.Log("Trying to discover: " + itemData.itemName);
+
         if (discoveredItems.Contains(itemData))
         {
             return false;
@@ -55,6 +63,7 @@ public class PlayerDiscoveryController : MonoBehaviour
         OnFeedbackMessageRequested?.Invoke($"New Material Discovered: {itemData.itemName}");
 
         CheckForNewlyUnlockedTransactions();
+        CheckForNewlyUnlockedBuildables();
 
         return true;
     }
@@ -79,6 +88,16 @@ public class PlayerDiscoveryController : MonoBehaviour
         return unlockedTransactions.Contains(transaction);
     }
 
+    public bool IsBuildableUnlocked(BuildableData buildable)
+    {
+        if (buildable == null)
+        {
+            return false;
+        }
+
+        return unlockedBuildables.Contains(buildable);
+    }
+
     public List<ItemTransactionData> GetUnlockedTransactions(List<ItemTransactionData> sourceTransactions)
     {
         List<ItemTransactionData> filteredTransactions = new();
@@ -101,6 +120,28 @@ public class PlayerDiscoveryController : MonoBehaviour
         return filteredTransactions;
     }
 
+    public List<BuildableData> GetUnlockedBuildables(List<BuildableData> sourceBuildables)
+    {
+        List<BuildableData> filteredBuildables = new();
+
+        if (sourceBuildables == null)
+        {
+            return filteredBuildables;
+        }
+
+        foreach (BuildableData buildable in sourceBuildables)
+        {
+            if (buildable == null) continue;
+
+            if (IsBuildableUnlocked(buildable))
+            {
+                filteredBuildables.Add(buildable);
+            }
+        }
+
+        return filteredBuildables;
+    }
+
     private void CheckForNewlyUnlockedTransactions()
     {
         foreach (ItemTransactionData transaction in transactionsToCheck)
@@ -117,6 +158,26 @@ public class PlayerDiscoveryController : MonoBehaviour
 
                 string transactionName = GetTransactionDisplayName(transaction);
                 OnFeedbackMessageRequested?.Invoke($"New Recipe Unlocked: {transactionName}");
+            }
+        }
+    }
+
+    private void CheckForNewlyUnlockedBuildables()
+    {
+        foreach (BuildableData buildable in buildablesToCheck)
+        {
+            if (buildable == null) continue;
+            if (unlockedBuildables.Contains(buildable)) continue;
+
+            if (CanUnlockBuildable(buildable))
+            {
+                unlockedBuildables.Add(buildable);
+
+                OnBuildableUnlocked?.Invoke(buildable);
+                OnDiscoveryChanged?.Invoke();
+
+                string buildableName = GetBuildableDisplayName(buildable);
+                OnFeedbackMessageRequested?.Invoke($"New Buildable Unlocked: {buildableName}");
             }
         }
     }
@@ -138,6 +199,23 @@ public class PlayerDiscoveryController : MonoBehaviour
         OnDiscoveryChanged?.Invoke();
     }
 
+    private void RebuildUnlockedBuildables()
+    {
+        unlockedBuildables.Clear();
+
+        foreach (BuildableData buildable in buildablesToCheck)
+        {
+            if (buildable == null) continue;
+
+            if (CanUnlockBuildable(buildable))
+            {
+                unlockedBuildables.Add(buildable);
+            }
+        }
+
+        OnDiscoveryChanged?.Invoke();
+    }
+
     private bool CanUnlockTransaction(ItemTransactionData transaction)
     {
         if (transaction == null)
@@ -151,6 +229,34 @@ public class PlayerDiscoveryController : MonoBehaviour
         }
 
         foreach (ItemCost cost in transaction.costs)
+        {
+            if (cost == null || cost.itemData == null)
+            {
+                return false;
+            }
+
+            if (!HasDiscoveredItem(cost.itemData))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool CanUnlockBuildable(BuildableData buildable)
+    {
+        if (buildable == null)
+        {
+            return false;
+        }
+
+        if (buildable.costs == null || buildable.costs.Count == 0)
+        {
+            return true;
+        }
+
+        foreach (ItemCost cost in buildable.costs)
         {
             if (cost == null || cost.itemData == null)
             {
@@ -186,9 +292,29 @@ public class PlayerDiscoveryController : MonoBehaviour
         return "Unknown Recipe";
     }
 
+    private string GetBuildableDisplayName(BuildableData buildable)
+    {
+        if (buildable == null)
+        {
+            return "";
+        }
+
+        if (!string.IsNullOrWhiteSpace(buildable.displayName))
+        {
+            return buildable.displayName;
+        }
+
+        return "Unknown Buildable";
+    }
+
     public DiscoverySaveData GetSaveData()
     {
         DiscoverySaveData saveData = new();
+
+        if (saveData.discoveredItemIds == null)
+        {
+            saveData.discoveredItemIds = new List<string>();
+        }
 
         foreach (ItemData itemData in discoveredItems)
         {
@@ -205,10 +331,11 @@ public class PlayerDiscoveryController : MonoBehaviour
     {
         discoveredItems.Clear();
         unlockedTransactions.Clear();
+        unlockedBuildables.Clear();
 
         InitializeStartingDiscoveries();
 
-        if (saveData != null && gameDatabase != null)
+        if (saveData != null && gameDatabase != null && saveData.discoveredItemIds != null)
         {
             foreach (string itemId in saveData.discoveredItemIds)
             {
@@ -223,5 +350,6 @@ public class PlayerDiscoveryController : MonoBehaviour
         }
 
         RebuildUnlockedTransactions();
+        RebuildUnlockedBuildables();
     }
 }
