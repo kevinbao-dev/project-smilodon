@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 public class CreatureCombat : MonoBehaviour
@@ -12,24 +11,44 @@ public class CreatureCombat : MonoBehaviour
     private float lastAttackTime;
     private CreatureIdentity currentAttackTarget;
 
-    private CreatureData Data => identity != null ? identity.CreatureData : null;
+    private CreatureData Data => identity != null
+        ? identity.CreatureData
+        : null;
 
     private void Awake()
     {
-        if (identity == null) identity = GetComponent<CreatureIdentity>();
-        if (creatureAnimator == null) creatureAnimator = GetComponent<CreatureAnimator>();
-        if (attackHitbox == null) attackHitbox = GetComponentInChildren<CreatureAttackHitbox>();
+        if (identity == null)
+        {
+            identity = GetComponent<CreatureIdentity>();
+        }
+
+        if (creatureAnimator == null)
+        {
+            creatureAnimator = GetComponent<CreatureAnimator>();
+        }
+
+        if (attackHitbox == null)
+        {
+            attackHitbox = GetComponentInChildren<CreatureAttackHitbox>();
+        }
     }
 
     private void OnEnable()
     {
         ResetCombatState();
-        if (attackHitbox != null) attackHitbox.OnHitboxEntered += HandleHitboxEntered;
+
+        if (attackHitbox != null)
+        {
+            attackHitbox.OnDamageableHit += HandleDamageableHit;
+        }
     }
 
     private void OnDisable()
     {
-        if (attackHitbox != null) attackHitbox.OnHitboxEntered -= HandleHitboxEntered;
+        if (attackHitbox != null)
+        {
+            attackHitbox.OnDamageableHit -= HandleDamageableHit;
+        }
     }
 
     public void ResetCombatState()
@@ -37,19 +56,44 @@ public class CreatureCombat : MonoBehaviour
         IsAttacking = false;
         currentAttackTarget = null;
 
-        if (Data != null) lastAttackTime = -Data.attackCooldown;
-        if (attackHitbox != null) attackHitbox.DisableAttackHitbox();
+        if (Data != null)
+        {
+            lastAttackTime = -Data.attackCooldown;
+        }
+
+        if (attackHitbox != null)
+        {
+            attackHitbox.DisableAttackHitbox();
+        }
     }
 
     public bool CanAttack()
     {
-        if (Data == null) return false;
-        return !IsAttacking && Time.time >= lastAttackTime + Data.attackCooldown;
+        if (Data == null)
+        {
+            return false;
+        }
+
+        return !IsAttacking &&
+               Time.time >= lastAttackTime + Data.attackCooldown;
     }
 
     public void TryAttack(CreatureIdentity target)
     {
-        if (Data == null || target == null || !CanAttack()) return;
+        if (Data == null)
+        {
+            return;
+        }
+
+        if (target == null)
+        {
+            return;
+        }
+
+        if (!CanAttack())
+        {
+            return;
+        }
 
         IsAttacking = true;
         currentAttackTarget = target;
@@ -74,32 +118,65 @@ public class CreatureCombat : MonoBehaviour
 
     public void EnableAttackHitbox()
     {
-        if (attackHitbox != null) attackHitbox.EnableAttackHitbox();
+        if (attackHitbox != null)
+        {
+            attackHitbox.EnableAttackHitbox();
+        }
     }
 
     public void DisableAttackHitbox()
     {
-        if (attackHitbox != null) attackHitbox.DisableAttackHitbox();
+        if (attackHitbox != null)
+        {
+            attackHitbox.DisableAttackHitbox();
+        }
     }
 
-    private void HandleHitboxEntered(Collider other)
+    private void HandleDamageableHit(
+        IDamageable damageable,
+        Collider hitCollider
+    )
     {
-        if (Data == null) return;
+        if (Data == null)
+        {
+            return;
+        }
 
-        CreatureIdentity hitIdentity = other.GetComponentInParent<CreatureIdentity>();
-        if (hitIdentity == null) return;
+        if (damageable == null)
+        {
+            return;
+        }
 
-        if (currentAttackTarget != null && hitIdentity != currentAttackTarget) return;
+        CreatureIdentity hitIdentity =
+            hitCollider.GetComponentInParent<CreatureIdentity>();
 
-        IDamageable damageable = other.GetComponentInParent<IDamageable>();
-        if (damageable == null) return;
+        if (!IsValidAttackHit(hitIdentity))
+        {
+            return;
+        }
 
-        DamageInfo damageInfo = new DamageInfo(
+        DamageInfo damageInfo = new(
             Data.attackDamage,
             identity,
-            other.ClosestPoint(transform.position)
+            hitCollider.ClosestPoint(transform.position)
         );
 
         damageable.TakeDamage(damageInfo);
+        Debug.Log($"{name} hit {hitCollider.name}");
+    }
+
+    private bool IsValidAttackHit(CreatureIdentity hitIdentity)
+    {
+        if (currentAttackTarget == null)
+        {
+            return true;
+        }
+
+        if (hitIdentity == null)
+        {
+            return false;
+        }
+
+        return hitIdentity == currentAttackTarget;
     }
 }

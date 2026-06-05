@@ -5,10 +5,12 @@ using System;
 public class EnemyAttackHitbox : MonoBehaviour
 {
     [SerializeField] private Collider hitbox;
-    public event Action<Collider> OnEnemyHitPlayer;
+
+    public event Action<Collider> OnEnemyHitSomething;
+
     private readonly HashSet<Collider> hitTargets = new();
 
-    public void Awake()
+    private void Awake()
     {
         if (hitbox == null)
         {
@@ -17,16 +19,10 @@ public class EnemyAttackHitbox : MonoBehaviour
 
         DisableAttackHitbox();
     }
+
     private void OnTriggerEnter(Collider other)
     {   
         if (other.transform.root == transform.root)
-        {
-            return;
-        }
-
-        //TODO: Account for potential enemy on enemy combat
-
-        if (!other.CompareTag("Player"))
         {
             return;
         }
@@ -37,16 +33,24 @@ public class EnemyAttackHitbox : MonoBehaviour
         }
 
         hitTargets.Add(other);
-        OnEnemyHitPlayer?.Invoke(other);
+        OnEnemyHitSomething?.Invoke(other);
     }
 
     public void EnableAttackHitbox()
     {
         hitTargets.Clear();
-        hitbox.enabled = true;
+
+        if (hitbox != null)
+        {
+            hitbox.enabled = true;
+        }
     }
+
     public void DisableAttackHitbox()
     {
-        hitbox.enabled = false;
+        if (hitbox != null)
+        {
+            hitbox.enabled = false;
+        }
     }
 }

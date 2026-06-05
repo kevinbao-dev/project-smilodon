@@ -51,6 +51,7 @@ public class PlacedBuildableSaveData
     public string buildableId;
     public SerializableVector3 position;
     public SerializableVector3 rotation;
+    public int currentHealth;
 
     public List<InventorySaveData> inventoryItems;
 }

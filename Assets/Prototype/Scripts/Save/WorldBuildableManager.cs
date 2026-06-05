@@ -35,6 +35,7 @@ public class WorldBuildableManager : MonoBehaviour
                 buildableId = buildable.buildableData.buildableId,
                 position = new SerializableVector3(buildable.transform.position),
                 rotation = new SerializableVector3(buildable.transform.rotation.eulerAngles),
+                currentHealth = buildable.CurrentHealth,
                 inventoryItems = container != null
                     ? container.GetSaveData()
                     : null

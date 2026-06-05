@@ -7,6 +7,7 @@ public class BuildableData : ScriptableObject
     [Header("Config")]
     public string buildableId;
     public bool isSnappable;
+    public int maxHealth = 100;
     
     [Header("Display")]
     public string displayName;

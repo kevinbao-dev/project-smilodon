@@ -36,3 +36,11 @@ public enum CreatureAIState
     ReturnHome,
     Dead
 }
+
+public enum CreatureBiome
+{
+    Biome1,
+    Biome2,
+    Biome3,
+    Biome4
+}

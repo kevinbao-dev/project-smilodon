@@ -10,21 +10,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ad5b4d5cc7c854b92c18e6cab4229e, type: 3}
-  m_Name: DeerCreatureData
+  m_Name: CursedDeerCreatureData
   m_EditorClassIdentifier: Assembly-CSharp::CreatureData
-  creatureId: deer
-  displayName: Deer
-  faction: 1
-  temperament: 0
+  creatureId: cursed_deer
+  displayName: Cursed Deer
+  faction: 2
+  biome: 0
+  temperament: 3
   drops:
-  - itemData: {fileID: 11400000, guid: 1e7b76db369060a458db70d67f4f2e41, type: 2}
+  - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
     minQuantity: 2
     maxQuantity: 5
     dropChance: 1
   maxHealth: 20
-  attackDamage: 5
+  attackDamage: 50
   walkSpeed: 2
-  runSpeed: 4
+  runSpeed: 11
   rotationSpeed: 8
   detectionRange: 12
   attackRange: 2
@@ -42,9 +43,9 @@ MonoBehaviour:
   attacksWhenDamaged: 0
   fleesWhenDamaged: 0
   relationships:
+  - targetFaction: 1
+    relationshipType: 3
   - targetFaction: 0
-    relationshipType: 1
-  - targetFaction: 2
-    relationshipType: 1
+    relationshipType: 3
   hitVfxPrefab: {fileID: 0}
   deathVfxPrefab: {fileID: 0}

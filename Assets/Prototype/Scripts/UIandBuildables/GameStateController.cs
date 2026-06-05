@@ -5,41 +5,40 @@ using TMPro;
 
 public class GameStateController : MonoBehaviour
 {
+    [Header("Input")]
     [SerializeField] private CinemachineInputAxisController cameraInputController;
     [SerializeField] private PlayerInputActions playerInputActions;
+
+    [Header("UI")]
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
-    [SerializeField] private PlayerEquipment playerEquipment;
     [SerializeField] private PauseMenuUI pauseMenuUI;
     [SerializeField] private TMP_Text displayStateText;
+
+    [Header("Player Equipment")]
+    [SerializeField] private PlayerEquipment playerEquipment;
+
+    [Header("Saving")]
     [SerializeField] private SaveController saveController;
 
     public GameState CurrentState { get; private set; } = GameState.Playing;
-    public event Action<string> OnStatusShowMessageRequested;
-    public event Action OnStatusHideRequested;
-    public static event Action<string> OnFeedbackMessageRequested;
 
     public event Action<GameState, GameState> OnGameStateChanged;
-    public bool CanSprintAndWalk =>
-        CurrentState == GameState.Playing;
-    public bool CanMove =>
-        CurrentState != GameState.Paused;
-    
-    public bool CanAttack =>
-        CurrentState == GameState.Playing;
 
-    public bool CanInteract =>
-        CurrentState == GameState.Playing;
-    
+    public bool CanSprintAndWalk => CurrentState == GameState.Playing;
+
+    public bool CanMove => CurrentState != GameState.Paused;
+
+    public bool CanAttack => CurrentState == GameState.Playing;
+
+    public bool CanInteract => CurrentState == GameState.Playing;
+
     public bool CanUseCamera =>
-        CurrentState == GameState.Playing || 
+        CurrentState == GameState.Playing ||
         CurrentState == GameState.BuildMode;
 
-    public bool CanUseCameraZoom =>
-        CurrentState == GameState.Playing;
+    public bool CanUseCameraZoom => CurrentState == GameState.Playing;
 
-    public bool CanUseHotbar =>
-        CurrentState == GameState.Playing;
-
+    public bool CanUseHotbar => CurrentState == GameState.Playing;
 
     private void Awake()
     {
@@ -58,39 +57,73 @@ public class GameStateController : MonoBehaviour
     {
         playerInputActions.Disable();
     }
+
     private void Update()
     {
-        if (playerInputActions.Player.Inventory.triggered) HandleInventoryPressed();
-        if (playerInputActions.Player.Escape.triggered) HandleEscapePressed();
-        if (playerInputActions.Player.Build.triggered) HandleBuildPressed();
-        if (playerInputActions.Player.RightClick.triggered) HandleRightClickPressed();
+        HandleInput();
+        UpdateDebugStateText();
+    }
+
+    private void HandleInput()
+    {
+        if (playerInputActions.Player.Inventory.triggered)
+        {
+            HandleInventoryPressed();
+        }
+
+        if (playerInputActions.Player.Escape.triggered)
+        {
+            HandleEscapePressed();
+        }
+
+        if (playerInputActions.Player.Build.triggered)
+        {
+            HandleBuildPressed();
+        }
+
+        if (playerInputActions.Player.RightClick.triggered)
+        {
+            HandleRightClickPressed();
+        }
+    }
+
+    private void UpdateDebugStateText()
+    {
+        if (displayStateText == null)
+        {
+            return;
+        }
 
         displayStateText.text = CurrentState.ToString();
     }
-        public void SetState(GameState newGameState)
-    {
-        if (CurrentState == newGameState) return;
 
-        GameState prevGameState = CurrentState;
+    public void SetState(GameState newGameState)
+    {
+        if (CurrentState == newGameState)
+        {
+            return;
+        }
+
+        GameState previousGameState = CurrentState;
         CurrentState = newGameState;
 
         ApplyStateRules(newGameState);
 
-        OnGameStateChanged?.Invoke(prevGameState, newGameState);
+        OnGameStateChanged?.Invoke(previousGameState, newGameState);
     }
 
     private void ApplyStateRules(GameState gameState)
     {
         bool paused = gameState == GameState.Paused;
+
         bool cameraActive =
             gameState == GameState.Playing ||
             gameState == GameState.BuildMode;
 
-        bool cursorVisible = 
+        bool cursorVisible =
             gameState == GameState.InventoryOpen ||
-            gameState == GameState.BuildCatalog || 
+            gameState == GameState.BuildCatalog ||
             gameState == GameState.Paused;
-
 
         Time.timeScale = paused ? 0f : 1f;
 
@@ -105,19 +138,6 @@ public class GameStateController : MonoBehaviour
             : CursorLockMode.Locked;
     }
 
-    public void BroadcastFeedbackMessage(string message)
-    {
-        OnFeedbackMessageRequested?.Invoke(message);
-    }
-
-    public void BroadcastStatusMessage(string message)
-    {
-        OnStatusShowMessageRequested?.Invoke(message);
-    }
-    public void BroadcastHideStatusMessage()
-    {
-        OnStatusHideRequested?.Invoke();
-    }
     public void ReturnToGameplay()
     {
         SetState(GameState.Playing);
@@ -130,24 +150,25 @@ public class GameStateController : MonoBehaviour
             case GameState.InventoryOpen:
                 RequestCloseInventory();
                 break;
+
             case GameState.Paused:
-                pauseMenuUI.ClosePauseMenu();
-                ReturnToGameplay();
+                RequestClosePauseMenu();
                 break;
+
             case GameState.Playing:
-                pauseMenuUI.OpenPauseMenu();
-                SetState(GameState.Paused);
+                RequestOpenPauseMenu();
                 break;
+
             case GameState.BuildMode:
                 RequestCloseBuildMode();
-                playerInventoryUI.SetHotbarEnabled(true);
-                playerEquipment.SetBuildToolEnabled(false);
                 break;
+
             case GameState.BuildCatalog:
                 RequestCloseBuildCatalog();
                 break;
+
             case GameState.MapOpen:
-                //TODO: CloseMap
+                // TODO: Close map properly.
                 ReturnToGameplay();
                 break;
         }
@@ -159,87 +180,186 @@ public class GameStateController : MonoBehaviour
         {
             case GameState.InventoryOpen:
                 RequestCloseInventory();
-                break;  
+                break;
+
             case GameState.Playing:
                 RequestOpenInventory();
                 break;
         }
     }
+
     public void HandleBuildPressed()
     {
-        switch(CurrentState)
+        switch (CurrentState)
         {
             case GameState.Playing:
                 RequestOpenBuildMode();
-                playerInventoryUI.SetHotbarEnabled(false);
-                playerEquipment.SetBuildToolEnabled(true);
                 break;
+
             case GameState.BuildMode:
                 RequestCloseBuildMode();
-                playerInventoryUI.SetHotbarEnabled(true);
-                playerEquipment.SetBuildToolEnabled(false);
                 break;
+
             case GameState.BuildCatalog:
                 RequestCloseBuildCatalog();
                 break;
         }
     }
+
     public void HandleRightClickPressed()
     {
-        switch(CurrentState)
+        switch (CurrentState)
         {
             case GameState.BuildMode:
                 RequestOpenBuildCatalog();
                 break;
+
             case GameState.BuildCatalog:
                 RequestCloseBuildCatalog();
                 break;
         }
     }
-    
-    public void RequestOpenInventory()
-    {   
-        if (CurrentState != GameState.Playing) return;
 
-        playerInventoryUI.OpenInventory();
+    public void RequestOpenInventory()
+    {
+        if (CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        if (playerInventoryUI != null)
+        {
+            playerInventoryUI.OpenInventory();
+        }
+
         SetState(GameState.InventoryOpen);
     }
 
     public void RequestCloseInventory()
     {
-        playerInventoryUI.CloseInventory();
+        if (CurrentState != GameState.InventoryOpen)
+        {
+            return;
+        }
+
+        if (playerInventoryUI != null)
+        {
+            playerInventoryUI.CloseInventory();
+        }
+
         ReturnToGameplay();
     }
+
+    public void RequestOpenPauseMenu()
+    {
+        if (CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        if (pauseMenuUI != null)
+        {
+            pauseMenuUI.OpenPauseMenu();
+        }
+
+        SetState(GameState.Paused);
+    }
+
+    public void RequestClosePauseMenu()
+    {
+        if (CurrentState != GameState.Paused)
+        {
+            return;
+        }
+
+        if (pauseMenuUI != null)
+        {
+            pauseMenuUI.ClosePauseMenu();
+        }
+
+        ReturnToGameplay();
+    }
+
     public void RequestOpenBuildMode()
     {
-        if (CurrentState != GameState.Playing) return;
+        if (CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        SetBuildModeVisualsEnabled(true);
         SetState(GameState.BuildMode);
     }
 
     public void RequestCloseBuildMode()
     {
-        if (CurrentState != GameState.BuildMode) return;
+        if (CurrentState != GameState.BuildMode)
+        {
+            return;
+        }
+
+        SetBuildModeVisualsEnabled(false);
         ReturnToGameplay();
     }
+
     public void RequestOpenBuildCatalog()
     {
-        if (CurrentState != GameState.BuildMode) return;
+        if (CurrentState != GameState.BuildMode)
+        {
+            return;
+        }
+
         SetState(GameState.BuildCatalog);
     }
 
     public void RequestCloseBuildCatalog()
     {
-        if (CurrentState != GameState.BuildCatalog) return;
+        if (CurrentState != GameState.BuildCatalog)
+        {
+            return;
+        }
+
         SetState(GameState.BuildMode);
+    }
+
+    private void SetBuildModeVisualsEnabled(bool enabled)
+    {
+        if (playerInventoryUI != null)
+        {
+            playerInventoryUI.SetHotbarEnabled(!enabled);
+        }
+
+        if (playerEquipment != null)
+        {
+            playerEquipment.SetBuildToolEnabled(enabled);
+        }
     }
 
     public void RequestSaveGame()
     {
-        //TODO: change this eventually / rethink - might need autosave
-        if (CurrentState != GameState.Paused) return;
-        if (saveController == null) return;
+        if (CurrentState != GameState.Paused)
+        {
+            return;
+        }
+
+        if (saveController == null)
+        {
+            ShowStatusFeedback("Save failed");
+            return;
+        }
 
         bool success = saveController.SaveGame();
-        BroadcastFeedbackMessage(success ? "Saved successfully" : "Save failed");
+
+        ShowStatusFeedback(success ? "Saved successfully" : "Save failed");
+    }
+
+    private void ShowStatusFeedback(string message)
+    {
+        if (FeedbackManager.Instance == null)
+        {
+            return;
+        }
+
+        FeedbackManager.Instance.ShowStatusMessage(message);
     }
 }

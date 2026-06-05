@@ -18,7 +18,7 @@ MonoBehaviour:
   description: A drumstick made of wood. Agreed, doesn't make sense. But whatever.
   stackSize: 99
   equippedPrefab: {fileID: 5787311166255640413, guid: a7e84f9158216a841abb9f36ecf5883a, type: 3}
-  droppedPrefab: {fileID: 0}
+  droppedPrefab: {fileID: 5809804479770887903, guid: 7c8412f31875f3245b001b1315d152fb, type: 3}
   collectablePrefab: {fileID: 0}
   itemType: 6
   weaponData: {fileID: 0}

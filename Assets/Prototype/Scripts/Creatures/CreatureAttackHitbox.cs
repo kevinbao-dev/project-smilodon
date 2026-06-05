@@ -6,7 +6,7 @@ public class CreatureAttackHitbox : MonoBehaviour
 {
     [SerializeField] private Collider hitbox;
 
-    public event Action<Collider> OnHitboxEntered;
+    public event Action<IDamageable, Collider> OnDamageableHit;
 
     private readonly HashSet<IDamageable> hitDamageables = new();
 
@@ -22,6 +22,7 @@ public class CreatureAttackHitbox : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        Debug.Log($"{name} trigger entered: {other.name}");
         if (other.transform.root == transform.root)
         {
             return;
@@ -40,13 +41,13 @@ public class CreatureAttackHitbox : MonoBehaviour
         }
 
         hitDamageables.Add(damageable);
-        OnHitboxEntered?.Invoke(other);
+        OnDamageableHit?.Invoke(damageable, other);
     }
 
     public void EnableAttackHitbox()
     {
         hitDamageables.Clear();
-
+        Debug.Log($"{name} attack hitbox ENABLED");
         if (hitbox != null)
         {
             hitbox.enabled = true;

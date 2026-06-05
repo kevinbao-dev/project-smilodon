@@ -3,10 +3,9 @@ using System;
 
 public abstract class Interactable : MonoBehaviour
 {
-    public static event Action<string> OnFeedbackMessageRequested;
     protected void ShowFeedback(string message)
     {
-        OnFeedbackMessageRequested?.Invoke(message);
+        FeedbackManager.Instance?.ShowStatusMessage(message);
     }
     public abstract void Interact(PlayerInteractor playerInteractor);
 

@@ -22,8 +22,6 @@ public class PlayerDiscoveryController : MonoBehaviour
     public event Action<BuildableData> OnBuildableUnlocked;
     public event Action OnDiscoveryChanged;
 
-    public static event Action<string> OnFeedbackMessageRequested;
-
     private void Awake()
     {
         InitializeStartingDiscoveries();
@@ -60,7 +58,7 @@ public class PlayerDiscoveryController : MonoBehaviour
         OnItemDiscovered?.Invoke(itemData);
         OnDiscoveryChanged?.Invoke();
 
-        OnFeedbackMessageRequested?.Invoke($"New Material Discovered: {itemData.itemName}");
+        FeedbackManager.Instance.ShowDiscoveryMessage($"New Material Discovered: {itemData.itemName}");
 
         CheckForNewlyUnlockedTransactions();
         CheckForNewlyUnlockedBuildables();
@@ -157,7 +155,8 @@ public class PlayerDiscoveryController : MonoBehaviour
                 OnDiscoveryChanged?.Invoke();
 
                 string transactionName = GetTransactionDisplayName(transaction);
-                OnFeedbackMessageRequested?.Invoke($"New Recipe Unlocked: {transactionName}");
+
+                FeedbackManager.Instance.ShowDiscoveryMessage($"New Recipe Unlocked: {transactionName}");
             }
         }
     }
@@ -177,7 +176,7 @@ public class PlayerDiscoveryController : MonoBehaviour
                 OnDiscoveryChanged?.Invoke();
 
                 string buildableName = GetBuildableDisplayName(buildable);
-                OnFeedbackMessageRequested?.Invoke($"New Buildable Unlocked: {buildableName}");
+                FeedbackManager.Instance.ShowDiscoveryMessage($"New Buildable Unlocked: {buildableName}");
             }
         }
     }

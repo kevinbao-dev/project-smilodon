@@ -136,6 +136,8 @@ public class SaveController : MonoBehaviour
 
     private void LoadBuildables(List<PlacedBuildableSaveData> placedBuildables)
     {
+        if (placedBuildables == null) return;
+
         foreach (PlacedBuildableSaveData saved in placedBuildables)
         {
             BuildableData buildableData = gameDataDatabase.GetBuildableById(saved.buildableId);
@@ -153,6 +155,7 @@ public class SaveController : MonoBehaviour
             if (placedBuildable != null)
             {
                 placedBuildable.buildableData = buildableData;
+                placedBuildable.LoadHealth(saved.currentHealth);
                 worldBuildableManager.RegisterBuildable(placedBuildable);
             }
 

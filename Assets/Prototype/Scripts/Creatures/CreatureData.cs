@@ -8,6 +8,7 @@ public class CreatureData : ScriptableObject
     public string creatureId;
     public string displayName;
     public CreatureFaction faction;
+    public CreatureBiome biome;
     public CreatureTemperament temperament;
     public List<ItemDrop> drops;
 

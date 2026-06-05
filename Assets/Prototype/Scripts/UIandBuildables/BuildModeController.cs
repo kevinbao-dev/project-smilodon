@@ -1,23 +1,25 @@
 using UnityEngine;
-using System;
 
 public class BuildModeController : MonoBehaviour
 {
-    [SerializeField] GameStateController gameStateController;
-    [SerializeField] BuildPlacementController placementController;
+    [Header("References")]
+    [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private BuildPlacementController placementController;
+
+    [Header("UI Roots")]
     [SerializeField] private GameObject buildControlsRoot;
     [SerializeField] private GameObject buildCatalogRoot;
+
     private BuildableData selectedBuildable;
-    public static Action<string> OnStatusShowMessageRequested;
-    public static Action<bool> OnStatusHideMessageRequested;
 
     private void OnEnable()
     {
         if (gameStateController != null)
         {
-            gameStateController.OnGameStateChanged += HandleGameStateChanged; 
+            gameStateController.OnGameStateChanged += HandleGameStateChanged;
         }
     }
+
     private void OnDisable()
     {
         if (gameStateController != null)
@@ -28,109 +30,56 @@ public class BuildModeController : MonoBehaviour
 
     private void Start()
     {
-        if (buildControlsRoot != null)
-        {
-            buildControlsRoot.SetActive(false);
-        }
-
-        if (buildCatalogRoot != null)
-        {
-            buildCatalogRoot.SetActive(false);
-        }
+        SetBuildControlsVisible(false);
+        SetBuildCatalogVisible(false);
+        SetPlacementEnabled(false);
     }
-    private void HandleGameStateChanged(GameState prevState, GameState currentState)
+
+    private void HandleGameStateChanged(GameState previousState, GameState currentState)
     {
         if (currentState == GameState.BuildMode)
         {
             EnterBuildMode();
-        }
-        else if (prevState == GameState.BuildMode  && currentState != GameState.BuildCatalog)
-        {
-            ExitBuildMode();
+            return;
         }
 
         if (currentState == GameState.BuildCatalog)
         {
             EnterBuildCatalog();
+            return;
         }
-        else if (prevState == GameState.BuildCatalog)
+
+        if (previousState == GameState.BuildMode || previousState == GameState.BuildCatalog)
         {
-            ExitBuildCatalog();
+            ExitBuildModeCompletely();
         }
     }
 
     private void EnterBuildMode()
     {
-        if (buildControlsRoot != null)
-        {
-            buildControlsRoot.SetActive(true);
-        }
+        SetBuildControlsVisible(true);
+        SetBuildCatalogVisible(false);
+        SetPlacementEnabled(true);
 
-        if (buildCatalogRoot != null)
-        {
-            buildCatalogRoot.SetActive(false);
-        }
-
-        if (placementController != null)
-        {
-            placementController.SetBuildModeEnabled(true);
-        }
-
-        gameStateController.BroadcastStatusMessage("Build mode");
-    }
-
-    private void ExitBuildMode()
-    {
-        if (buildControlsRoot != null)
-        {
-            buildControlsRoot.SetActive(false);
-        }
-
-        if (placementController != null)
-            placementController.SetBuildModeEnabled(false);
-
-        gameStateController.BroadcastHideStatusMessage();
+        ShowBuildStatus();
     }
 
     private void EnterBuildCatalog()
     {
-        if (buildCatalogRoot != null)
-        {
-            buildCatalogRoot.SetActive(true);
-        } 
+        SetBuildControlsVisible(false);
+        SetBuildCatalogVisible(true);
+        SetPlacementEnabled(false);
 
-        if (buildControlsRoot != null)
-        {
-            buildControlsRoot.SetActive(false);
-        }
-
-        if (placementController != null)
-        {
-            placementController.SetBuildModeEnabled(false);
-        }
-
-        
-        gameStateController.BroadcastHideStatusMessage();
+        HideBuildStatus();
     }
 
-    private void ExitBuildCatalog()
+    private void ExitBuildModeCompletely()
     {
-        if (buildCatalogRoot != null)
-        {
-            buildCatalogRoot.SetActive(false);
-        }
+        SetBuildControlsVisible(false);
+        SetBuildCatalogVisible(false);
+        SetPlacementEnabled(false);
 
-        if (buildControlsRoot != null)
-        {
-            buildControlsRoot.SetActive(true);
-        }
-
-        if (placementController != null)
-        {
-            placementController.SetBuildModeEnabled(true);
-        }
-
-        gameStateController.BroadcastStatusMessage("Build mode");
+        HideBuildStatus();
     }
 
     public void SelectBuildable(BuildableData buildable)
@@ -140,9 +89,65 @@ public class BuildModeController : MonoBehaviour
         if (placementController != null)
         {
             placementController.SetSelectedBuildable(selectedBuildable);
+        }
+
+        if (selectedBuildable != null)
+        {
+            ShowSelectedBuildableFeedback(selectedBuildable);
+        }
+    }
+
+    private void SetBuildControlsVisible(bool visible)
+    {
+        if (buildControlsRoot != null)
+        {
+            buildControlsRoot.SetActive(visible);
+        }
+    }
+
+    private void SetBuildCatalogVisible(bool visible)
+    {
+        if (buildCatalogRoot != null)
+        {
+            buildCatalogRoot.SetActive(visible);
+        }
+    }
+
+    private void SetPlacementEnabled(bool enabled)
+    {
+        if (placementController != null)
+        {
+            placementController.SetBuildModeEnabled(enabled);
+        }
+    }
+
+    private void ShowBuildStatus()
+    {
+        if (FeedbackManager.Instance == null)
+        {
             return;
         }
 
-        // TODO: CreatePlacementPreview(selectedBuildable)
+        FeedbackManager.Instance.ShowStatusMessage("Build mode");
+    }
+
+    private void HideBuildStatus()
+    {
+        if (FeedbackManager.Instance == null)
+        {
+            return;
+        }
+
+        FeedbackManager.Instance.HideStatusMessage();
+    }
+
+    private void ShowSelectedBuildableFeedback(BuildableData buildable)
+    {
+        if (FeedbackManager.Instance == null)
+        {
+            return;
+        }
+
+        FeedbackManager.Instance.ShowStatusMessage($"Selected: {buildable.displayName}");
     }
 }

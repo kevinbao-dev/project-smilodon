@@ -64,21 +64,43 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         return resourceNodeData.resourceName;
     }
 
+    public void TakeDamage(DamageInfo damageInfo)
+    {
+        if (isDestroyed) return;
+
+        if (resourceNodeData == null)
+        {
+            DisplayWorldMessage("Missing resource data");
+            return;
+        }
+
+        int damage = Mathf.Max(0, damageInfo.damage);
+        if (damage <= 0) return;
+
+        currentDurability -= damage;
+        currentDurability = Mathf.Max(currentDurability, 0);
+
+        DisplayDamage(damage.ToString());
+
+        if (currentDurability <= 0)
+        {
+            DestroyNode();
+        }
+    }
+
     public void OnPrimaryAction(DamageInfo damageInfo, InventorySlot selectedSlot)
     {
         if (isDestroyed) return;
 
         if (resourceNodeData == null)
         {
-            damageText = "Missing resource data";
-            DisplayDamage(damageText);
+            DisplayWorldMessage("Missing resource data");
             return;
         }
 
         if (selectedSlot == null || selectedSlot.IsEmpty)
         {
-            damageText = $"Requires {resourceNodeData.requiredType}";
-            DisplayDamage(damageText);
+            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 
@@ -86,29 +108,17 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
         if (selectedItem.itemType != resourceNodeData.requiredType)
         {
-            damageText = $"Requires {resourceNodeData.requiredType}";
-            DisplayDamage(damageText);
+            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 
         if (selectedItem.weaponData == null)
         {
-            damageText = $"Requires {resourceNodeData.requiredType}";
-            DisplayDamage(damageText);
+            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 
-        int toolDamage = damageInfo.damage;
-
-        currentDurability -= toolDamage;
-        damageText = toolDamage.ToString();
-
-        DisplayDamage(damageText);
-
-        if (currentDurability <= 0)
-        {
-            DestroyNode();
-        }
+        TakeDamage(damageInfo);
     }
 
     private void DestroyNode()
@@ -132,36 +142,17 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     private void DisplayDamage(string damage = "0")
     {
-        DamagePopup popup = Instantiate(
-            damagePopupPrefab,
-            damagePopupParent,
-            false
+        FeedbackManager.Instance?.ShowDamage(
+            transform.position,
+            damage
         );
+    }
 
-        RectTransform popupRect = popup.GetComponent<RectTransform>();
-
-        Vector3 targetWorldPosition = transform.position;
-        Vector2 screenPosition = Camera.main.WorldToScreenPoint(targetWorldPosition);
-
-        Vector2 screenCenter = new Vector2(
-            Screen.width / 2f,
-            Screen.height / 2f
+    private void DisplayWorldMessage(string message)
+    {
+        FeedbackManager.Instance?.ShowWorldMessage(
+            transform.position,
+            message
         );
-
-        Vector2 blendedScreenPosition = Vector2.Lerp(
-            screenCenter,
-            screenPosition,
-            0.6f
-        );
-
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            damagePopupParent,
-            blendedScreenPosition,
-            null,
-            out Vector2 localPoint
-        );
-
-        popupRect.anchoredPosition = localPoint;
-        popup.Initialize(damage);
     }
 }

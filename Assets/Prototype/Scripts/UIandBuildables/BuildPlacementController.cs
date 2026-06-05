@@ -8,10 +8,10 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private LayerMask placementLayers;
     [SerializeField] private Transform previewParent;
     [SerializeField] private BuildableDisplayUI selectedBuildableDisplay;
-    [SerializeField] private GameStateController gameStateController;
     [SerializeField] private WorldBuildableManager worldBuildableManager;
     [SerializeField] private GameObject selectedBuildableDisplayRoot;
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private BuildableDestructionController buildableDestructionController;
 
     [Header("Placement")]
     [SerializeField] private float maxPlacementDistance = 10f;
@@ -21,12 +21,11 @@ public class BuildPlacementController : MonoBehaviour
 
     [Header("Validation")]
     [SerializeField] private LayerMask buildableOverlapLayers;
-    [SerializeField] private Vector3 overlapBoxHalfExtents = new Vector3(0.5f, 0.5f, 0.5f);
+    [SerializeField] private Vector3 overlapBoxHalfExtents = new(0.5f, 0.5f, 0.5f);
     [SerializeField] private float overlapCheckYOffset = 0.5f;
 
     [Header("Placement Feedback / VFX")]
     [SerializeField] private GameObject placementEffectPrefab;
-    [SerializeField] private GameObject destroyEffectPrefab;
     [SerializeField] private float defaultPreviewSurfaceOffset = 0.5f;
 
     [Header("Soft Snapping")]
@@ -34,12 +33,6 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private float assistRadius = 1.5f;
     [SerializeField] private float assistStrength = 1.0f;
     [SerializeField] private LayerMask assistPointLayers;
-
-    [Header("Build Mode Destroy")]
-    [SerializeField] private float dropRadius = 1.0f;
-    [SerializeField] private int maxStackPerDrop = 1;
-
-
 
     private PlayerInputActions playerInputActions;
 
@@ -55,6 +48,12 @@ public class BuildPlacementController : MonoBehaviour
     private void Awake()
     {
         playerInputActions = new PlayerInputActions();
+
+        if (buildableDestructionController == null)
+        {
+            buildableDestructionController =
+                FindAnyObjectByType<BuildableDestructionController>();
+        }
     }
 
     private void Start()
@@ -84,8 +83,11 @@ public class BuildPlacementController : MonoBehaviour
 
     private void Update()
     {
-        if (!isBuildMode) return;
-        
+        if (!isBuildMode)
+        {
+            return;
+        }
+
         UpdateDestroySelection();
 
         if (playerInputActions.Player.MiddleClick.triggered)
@@ -93,8 +95,15 @@ public class BuildPlacementController : MonoBehaviour
             TryDestroySelectedBuildable();
         }
 
-        if (selectedBuildable == null) return;
-        if (currentPreviewObject == null) return;
+        if (selectedBuildable == null)
+        {
+            return;
+        }
+
+        if (currentPreviewObject == null)
+        {
+            return;
+        }
 
         UpdatePreviewPosition();
         HandlePlacementInput();
@@ -107,68 +116,16 @@ public class BuildPlacementController : MonoBehaviour
         if (!enabled)
         {
             ClearPreview();
-
-            if (selectedBuildableDisplayRoot != null)
-            {
-                selectedBuildableDisplayRoot.SetActive(false);
-            }
-
+            SetSelectedBuildableDisplayVisible(false);
             return;
         }
 
         RefreshSelectedBuildableDisplay();
+
         if (selectedBuildable != null && currentPreviewObject == null)
         {
             CreatePlacementPreview();
         }
-    }
-
-    private void UpdateDestroySelection()
-    {
-        selectedPlacedBuildable = null;
-
-        Ray ray = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
-
-        if (!Physics.Raycast(ray, out RaycastHit hit, maxPlacementDistance))
-        {
-            return;
-        }
-        
-        selectedPlacedBuildable = hit.collider.GetComponentInParent<PlacedBuildable>();
-
-    }
-
-    private void RefreshSelectedBuildableDisplay()
-    {
-        bool hasBuildable = selectedBuildable != null;
-        
-        if (selectedBuildableDisplayRoot != null)
-        {
-            selectedBuildableDisplayRoot.SetActive(hasBuildable);
-        }
-
-        if (selectedBuildableDisplay != null)
-        {
-            if (hasBuildable)
-            {
-                selectedBuildableDisplay.SetBuildable(selectedBuildable);
-                
-            }
-            else
-            {
-                selectedBuildableDisplay.Clear();
-            }
-        }
-    }
-
-    private void HandleInventoryUpdated()
-    {
-        if (!isBuildMode) return;
-        if (selectedBuildable == null)
-        {
-            return;
-        }
-        RefreshSelectedBuildableDisplay();
     }
 
     public void SetSelectedBuildable(BuildableData buildable)
@@ -177,7 +134,7 @@ public class BuildPlacementController : MonoBehaviour
 
         RefreshSelectedBuildableDisplay();
 
-        if (selectedBuildable!= null && isBuildMode)
+        if (selectedBuildable != null && isBuildMode)
         {
             CreatePlacementPreview();
         }
@@ -187,12 +144,85 @@ public class BuildPlacementController : MonoBehaviour
         }
     }
 
+    private void UpdateDestroySelection()
+    {
+        selectedPlacedBuildable = null;
+
+        if (playerCamera == null)
+        {
+            return;
+        }
+
+        Ray ray = playerCamera.ScreenPointToRay(
+            Mouse.current.position.ReadValue()
+        );
+
+        if (!Physics.Raycast(ray, out RaycastHit hit, maxPlacementDistance))
+        {
+            return;
+        }
+
+        selectedPlacedBuildable =
+            hit.collider.GetComponentInParent<PlacedBuildable>();
+    }
+
+    private void RefreshSelectedBuildableDisplay()
+    {
+        bool hasBuildable = selectedBuildable != null;
+
+        SetSelectedBuildableDisplayVisible(hasBuildable);
+
+        if (selectedBuildableDisplay == null)
+        {
+            return;
+        }
+
+        if (hasBuildable)
+        {
+            selectedBuildableDisplay.SetBuildable(selectedBuildable);
+        }
+        else
+        {
+            selectedBuildableDisplay.Clear();
+        }
+    }
+
+    private void SetSelectedBuildableDisplayVisible(bool visible)
+    {
+        if (selectedBuildableDisplayRoot != null)
+        {
+            selectedBuildableDisplayRoot.SetActive(visible);
+        }
+    }
+
+    private void HandleInventoryUpdated()
+    {
+        if (!isBuildMode)
+        {
+            return;
+        }
+
+        if (selectedBuildable == null)
+        {
+            return;
+        }
+
+        RefreshSelectedBuildableDisplay();
+    }
+
     private void CreatePlacementPreview()
     {
         ClearPreview();
 
-        if (selectedBuildable == null) return;
-        if (selectedBuildable.buildablePrefab == null) return;
+        if (selectedBuildable == null)
+        {
+            return;
+        }
+
+        if (selectedBuildable.buildablePrefab == null)
+        {
+            return;
+        }
 
         currentPreviewObject = Instantiate(
             selectedBuildable.buildablePrefab,
@@ -205,11 +235,13 @@ public class BuildPlacementController : MonoBehaviour
 
     private void ClearPreview()
     {
-        if (currentPreviewObject != null)
+        if (currentPreviewObject == null)
         {
-            Destroy(currentPreviewObject);
-            currentPreviewObject = null;
+            return;
         }
+
+        Destroy(currentPreviewObject);
+        currentPreviewObject = null;
     }
 
     private float GetPreviewSurfaceOffset()
@@ -220,68 +252,89 @@ public class BuildPlacementController : MonoBehaviour
     }
 
     private void UpdatePreviewPosition()
-    {   
+    {
+        if (playerCamera == null)
+        {
+            SetPreviewVisible(false);
+            canPlaceCurrentPosition = false;
+            return;
+        }
+
         Ray ray = playerCamera.ScreenPointToRay(
             Mouse.current.position.ReadValue()
         );
 
-        if (Physics.Raycast(
+        bool hitPlacementSurface = Physics.Raycast(
             ray,
             out RaycastHit hit,
             maxPlacementDistance,
             placementLayers
-        ))
-        {
-            SetPreviewVisible(true);
+        );
 
-            Vector3 previewPosition = hit.point + hit.normal * GetPreviewSurfaceOffset();
-            Quaternion previewRotation = GetBasePreviewRotation();
-
-            currentPreviewObject.transform.position = previewPosition;
-            currentPreviewObject.transform.rotation = previewRotation;
-    
-            bool freePlacementEnabled = false;
-            if (playerInputActions.Player.Sprint.IsPressed() || !selectedBuildable.isSnappable)
-            {
-                freePlacementEnabled = true;
-            }
-
-            if (softSnappingEnabled && !freePlacementEnabled)
-            {
-                TryApplySoftSnapping(
-                    previewPosition,
-                    previewRotation,
-                    out previewPosition,
-                    out previewRotation
-                );
-            }
-
-            currentPreviewObject.transform.position = previewPosition;
-            currentPreviewObject.transform.rotation = previewRotation;
-
-            canPlaceCurrentPosition = ValidatePlacement(previewPosition);
-
-            SetPreviewMaterial(
-                canPlaceCurrentPosition && playerInventory.HasItems(selectedBuildable.costs)
-                    ? validPlacementMaterial
-                    : invalidPlacementMaterial
-            );
-        }
-        else
+        if (!hitPlacementSurface)
         {
             SetPreviewVisible(false);
             canPlaceCurrentPosition = false;
+            return;
         }
+
+        SetPreviewVisible(true);
+
+        Vector3 previewPosition =
+            hit.point + hit.normal * GetPreviewSurfaceOffset();
+
+        Quaternion previewRotation = GetBasePreviewRotation();
+
+        currentPreviewObject.transform.position = previewPosition;
+        currentPreviewObject.transform.rotation = previewRotation;
+
+        bool freePlacementEnabled =
+            playerInputActions.Player.Sprint.IsPressed() ||
+            !selectedBuildable.isSnappable;
+
+        if (softSnappingEnabled && !freePlacementEnabled)
+        {
+            TryApplySoftSnapping(
+                previewPosition,
+                previewRotation,
+                out previewPosition,
+                out previewRotation
+            );
+        }
+
+        currentPreviewObject.transform.position = previewPosition;
+        currentPreviewObject.transform.rotation = previewRotation;
+
+        canPlaceCurrentPosition = ValidatePlacement(previewPosition);
+
+        bool hasResources =
+            playerInventory != null &&
+            playerInventory.HasItems(selectedBuildable.costs);
+
+        Material placementMaterial =
+            canPlaceCurrentPosition && hasResources
+                ? validPlacementMaterial
+                : invalidPlacementMaterial;
+
+        SetPreviewMaterial(placementMaterial);
     }
 
     private void SetPreviewVisible(bool visible)
     {
-        if (currentPreviewObject == null) return;
-        if (previewVisible == visible) return;
+        if (currentPreviewObject == null)
+        {
+            return;
+        }
+
+        if (previewVisible == visible)
+        {
+            return;
+        }
 
         previewVisible = visible;
 
-        Renderer[] renderers = currentPreviewObject.GetComponentsInChildren<Renderer>();
+        Renderer[] renderers =
+            currentPreviewObject.GetComponentsInChildren<Renderer>();
 
         foreach (Renderer renderer in renderers)
         {
@@ -291,16 +344,22 @@ public class BuildPlacementController : MonoBehaviour
 
     private bool ValidatePlacement(Vector3 targetPosition)
     {
-        if (!previewVisible) return false;
-        if (selectedBuildable == null) return false;
-        if (currentPreviewObject == null) return false;
-
-        if (IsOverlappingBuildable(targetPosition))
+        if (!previewVisible)
         {
             return false;
         }
 
-        return true;
+        if (selectedBuildable == null)
+        {
+            return false;
+        }
+
+        if (currentPreviewObject == null)
+        {
+            return false;
+        }
+
+        return !IsOverlappingBuildable(targetPosition);
     }
 
     private Quaternion GetBasePreviewRotation()
@@ -309,8 +368,9 @@ public class BuildPlacementController : MonoBehaviour
         {
             return Quaternion.Euler(0f, currentRotationY, 0f);
         }
-        
-        return Quaternion.Euler(selectedBuildable.previewRotationOffset) * Quaternion.Euler(0f, currentRotationY, 0f);
+
+        return Quaternion.Euler(selectedBuildable.previewRotationOffset) *
+               Quaternion.Euler(0f, currentRotationY, 0f);
     }
 
     private Vector3 GetOverlapBoxHalfExtents()
@@ -337,6 +397,11 @@ public class BuildPlacementController : MonoBehaviour
         assistedPosition = freePosition;
         assistedRotation = freeRotation;
 
+        if (currentPreviewObject == null)
+        {
+            return false;
+        }
+
         BuildSnapPoint[] previewSnapPoints =
             currentPreviewObject.GetComponentsInChildren<BuildSnapPoint>();
 
@@ -358,9 +423,15 @@ public class BuildPlacementController : MonoBehaviour
                 BuildSnapPoint targetSnapPoint =
                     hit.GetComponentInParent<BuildSnapPoint>();
 
-                if (targetSnapPoint == null) continue;
+                if (targetSnapPoint == null)
+                {
+                    continue;
+                }
 
-                if (!CheckSnapPointsCompatible(previewSnapPoint, targetSnapPoint))
+                if (!CheckSnapPointsCompatible(
+                    previewSnapPoint,
+                    targetSnapPoint
+                ))
                 {
                     continue;
                 }
@@ -370,7 +441,10 @@ public class BuildPlacementController : MonoBehaviour
                     targetSnapPoint.transform.position
                 );
 
-                if (distance >= bestDistance) continue;
+                if (distance >= bestDistance)
+                {
+                    continue;
+                }
 
                 Quaternion rotationDelta =
                     targetSnapPoint.transform.rotation *
@@ -386,9 +460,10 @@ public class BuildPlacementController : MonoBehaviour
 
                 Vector3 candidatePosition =
                     targetSnapPoint.transform.position -
-                    (candidateRotation * previewSocketOffset);
+                    candidateRotation * previewSocketOffset;
 
-                if (targetSnapPoint.snapType == BuildableSnapType.FloorEdge && previewSnapPoint.snapType == BuildableSnapType.FloorEdge)
+                if (targetSnapPoint.snapType == BuildableSnapType.FloorEdge &&
+                    previewSnapPoint.snapType == BuildableSnapType.FloorEdge)
                 {
                     candidatePosition +=
                         targetSnapPoint.transform.forward *
@@ -407,7 +482,10 @@ public class BuildPlacementController : MonoBehaviour
             }
         }
 
-        if (!foundAssist) return false;
+        if (!foundAssist)
+        {
+            return false;
+        }
 
         assistedPosition = Vector3.Lerp(
             freePosition,
@@ -424,8 +502,11 @@ public class BuildPlacementController : MonoBehaviour
         return true;
     }
 
-    private bool CheckSnapPointsCompatible(BuildSnapPoint previewSnapPoint, BuildSnapPoint targetSnapPoint)
-    {     
+    private bool CheckSnapPointsCompatible(
+        BuildSnapPoint previewSnapPoint,
+        BuildSnapPoint targetSnapPoint
+    )
+    {
         if (previewSnapPoint.snapType == BuildableSnapType.FloorEdge &&
             targetSnapPoint.snapType == BuildableSnapType.FloorEdge)
         {
@@ -437,6 +518,7 @@ public class BuildPlacementController : MonoBehaviour
         {
             return true;
         }
+
         if (previewSnapPoint.snapType == BuildableSnapType.FloorEdge &&
             targetSnapPoint.snapType == BuildableSnapType.WallBase)
         {
@@ -458,16 +540,6 @@ public class BuildPlacementController : MonoBehaviour
         return false;
     }
 
-
-    private bool AreSameFacing(BuildSnapPoint a, BuildSnapPoint b)
-    {
-        float alignment = Vector3.Dot(
-            a.transform.forward,
-            b.transform.forward
-        );
-
-        return alignment > 0.9f;
-    }
     private bool AreOppositeFacing(BuildSnapPoint a, BuildSnapPoint b)
     {
         float alignment = Vector3.Dot(
@@ -480,7 +552,13 @@ public class BuildPlacementController : MonoBehaviour
 
     private bool IsOverlappingBuildable(Vector3 targetPosition)
     {
-        Vector3 checkCenter = targetPosition + Vector3.up * GetOverlapCheckYOffset();
+        if (currentPreviewObject == null)
+        {
+            return false;
+        }
+
+        Vector3 checkCenter =
+            targetPosition + Vector3.up * GetOverlapCheckYOffset();
 
         Collider[] hits = Physics.OverlapBox(
             checkCenter,
@@ -490,23 +568,6 @@ public class BuildPlacementController : MonoBehaviour
         );
 
         return hits.Length > 0;
-    }
-
-    //TODO: Remove
-    private void OnDrawGizmosSelected()
-    {
-        if (currentPreviewObject == null) return;
-
-        Gizmos.color = Color.red;
-        Matrix4x4 oldMatrix = Gizmos.matrix;
-        Gizmos.matrix = Matrix4x4.TRS(
-            currentPreviewObject.transform.position + Vector3.up * GetOverlapCheckYOffset(),
-            currentPreviewObject.transform.rotation,
-            Vector3.one
-        );
-
-        Gizmos.DrawWireCube(Vector3.zero, GetOverlapBoxHalfExtents() * 2f);
-        Gizmos.matrix = oldMatrix;
     }
 
     private void HandlePlacementInput()
@@ -521,28 +582,41 @@ public class BuildPlacementController : MonoBehaviour
 
     private void HandleRotationInput()
     {
-        if (currentPreviewObject == null) return;
+        if (currentPreviewObject == null)
+        {
+            return;
+        }
 
-        float rotateInput = playerInputActions.Player.Rotate.ReadValue<float>();
+        float rotateInput =
+            playerInputActions.Player.Rotate.ReadValue<float>();
 
-        if (Mathf.Abs(rotateInput) < 0.01f) return;
+        if (Mathf.Abs(rotateInput) < 0.01f)
+        {
+            return;
+        }
 
         currentRotationY += rotateInput * rotationSpeed * Time.deltaTime;
 
         currentPreviewObject.transform.rotation = GetBasePreviewRotation();
     }
-    
+
     private void TryPlaceObject()
     {
-        if (!canPlaceCurrentPosition){
-            gameStateController.BroadcastFeedbackMessage("Invalid build location");
+        if (!canPlaceCurrentPosition)
+        {
+            ShowPlacementFeedback("Invalid build location");
             return;
         }
-        if (selectedBuildable == null) return;
 
-        if (!playerInventory.HasItems(selectedBuildable.costs))
+        if (selectedBuildable == null)
         {
-            gameStateController.BroadcastFeedbackMessage("Not enough resources");
+            return;
+        }
+
+        if (playerInventory == null ||
+            !playerInventory.HasItems(selectedBuildable.costs))
+        {
+            ShowPlacementFeedback("Not enough resources");
             return;
         }
 
@@ -554,36 +628,83 @@ public class BuildPlacementController : MonoBehaviour
             currentPreviewObject.transform.rotation
         );
 
-        if (destroyEffectPrefab != null)
+        PlayPlacementEffect(placedObject.transform.position);
+
+        PlacedBuildable placedBuildable =
+            placedObject.GetComponent<PlacedBuildable>();
+
+        if (placedBuildable == null)
         {
-            GameObject effect = Instantiate(
-                placementEffectPrefab,
-                placedObject.transform.position,
-                Quaternion.identity
-            );
-            Destroy(effect, 1.5f);
+            return;
         }
 
-        PlacedBuildable placedBuildable = placedObject.GetComponent<PlacedBuildable>();
+        placedBuildable.Initialize(selectedBuildable);
 
-        if (placedBuildable != null)
+        if (worldBuildableManager != null)
         {
-            placedBuildable.buildableData = selectedBuildable;
             worldBuildableManager.RegisterBuildable(placedBuildable);
         }
-
     }
 
-    private void RotatePreview()
+    private void PlayPlacementEffect(Vector3 position)
     {
-        if (currentPreviewObject == null) return;
+        if (placementEffectPrefab == null)
+        {
+            return;
+        }
 
-        currentPreviewObject.transform.Rotate(0f, 90f, 0f);
+        GameObject effect = Instantiate(
+            placementEffectPrefab,
+            position,
+            Quaternion.identity
+        );
+
+        Destroy(effect, 1.5f);
+    }
+
+    private void TryDestroySelectedBuildable()
+    {
+        if (selectedPlacedBuildable == null)
+        {
+            return;
+        }
+
+        if (buildableDestructionController == null)
+        {
+            buildableDestructionController =
+                FindAnyObjectByType<BuildableDestructionController>();
+        }
+
+        if (buildableDestructionController == null)
+        {
+            Debug.LogWarning(
+                "Cannot destroy buildable because no BuildableDestructionController was found."
+            );
+
+            return;
+        }
+
+        buildableDestructionController.DestroyBuildable(
+            selectedPlacedBuildable
+        );
+
+        selectedPlacedBuildable = null;
+    }
+
+    private void ShowPlacementFeedback(string message)
+    {
+        if (FeedbackManager.Instance == null)
+        {
+            return;
+        }
+
+        FeedbackManager.Instance.ShowStatusMessage(message);
     }
 
     private void DisablePreviewColliders(GameObject targetObject)
     {
-        Collider[] colliders = targetObject.GetComponentsInChildren<Collider>();
+        Collider[] colliders =
+            targetObject.GetComponentsInChildren<Collider>();
 
         foreach (Collider collider in colliders)
         {
@@ -593,10 +714,18 @@ public class BuildPlacementController : MonoBehaviour
 
     private void SetPreviewMaterial(Material material)
     {
-        if (currentPreviewObject == null) return;
-        if (material == null) return;
+        if (currentPreviewObject == null)
+        {
+            return;
+        }
 
-        Renderer[] renderers = currentPreviewObject.GetComponentsInChildren<Renderer>();
+        if (material == null)
+        {
+            return;
+        }
+
+        Renderer[] renderers =
+            currentPreviewObject.GetComponentsInChildren<Renderer>();
 
         foreach (Renderer renderer in renderers)
         {
@@ -604,66 +733,30 @@ public class BuildPlacementController : MonoBehaviour
         }
     }
 
-    private void TryDestroySelectedBuildable()
+    // TODO: Remove or keep only while debugging placement overlap.
+    private void OnDrawGizmosSelected()
     {
-        if (selectedPlacedBuildable == null) return;
-
-        DropBuildableCosts(selectedPlacedBuildable);
-        //TODO: drop inventory items if buildable is a container. InventoryContainer = selectedPlacedBuildable.GetComponent<InventoryContainer> etc
-        if (destroyEffectPrefab != null)
+        if (currentPreviewObject == null)
         {
-            GameObject effect = Instantiate(
-                destroyEffectPrefab,
-                selectedPlacedBuildable.gameObject.transform.position,
-                Quaternion.identity
-            );
-            Destroy(effect, 1.5f);
+            return;
         }
-        
-        worldBuildableManager.UnregisterBuildable(selectedPlacedBuildable);
-        Destroy(selectedPlacedBuildable.gameObject);
-        selectedPlacedBuildable = null;
-    }
 
-    private void DropBuildableCosts(PlacedBuildable placedBuildable)
-    {
-        if (placedBuildable.buildableData == null) return;
+        Gizmos.color = Color.red;
 
-        foreach (ItemCost cost in placedBuildable.buildableData.costs)
-        {
-            DropItems(cost.itemData, cost.quantity, placedBuildable.transform.position);
-        }
-    }
+        Matrix4x4 oldMatrix = Gizmos.matrix;
 
-    //TODO: add vfx on drop
-    private void DropItems(ItemData itemToDrop, int quantity, Vector3 centerPosition)
-    {
-        int remainingItems = quantity;
-        while (remainingItems > 0)
-        {
-            int stackAmount = Mathf.Min(maxStackPerDrop, remainingItems);
+        Gizmos.matrix = Matrix4x4.TRS(
+            currentPreviewObject.transform.position +
+                Vector3.up * GetOverlapCheckYOffset(),
+            currentPreviewObject.transform.rotation,
+            Vector3.one
+        );
 
-            Vector3 randomOffset = new Vector3(
-                UnityEngine.Random.Range(-dropRadius, dropRadius),
-                0f,
-                UnityEngine.Random.Range(-dropRadius, dropRadius)
-            );
+        Gizmos.DrawWireCube(
+            Vector3.zero,
+            GetOverlapBoxHalfExtents() * 2f
+        );
 
-            Vector3 spawnPosition = centerPosition + randomOffset;
-            GameObject droppedObject = Instantiate(
-                itemToDrop.droppedPrefab,
-                spawnPosition,
-                Quaternion.identity
-            );
-
-            DroppedInteractable droppedItem = droppedObject.GetComponent<DroppedInteractable>();
-
-            if (droppedItem != null)
-            {
-                droppedItem.SetItem(itemToDrop, stackAmount);
-            }
-
-            remainingItems -= stackAmount;
-        }
+        Gizmos.matrix = oldMatrix;
     }
 }

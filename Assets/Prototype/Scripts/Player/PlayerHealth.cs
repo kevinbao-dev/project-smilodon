@@ -122,38 +122,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         Debug.Log("Player died. Decide what to do later.");
     }
 
-    private void DisplayDamage(string damageText)
+
+    private void DisplayDamage(string damageText = "0")
     {
+        if (FeedbackManager.Instance == null) return;
 
-        DamagePopup popup = Instantiate(
-            damagePopupPrefab,
-            damagePopupParent,
-            false
+        FeedbackManager.Instance.ShowDamage(
+            transform.position,
+            damageText
         );
-
-        RectTransform popupRect = popup.GetComponent<RectTransform>();
-        Vector3 targetWorldPosition = transform.position;
-        Vector2 screenPosition = Camera.main.WorldToScreenPoint(targetWorldPosition);
-        Vector2 screenCenter = new Vector2(
-            Screen.width / 2f,
-            Screen.height / 2f
-        );
-        Vector2 blendedScreenPosition = Vector2.Lerp(screenCenter, screenPosition, 0.6f);
-
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            damagePopupParent,
-            blendedScreenPosition,
-            null,
-            out Vector2 localPoint
-        );
-
-        popupRect.anchoredPosition = localPoint;
-        popup.Initialize(damageText);
-    }
-    
-    public int GetSaveData()
-    {
-        return CurrentHealth;
     }
 
     public void LoadSaveData(int savedHealth)
