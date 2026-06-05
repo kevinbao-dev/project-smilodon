@@ -3,16 +3,42 @@ using UnityEngine;
 
 public class GameDataDatabase : MonoBehaviour
 {
-    [SerializeField] private List<ItemData> items;
-    [SerializeField] private List<BuildableData> buildables;
+    [Header("Items")]
+    [SerializeField] private List<ItemData> items = new();
+
+    [Header("Buildables")]
+    [SerializeField] private List<BuildableData> buildables = new();
+
+    [Header("Biomes")]
+    [SerializeField] private List<BiomeData> biomes = new();
 
     public ItemData GetItemById(string id)
     {
-        return items.Find(item => item.itemId == id);
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        return items.Find(item => item != null && item.itemId == id);
     }
 
     public BuildableData GetBuildableById(string id)
     {
-        return buildables.Find(buildable => buildable.buildableId == id);
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        return buildables.Find(buildable => buildable != null && buildable.buildableId == id);
+    }
+
+    public BiomeData GetBiomeById(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        return biomes.Find(biome => biome != null && biome.biomeId == id);
     }
 }

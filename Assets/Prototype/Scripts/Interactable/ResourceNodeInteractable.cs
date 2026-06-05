@@ -25,6 +25,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
     private string damageText;
 
     public string NodeId => nodeId;
+    public int CurrentDurability => currentDurability;
 
     private void Awake()
     {
@@ -38,14 +39,50 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
             worldResourceNodeManager = FindAnyObjectByType<WorldResourceNodeManager>();
         }
 
+        if (resourceNodeData != null)
+        {
+            currentDurability = resourceNodeData.durability;
+        }
+    }
+
+    private void Start()
+    {
+        RegisterWithWorldManager();
+    }
+
+    private void OnDestroy()
+    {
         if (worldResourceNodeManager != null)
         {
-            worldResourceNodeManager.RegisterNode(this);
+            worldResourceNodeManager.UnregisterNode(this);
+        }
+    }
+
+    public void InitializeRuntimeNode(string generatedNodeId)
+    {
+        if (!string.IsNullOrWhiteSpace(generatedNodeId))
+        {
+            nodeId = generatedNodeId;
         }
 
         if (resourceNodeData != null)
         {
             currentDurability = resourceNodeData.durability;
+        }
+
+        isDestroyed = false;
+    }
+
+    private void RegisterWithWorldManager()
+    {
+        if (worldResourceNodeManager == null)
+        {
+            worldResourceNodeManager = FindAnyObjectByType<WorldResourceNodeManager>();
+        }
+
+        if (worldResourceNodeManager != null)
+        {
+            worldResourceNodeManager.RegisterNode(this);
         }
     }
 

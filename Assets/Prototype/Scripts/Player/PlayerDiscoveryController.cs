@@ -12,14 +12,20 @@ public class PlayerDiscoveryController : MonoBehaviour
 
     [Header("Starting Discoveries")]
     [SerializeField] private List<ItemData> startingDiscoveredItems = new();
+    [SerializeField] private List<BiomeData> startingDiscoveredBiomes = new();
 
     private readonly HashSet<ItemData> discoveredItems = new();
+    private readonly HashSet<BiomeData> discoveredBiomes = new();
+
     private readonly HashSet<ItemTransactionData> unlockedTransactions = new();
     private readonly HashSet<BuildableData> unlockedBuildables = new();
 
     public event Action<ItemData> OnItemDiscovered;
+    public event Action<BiomeData> OnBiomeDiscovered;
+
     public event Action<ItemTransactionData> OnTransactionUnlocked;
     public event Action<BuildableData> OnBuildableUnlocked;
+
     public event Action OnDiscoveryChanged;
 
     private void Awake()
@@ -37,6 +43,13 @@ public class PlayerDiscoveryController : MonoBehaviour
 
             discoveredItems.Add(itemData);
         }
+
+        foreach (BiomeData biomeData in startingDiscoveredBiomes)
+        {
+            if (biomeData == null) continue;
+
+            discoveredBiomes.Add(biomeData);
+        }
     }
 
     public bool TryDiscoverItem(ItemData itemData)
@@ -46,7 +59,7 @@ public class PlayerDiscoveryController : MonoBehaviour
             return false;
         }
 
-        Debug.Log("Trying to discover: " + itemData.itemName);
+        Debug.Log("Trying to discover item: " + itemData.itemName);
 
         if (discoveredItems.Contains(itemData))
         {
@@ -66,6 +79,31 @@ public class PlayerDiscoveryController : MonoBehaviour
         return true;
     }
 
+    public bool TryDiscoverBiome(BiomeData biomeData)
+    {
+        if (biomeData == null)
+        {
+            return false;
+        }
+
+        Debug.Log("Trying to discover biome: " + biomeData.displayName);
+
+        if (discoveredBiomes.Contains(biomeData))
+        {
+            return false;
+        }
+
+        discoveredBiomes.Add(biomeData);
+
+        OnBiomeDiscovered?.Invoke(biomeData);
+        OnDiscoveryChanged?.Invoke();
+
+        string message = GetBiomeDiscoveryMessage(biomeData);
+        FeedbackManager.Instance.ShowDiscoveryMessage(message);
+
+        return true;
+    }
+
     public bool HasDiscoveredItem(ItemData itemData)
     {
         if (itemData == null)
@@ -74,6 +112,16 @@ public class PlayerDiscoveryController : MonoBehaviour
         }
 
         return discoveredItems.Contains(itemData);
+    }
+
+    public bool HasDiscoveredBiome(BiomeData biomeData)
+    {
+        if (biomeData == null)
+        {
+            return false;
+        }
+
+        return discoveredBiomes.Contains(biomeData);
     }
 
     public bool IsTransactionUnlocked(ItemTransactionData transaction)
@@ -176,6 +224,7 @@ public class PlayerDiscoveryController : MonoBehaviour
                 OnDiscoveryChanged?.Invoke();
 
                 string buildableName = GetBuildableDisplayName(buildable);
+
                 FeedbackManager.Instance.ShowDiscoveryMessage($"New Buildable Unlocked: {buildableName}");
             }
         }
@@ -306,6 +355,26 @@ public class PlayerDiscoveryController : MonoBehaviour
         return "Unknown Buildable";
     }
 
+    private string GetBiomeDiscoveryMessage(BiomeData biomeData)
+    {
+        if (biomeData == null)
+        {
+            return "";
+        }
+
+        if (!string.IsNullOrWhiteSpace(biomeData.discoveryMessage))
+        {
+            return biomeData.discoveryMessage;
+        }
+
+        if (!string.IsNullOrWhiteSpace(biomeData.displayName))
+        {
+            return $"New Biome Discovered: {biomeData.displayName}";
+        }
+
+        return "New Biome Discovered";
+    }
+
     public DiscoverySaveData GetSaveData()
     {
         DiscoverySaveData saveData = new();
@@ -313,6 +382,11 @@ public class PlayerDiscoveryController : MonoBehaviour
         if (saveData.discoveredItemIds == null)
         {
             saveData.discoveredItemIds = new List<string>();
+        }
+
+        if (saveData.discoveredBiomeIds == null)
+        {
+            saveData.discoveredBiomeIds = new List<string>();
         }
 
         foreach (ItemData itemData in discoveredItems)
@@ -323,32 +397,71 @@ public class PlayerDiscoveryController : MonoBehaviour
             saveData.discoveredItemIds.Add(itemData.itemId);
         }
 
+        foreach (BiomeData biomeData in discoveredBiomes)
+        {
+            if (biomeData == null) continue;
+            if (string.IsNullOrWhiteSpace(biomeData.biomeId)) continue;
+
+            saveData.discoveredBiomeIds.Add(biomeData.biomeId);
+        }
+
         return saveData;
     }
 
     public void LoadSaveData(DiscoverySaveData saveData, GameDataDatabase gameDatabase)
     {
         discoveredItems.Clear();
+        discoveredBiomes.Clear();
         unlockedTransactions.Clear();
         unlockedBuildables.Clear();
 
         InitializeStartingDiscoveries();
 
-        if (saveData != null && gameDatabase != null && saveData.discoveredItemIds != null)
+        if (saveData != null && gameDatabase != null)
         {
-            foreach (string itemId in saveData.discoveredItemIds)
-            {
-                if (string.IsNullOrWhiteSpace(itemId)) continue;
-
-                ItemData itemData = gameDatabase.GetItemById(itemId);
-
-                if (itemData == null) continue;
-
-                discoveredItems.Add(itemData);
-            }
+            LoadDiscoveredItems(saveData, gameDatabase);
+            LoadDiscoveredBiomes(saveData, gameDatabase);
         }
 
         RebuildUnlockedTransactions();
         RebuildUnlockedBuildables();
+    }
+
+    private void LoadDiscoveredItems(DiscoverySaveData saveData, GameDataDatabase gameDatabase)
+    {
+        if (saveData.discoveredItemIds == null)
+        {
+            return;
+        }
+
+        foreach (string itemId in saveData.discoveredItemIds)
+        {
+            if (string.IsNullOrWhiteSpace(itemId)) continue;
+
+            ItemData itemData = gameDatabase.GetItemById(itemId);
+
+            if (itemData == null) continue;
+
+            discoveredItems.Add(itemData);
+        }
+    }
+
+    private void LoadDiscoveredBiomes(DiscoverySaveData saveData, GameDataDatabase gameDatabase)
+    {
+        if (saveData.discoveredBiomeIds == null)
+        {
+            return;
+        }
+
+        foreach (string biomeId in saveData.discoveredBiomeIds)
+        {
+            if (string.IsNullOrWhiteSpace(biomeId)) continue;
+
+            BiomeData biomeData = gameDatabase.GetBiomeById(biomeId);
+
+            if (biomeData == null) continue;
+
+            discoveredBiomes.Add(biomeData);
+        }
     }
 }

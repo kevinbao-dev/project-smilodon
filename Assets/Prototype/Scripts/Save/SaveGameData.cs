@@ -83,4 +83,5 @@ public class ActiveFoodBuffSaveData
 public class DiscoverySaveData
 {
     public List<string> discoveredItemIds = new();
+    public List<string> discoveredBiomeIds = new();
 }

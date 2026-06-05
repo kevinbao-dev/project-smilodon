@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19f1347b6d95d184c9d5478b48495a00, type: 3}
+  m_Name: Grasslands
+  m_EditorClassIdentifier: Assembly-CSharp::BiomeData
+  biomeId: grasslands
+  displayName: Grasslands
+  description: 
+  biomeLevel: 1
+  groundColor: {r: 0, g: 1, b: 0, a: 1}
+  groundMaterial: {fileID: 0}
+  discoveryMessage: Grasslands
+  creatureSpawnEntries:
+  - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
+    spawnWeight: 50
+    maxAliveNearPlayer: 3
+    minSpawnDistance: 20
+    maxSpawnDistance: 100
+    isRare: 0
+  - creaturePrefab: {fileID: 2329215614560536115, guid: 4b1d62bc5b24d9b438c1cc4047c8cf53, type: 3}
+    spawnWeight: 50
+    maxAliveNearPlayer: 5
+    minSpawnDistance: 20
+    maxSpawnDistance: 100
+    isRare: 0
+  resourceSpawnEntries:
+  - resourceSpawnId: grasslands_tree_node_a
+    resourcePrefab: {fileID: 8274847951467358516, guid: 7f09cde4766327b409132e8b5bca088c, type: 3}
+    minPerCell: 0
+    maxPerCell: 3
+    cellSpawnChance: 1
+    groundOffset: 1
+    minDistanceFromCellEdge: 2
+  - resourceSpawnId: wood
+    resourcePrefab: {fileID: 5809804479770887903, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
+    minPerCell: 0
+    maxPerCell: 3
+    cellSpawnChance: 1
+    groundOffset: 1
+    minDistanceFromCellEdge: 2
+  - resourceSpawnId: rock
+    resourcePrefab: {fileID: 3263914951790343220, guid: b821ba6c490cf5e408d8269c66aee49f, type: 3}
+    minPerCell: 0
+    maxPerCell: 3
+    cellSpawnChance: 1
+    groundOffset: 1
+    minDistanceFromCellEdge: 2

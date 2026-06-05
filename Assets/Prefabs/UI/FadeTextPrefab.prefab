@@ -11,8 +11,9 @@ GameObject:
   - component: {fileID: 8310115214904213247}
   - component: {fileID: 1063877882231204527}
   - component: {fileID: 4427164087993547667}
+  - component: {fileID: 3286781067140705454}
   m_Layer: 5
-  m_Name: FadeTextParent
+  m_Name: FadeTextPrefab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -30,12 +31,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5785992565937434557}
+  - {fileID: 8028312470500516994}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -176, y: 362}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 359.3821, y: 53.7844}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1063877882231204527
@@ -138,6 +139,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3286781067140705454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740794144561280677}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33fda0d334b0c2444af4242a798da347, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FadeText
+  text: {fileID: 4427164087993547667}
+  preFadeDuration: 2
+  fadeSpeed: 2
 --- !u!1001 &3665123427712943001
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -240,8 +256,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0b48b5860640e314f9e674379c901ac2, type: 3}
---- !u!224 &5785992565937434557 stripped
+--- !u!224 &8028312470500516994 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 7104107096866204708, guid: 0b48b5860640e314f9e674379c901ac2, type: 3}
+  m_CorrespondingSourceObject: {fileID: 6752982651294934811, guid: 0b48b5860640e314f9e674379c901ac2, type: 3}
   m_PrefabInstance: {fileID: 3665123427712943001}
   m_PrefabAsset: {fileID: 0}

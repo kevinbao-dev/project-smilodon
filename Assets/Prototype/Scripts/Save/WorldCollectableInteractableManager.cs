@@ -3,8 +3,18 @@ using System.Collections.Generic;
 
 public class WorldCollectableInteractableManager : MonoBehaviour 
 {
-    private readonly Dictionary <string, CollectableInteractable> collectablesDict = new();
+    private readonly Dictionary<string, CollectableInteractable> collectablesDict = new();
     private readonly HashSet<string> collectedIds = new();
+
+    public bool IsCollected(string collectableId)
+    {
+        if (string.IsNullOrWhiteSpace(collectableId))
+        {
+            return false;
+        }
+
+        return collectedIds.Contains(collectableId);
+    }
 
     public void MarkCollected(CollectableInteractable collected)
     {
@@ -12,6 +22,7 @@ public class WorldCollectableInteractableManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(collected.ItemId)) return;
 
         collectedIds.Add(collected.ItemId);
+        collectablesDict.Remove(collected.ItemId);
     }
 
     public List<string> GetSaveData()
@@ -24,7 +35,27 @@ public class WorldCollectableInteractableManager : MonoBehaviour
         if (collectable == null) return;
         if (string.IsNullOrWhiteSpace(collectable.ItemId)) return;
 
+        if (collectedIds.Contains(collectable.ItemId))
+        {
+            Destroy(collectable.gameObject);
+            return;
+        }
+
         collectablesDict[collectable.ItemId] = collectable;
+    }
+
+    public void UnregisterCollectable(CollectableInteractable collectable)
+    {
+        if (collectable == null) return;
+        if (string.IsNullOrWhiteSpace(collectable.ItemId)) return;
+
+        if (collectablesDict.TryGetValue(collectable.ItemId, out CollectableInteractable registeredCollectable))
+        {
+            if (registeredCollectable == collectable)
+            {
+                collectablesDict.Remove(collectable.ItemId);
+            }
+        }
     }
 
     public void RemoveCollected(List<string> previouslyCollectedIds)

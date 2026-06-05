@@ -2,68 +2,121 @@ using UnityEngine;
 
 public class CollectableInteractable : Interactable
 {
-    //TODO: figure out what to do with quantity. initialize with some setter? might need different values, default to 1 and make
-    // non serializeable for now
     [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
+
+    [Header("Collectable Data")]
     [SerializeField] private ItemData itemData;
     [SerializeField] private string itemId;
-    private int quantity;
+    [SerializeField] private int quantity = 1;
+
     public string ItemId => itemId;
     public int Quantity => quantity;
+
     private string displayText;
-    private PlayerInventory inventory;
 
     private void Awake()
     {
-        inventory = GetComponent<PlayerInventory>();
-        quantity = 1;
+        if (quantity <= 0)
+        {
+            quantity = 1;
+        }
 
-        
         if (worldCollectableInteractableManager == null)
         {
             worldCollectableInteractableManager =
                 FindAnyObjectByType<WorldCollectableInteractableManager>();
         }
+    }
+
+    private void Start()
+    {
+        RegisterWithWorldManager();
+    }
+
+    private void OnDestroy()
+    {
+        if (worldCollectableInteractableManager != null)
+        {
+            worldCollectableInteractableManager.UnregisterCollectable(this);
+        }
+    }
+
+    public void InitializeRuntimeCollectable(string generatedItemId)
+    {
+        if (!string.IsNullOrWhiteSpace(generatedItemId))
+        {
+            itemId = generatedItemId;
+        }
+
+        if (quantity <= 0)
+        {
+            quantity = 1;
+        }
+    }
+
+    private void RegisterWithWorldManager()
+    {
+        if (worldCollectableInteractableManager == null)
+        {
+            worldCollectableInteractableManager =
+                FindAnyObjectByType<WorldCollectableInteractableManager>();
+        }
+
         if (worldCollectableInteractableManager != null)
         {
             worldCollectableInteractableManager.RegisterCollectable(this);
         }
     }
-    
+
     public override void Interact(PlayerInteractor playerInteractor)
     {
+        if (itemData == null)
+        {
+            ShowFeedback("Missing item data");
+            return;
+        }
+
         int remainingItems = playerInteractor.GetPlayerInventory().AddObject(itemData, quantity);
+
         if (remainingItems == 0)
         {
-            worldCollectableInteractableManager.MarkCollected(this);
+            if (worldCollectableInteractableManager != null)
+            {
+                worldCollectableInteractableManager.MarkCollected(this);
+            }
+
             Destroy(gameObject);
+
             displayText = quantity > 1
-                ? $"Gathered {itemData.itemName} x{quantity.ToString()}"
+                ? $"Gathered {itemData.itemName} x{quantity}"
                 : $"Gathered {itemData.itemName}";
+
             ShowFeedback(displayText);
             return;
         }
-        else
-        {   
-            displayText = "No room in inventory";
-            ShowFeedback(displayText);
-        }
-        quantity = remainingItems;
 
+        displayText = "No room in inventory";
+        ShowFeedback(displayText);
+
+        quantity = remainingItems;
     }
 
     public override string GetPromptText(bool canInteract)
     {
+        if (itemData == null)
+        {
+            return "Collectable";
+        }
+
         string itemAndQuantity = quantity > 1
-            ? $"{itemData.itemName} x{quantity.ToString()}"
+            ? $"{itemData.itemName} x{quantity}"
             : $"{itemData.itemName}";
-        
+
         if (canInteract)
         {
             itemAndQuantity += "\n[E] Pick Up";
         }
 
-        return itemAndQuantity; 
+        return itemAndQuantity;
     }
-
 }
