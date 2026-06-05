@@ -17,20 +17,28 @@ MonoBehaviour:
   description: 
   biomeLevel: 1
   groundColor: {r: 0, g: 1, b: 0, a: 1}
-  groundMaterial: {fileID: 0}
+  groundMaterial: {fileID: 2100000, guid: b4a7b4f50b1013f47b238ebe806e320f, type: 2}
   discoveryMessage: Grasslands
   creatureSpawnEntries:
   - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
     spawnWeight: 50
-    maxAliveNearPlayer: 3
+    maxAliveNearPlayer: 20
     minSpawnDistance: 20
     maxSpawnDistance: 100
+    groundOffset: 0.05
+    rejectSteepTerrain: 1
+    maxSlopeAngle: 35
+    requireSameBiomeAsPlayer: 0
     isRare: 0
   - creaturePrefab: {fileID: 2329215614560536115, guid: 4b1d62bc5b24d9b438c1cc4047c8cf53, type: 3}
     spawnWeight: 50
-    maxAliveNearPlayer: 5
+    maxAliveNearPlayer: 20
     minSpawnDistance: 20
     maxSpawnDistance: 100
+    groundOffset: 0.05
+    rejectSteepTerrain: 1
+    maxSlopeAngle: 35
+    requireSameBiomeAsPlayer: 0
     isRare: 0
   resourceSpawnEntries:
   - resourceSpawnId: grasslands_tree_node_a
@@ -45,12 +53,22 @@ MonoBehaviour:
     minPerCell: 0
     maxPerCell: 3
     cellSpawnChance: 1
-    groundOffset: 1
+    groundOffset: -0.05
     minDistanceFromCellEdge: 2
   - resourceSpawnId: rock
     resourcePrefab: {fileID: 3263914951790343220, guid: b821ba6c490cf5e408d8269c66aee49f, type: 3}
     minPerCell: 0
     maxPerCell: 3
     cellSpawnChance: 1
-    groundOffset: 1
+    groundOffset: -0.05
     minDistanceFromCellEdge: 2
+  baseHeight: -1
+  heightMultiplier: 6
+  heightNoiseScale: 0.008
+  detailNoiseStrength: 0.35
+  detailNoiseScale: 0.06
+  roughness: 1
+  flattenNearSpawn: 1
+  flattenNearSpawnRadius: 20
+  flattenNearSpawnBlendRadius: 35
+  maxWalkableSlope: 35

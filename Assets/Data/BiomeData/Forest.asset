@@ -17,5 +17,15 @@ MonoBehaviour:
   description: 
   biomeLevel: 2
   groundColor: {r: 0.3737285, g: 0.4811321, b: 0.03404236, a: 1}
-  groundMaterial: {fileID: 0}
+  groundMaterial: {fileID: 2100000, guid: 090ea98c22f5c164e88b299bb20ddf8d, type: 2}
   discoveryMessage: Forest
+  creatureSpawnEntries: []
+  resourceSpawnEntries: []
+  baseHeight: 0.3
+  heightMultiplier: 1.2
+  heightNoiseScale: 0.025
+  detailNoiseStrength: 0.25
+  detailNoiseScale: 0.08
+  roughness: 1
+  flattenNearSpawnRadius: 20
+  maxWalkableSlope: 35

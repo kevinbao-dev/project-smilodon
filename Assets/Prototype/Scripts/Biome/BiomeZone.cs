@@ -7,5 +7,3 @@ public class BiomeZone
     public float minDistanceFromSpawn;
     public float maxDistanceFromSpawn;
 }
-
-//TODO: Temporary world gen defined biome rings

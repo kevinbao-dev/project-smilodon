@@ -18,34 +18,73 @@ public class CreatureMotor : MonoBehaviour
     public bool IsMoving =>
         agent != null &&
         agent.enabled &&
+        agent.isOnNavMesh &&
         agent.velocity.sqrMagnitude > 0.05f;
 
     private CreatureData Data => identity != null ? identity.CreatureData : null;
 
     private void Awake()
     {
-        if (identity == null) identity = GetComponent<CreatureIdentity>();
-        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (identity == null)
+        {
+            identity = GetComponent<CreatureIdentity>();
+        }
+
+        if (agent == null)
+        {
+            agent = GetComponent<NavMeshAgent>();
+        }
 
         homePosition = transform.position;
 
         if (agent != null)
         {
-            agent.updateRotation = false; // We handle rotation manually for smoothness
+            agent.updateRotation = false;
             agent.updateUpAxis = true;
         }
     }
 
+    public void SetHomePosition(Vector3 position)
+    {
+        homePosition = position;
+    }
+
+    public bool TryWarpToNavMesh(Vector3 targetPosition, float sampleDistance)
+    {
+        if (agent == null || !agent.enabled)
+        {
+            return false;
+        }
+
+        if (!NavMesh.SamplePosition(
+            targetPosition,
+            out NavMeshHit hit,
+            sampleDistance,
+            NavMesh.AllAreas
+        ))
+        {
+            return false;
+        }
+
+        agent.Warp(hit.position);
+        transform.position = hit.position;
+        homePosition = hit.position;
+
+        return true;
+    }
+
     public void MoveToward(Vector3 targetPosition, float speed, float stoppingDistance)
     {
-        if (agent == null || Data == null || !agent.isOnNavMesh) return;
+        if (agent == null || Data == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return;
+        }
 
         agent.speed = speed;
-        
-        // Prevent pathfinding deadzones
+
         float safeStoppingDistance = Mathf.Max(stoppingDistance, agent.radius + 0.6f);
         agent.stoppingDistance = safeStoppingDistance;
-        
+
         agent.isStopped = false;
 
         if (NavMesh.SamplePosition(targetPosition, out NavMeshHit hit, 3f, NavMesh.AllAreas))
@@ -60,7 +99,10 @@ public class CreatureMotor : MonoBehaviour
 
     public void FleeFrom(Vector3 threatPosition, float speed)
     {
-        if (agent == null || Data == null || !agent.enabled) return;
+        if (agent == null || Data == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return;
+        }
 
         Vector3 awayDirection = transform.position - threatPosition;
         awayDirection.y = 0f;
@@ -81,17 +123,32 @@ public class CreatureMotor : MonoBehaviour
 
     public void FaceTarget(Vector3 targetPosition)
     {
-        if (Data == null) return;
-        Vector3 direction = (targetPosition - transform.position).normalized;
+        if (Data == null)
+        {
+            return;
+        }
+
+        Vector3 direction = targetPosition - transform.position;
+        direction.y = 0f;
+
         FaceDirection(direction);
     }
 
     private void FaceDirection(Vector3 direction)
     {
-        if (Data == null || direction.sqrMagnitude < 0.01f) return;
-        
+        if (Data == null || direction.sqrMagnitude < 0.01f)
+        {
+            return;
+        }
+
         direction.y = 0f;
-        Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+        if (direction.sqrMagnitude < 0.01f)
+        {
+            return;
+        }
+
+        Quaternion targetRotation = Quaternion.LookRotation(direction.normalized);
 
         transform.rotation = Quaternion.Slerp(
             transform.rotation,
@@ -102,12 +159,18 @@ public class CreatureMotor : MonoBehaviour
 
     public bool IsFacingTarget(Vector3 targetPosition)
     {
-        if (Data == null) return false;
+        if (Data == null)
+        {
+            return false;
+        }
 
         Vector3 direction = targetPosition - transform.position;
         direction.y = 0f;
 
-        if (direction.sqrMagnitude <= 0.01f) return true;
+        if (direction.sqrMagnitude <= 0.01f)
+        {
+            return true;
+        }
 
         float angle = Vector3.Angle(transform.forward, direction.normalized);
         return angle <= Data.attackAngle;
@@ -127,7 +190,8 @@ public class CreatureMotor : MonoBehaviour
     public void Stop()
     {
         hasDestination = false;
-        if (agent != null && agent.isOnNavMesh && agent.enabled)
+
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = true;
             agent.ResetPath();
@@ -136,8 +200,18 @@ public class CreatureMotor : MonoBehaviour
 
     public Vector3 GetRandomWanderPoint(float radius)
     {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return homePosition;
+        }
+
         Vector2 randomCircle = Random.insideUnitCircle * radius;
-        Vector3 rawPoint = homePosition + new Vector3(randomCircle.x, 0f, randomCircle.y);
+
+        Vector3 rawPoint = homePosition + new Vector3(
+            randomCircle.x,
+            0f,
+            randomCircle.y
+        );
 
         if (NavMesh.SamplePosition(rawPoint, out NavMeshHit hit, radius, NavMesh.AllAreas))
         {
@@ -154,8 +228,15 @@ public class CreatureMotor : MonoBehaviour
 
     public bool HasReachedDestination(float reachedDistance)
     {
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return true;
-        if (agent.pathPending) return false;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return true;
+        }
+
+        if (agent.pathPending)
+        {
+            return false;
+        }
 
         return agent.remainingDistance <= reachedDistance;
     }

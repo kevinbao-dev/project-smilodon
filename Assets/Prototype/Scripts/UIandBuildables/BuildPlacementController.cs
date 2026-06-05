@@ -12,6 +12,7 @@ public class BuildPlacementController : MonoBehaviour
     [SerializeField] private GameObject selectedBuildableDisplayRoot;
     [SerializeField] private PlayerInventory playerInventory;
     [SerializeField] private BuildableDestructionController buildableDestructionController;
+    [SerializeField] private Transform buildableParent;
 
     [Header("Placement")]
     [SerializeField] private float maxPlacementDistance = 10f;
@@ -625,7 +626,8 @@ public class BuildPlacementController : MonoBehaviour
         GameObject placedObject = Instantiate(
             selectedBuildable.buildablePrefab,
             currentPreviewObject.transform.position,
-            currentPreviewObject.transform.rotation
+            currentPreviewObject.transform.rotation,
+            buildableParent
         );
 
         PlayPlacementEffect(placedObject.transform.position);
@@ -635,6 +637,7 @@ public class BuildPlacementController : MonoBehaviour
 
         if (placedBuildable == null)
         {
+            Debug.LogWarning("Placed object has no PlacedBuildable component.");
             return;
         }
 

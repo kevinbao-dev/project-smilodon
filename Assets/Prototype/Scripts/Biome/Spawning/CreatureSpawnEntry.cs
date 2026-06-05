@@ -11,5 +11,13 @@ public class CreatureSpawnEntry
     public float minSpawnDistance = 20f;
     public float maxSpawnDistance = 45f;
 
+    [Header("Terrain Placement")]
+    public float groundOffset = 0.05f;
+    public bool rejectSteepTerrain = true;
+    public float maxSlopeAngle = 35f;
+
+    [Header("Biome Rules")]
+    public bool requireSameBiomeAsPlayer = true;
+
     public bool isRare;
 }

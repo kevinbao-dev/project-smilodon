@@ -10,6 +10,8 @@ public class CreatureAttackHitbox : MonoBehaviour
 
     private readonly HashSet<IDamageable> hitDamageables = new();
 
+    private IDamageable selfDamageable;
+
     private void Awake()
     {
         if (hitbox == null)
@@ -17,26 +19,32 @@ public class CreatureAttackHitbox : MonoBehaviour
             hitbox = GetComponent<Collider>();
         }
 
+        selfDamageable = GetComponentInParent<IDamageable>();
+
         DisableAttackHitbox();
     }
 
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log($"{name} trigger entered: {other.name}");
-        if (other.transform.root == transform.root)
-        {
-            return;
-        }
 
         IDamageable damageable = other.GetComponentInParent<IDamageable>();
 
         if (damageable == null)
         {
+            Debug.Log($"{name} hit {other.name}, but no IDamageable found.");
+            return;
+        }
+
+        if (ReferenceEquals(damageable, selfDamageable))
+        {
+            Debug.Log($"{name} ignored self hit.");
             return;
         }
 
         if (hitDamageables.Contains(damageable))
         {
+            Debug.Log($"{name} already hit this damageable this swing.");
             return;
         }
 
@@ -47,7 +55,9 @@ public class CreatureAttackHitbox : MonoBehaviour
     public void EnableAttackHitbox()
     {
         hitDamageables.Clear();
+
         Debug.Log($"{name} attack hitbox ENABLED");
+
         if (hitbox != null)
         {
             hitbox.enabled = true;

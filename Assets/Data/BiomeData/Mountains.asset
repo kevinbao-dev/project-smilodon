@@ -19,3 +19,13 @@ MonoBehaviour:
   groundColor: {r: 1, g: 1, b: 1, a: 1}
   groundMaterial: {fileID: 0}
   discoveryMessage: Mountains
+  creatureSpawnEntries: []
+  resourceSpawnEntries: []
+  baseHeight: 0
+  heightMultiplier: 0
+  heightNoiseScale: 0.025
+  detailNoiseStrength: 0
+  detailNoiseScale: 0.08
+  roughness: 1
+  flattenNearSpawnRadius: 20
+  maxWalkableSlope: 35
