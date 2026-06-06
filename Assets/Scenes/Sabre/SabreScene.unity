@@ -6358,8 +6358,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldGenerationController
   spawnPoint: {fileID: 66332521}
-  worldSeed: 5163
-  cellSize: 60
+  worldSeed: 2
+  cellSize: 40
+  globalBaseHeight: 5
+  globalHeightMultiplier: 5
+  globalHeightNoiseScale: 0.0025
+  globalRoughness: 0.4
+  globalDetailNoiseStrength: 0.02
+  globalDetailNoiseScale: 0.04
   useBlendedTerrainHeightQueries: 1
   terrainHeightQueryBlendRadius: 10
   biomeZones:
@@ -6411,10 +6417,14 @@ MonoBehaviour:
   biomeNoiseScale: 0.003
   biomeBorderNoiseStrength: 40
   generateRivers: 1
-  riverNoiseScale: 0.01
-  riverWidth: 0.12
-  riverDepth: 4
+  riverNoiseScale: 0.0008
+  riverWidth: 0.035
+  riverDepth: 5
   globalWaterLevel: 0
+  riverWarpScale: 0.01
+  riverWarpStrength: 30
+  riverFlatBottomZone: 0.224
+  riverBedDepthBelowWater: 1
   islandRadius: 1000
   mountainBorderStartRadius: 850
   spawnSafeRadius: 120
@@ -9787,6 +9797,51 @@ MonoBehaviour:
   - {fileID: 1376792949}
   - {fileID: 244454397}
   playerInventory: {fileID: 9048209502957945107}
+--- !u!1 &553374760
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 553374761}
+  - component: {fileID: 553374762}
+  m_Layer: 0
+  m_Name: WorldTerrainSplatmapBuilder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &553374761
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 553374760}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2115043670}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &553374762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 553374760}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf0ce109689d34a41bc268d2ce8271ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTerrainSplatmapBuilder
+  settings: {fileID: 11400000, guid: 76d651782215ff248a68d37798a157d7, type: 2}
 --- !u!1 &558202893
 GameObject:
   m_ObjectHideFlags: 0
@@ -28165,16 +28220,16 @@ MonoBehaviour:
   syntyWaterPrefab: {fileID: 1806251082521260, guid: a35f44e7a1f1d1a418d0018ed636a50f, type: 3}
   terrainCellPrefab: {fileID: 8984807293888411492, guid: 07ca9067be9e51f4195586dd4d482920, type: 3}
   terrainCellParent: {fileID: 501247578}
-  activeCellRadius: 3
+  terrainSplatMapSettings: {fileID: 11400000, guid: 76d651782215ff248a68d37798a157d7, type: 2}
+  splatmapBuilder: {fileID: 553374762}
+  activeCellRadius: 2
   verticesPerLine: 32
   textureScale: 10
   updateInterval: 0.1
-  immediateSafetyRadius: 1
+  immediateSafetyRadius: 0
   unloadBufferRadius: 1
   maxCellsLoadedPerFrame: 1
   logCellStreaming: 0
-  useVertexColors: 1
-  biomeColorBlendRadius: 25
   biomeHeightBlendRadius: 10
 --- !u!1 &1485313357
 GameObject:
@@ -38738,6 +38793,7 @@ Transform:
   - {fileID: 1482855188}
   - {fileID: 117206602}
   - {fileID: 822086046}
+  - {fileID: 553374761}
   m_Father: {fileID: 1178835108}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2116349590

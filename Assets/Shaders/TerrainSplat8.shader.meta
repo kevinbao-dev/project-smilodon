@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: e918d633cef41f0458fd9babe7442baa
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _Control0: {instanceID: 0}
+  - _Control1: {instanceID: 0}
+  - _Layer0: {fileID: 2800000, guid: c6c5506662ecd77428ade912aef4a956, type: 3}
+  - _Layer1: {fileID: 2800000, guid: 71ba28edc45bdec4a8705c0b595e70fd, type: 3}
+  - _Layer2: {fileID: 2800000, guid: ed5ac1e64a39a1748a2df92b3c741ada, type: 3}
+  - _Layer3: {fileID: 2800000, guid: ce504f9e5467f97468002cfe903150e2, type: 3}
+  - _Layer4: {fileID: 2800000, guid: 30a6840ff01f0db4abc9cc62e9d8a528, type: 3}
+  - _Layer5: {instanceID: 0}
+  - _Layer6: {instanceID: 0}
+  - _Layer7: {instanceID: 0}
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

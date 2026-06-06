@@ -2,11 +2,13 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using System;
+using System.Diagnostics;
 
 public struct TerrainGenerationResult
 {
     public Mesh mesh;
-    public Material[] materials;
+    public Texture2D controlMap0;
+    public Texture2D controlMap1;
 }
 
 public class WorldTerrainGenerationController : MonoBehaviour
@@ -19,6 +21,10 @@ public class WorldTerrainGenerationController : MonoBehaviour
     [Header("Terrain Cell")]
     [SerializeField] private WorldTerrainCell terrainCellPrefab;
     [SerializeField] private Transform terrainCellParent;
+
+    [Header("Terrain Splat Mapping")]
+    [SerializeField] private TerrainSplatMapSettings terrainSplatMapSettings;
+    [SerializeField] private WorldTerrainSplatmapBuilder splatmapBuilder;
 
     [Header("Generation Settings")]
     [SerializeField] private int activeCellRadius = 3;
@@ -38,8 +44,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
     [SerializeField] private bool logCellStreaming = false;
 
     [Header("Biome Blending")]
-    [SerializeField] private bool useVertexColors = true;
-    [SerializeField] private float biomeColorBlendRadius = 25f;
+    [Tooltip("Used for terrain height blending between biomes. Visual blending is now handled by splat maps.")]
     [SerializeField] private float biomeHeightBlendRadius = 10f;
 
     public event Action OnTerrainCellsChanged;
@@ -57,6 +62,11 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private Coroutine loadCellsCoroutine;
     private bool terrainChangedDuringQueue;
+
+    private void Awake()
+    {
+        EnsureSplatmapBuilder();
+    }
 
     private void Start()
     {
@@ -118,32 +128,16 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         bool changedThisRefresh = false;
 
-        // ----------------------------------------------------
-        // Critical safety pass:
-        // Load a solid bubble around the player immediately.
-        // This prevents the player from crossing into an unloaded
-        // neighboring cell while the outer ring streams in.
-        // ----------------------------------------------------
         if (LoadImmediateSafetyCells(playerCell))
         {
             changedThisRefresh = true;
         }
 
-        // ----------------------------------------------------
-        // Lazy unload:
-        // Do not unload immediately outside active radius.
-        // Keep an extra buffer ring so terrain does not disappear
-        // aggressively behind or beside the player.
-        // ----------------------------------------------------
         if (UnloadCellsNotIn(unloadSafeCells))
         {
             changedThisRefresh = true;
         }
 
-        // ----------------------------------------------------
-        // Queue remaining active cells nearest-to-farthest.
-        // These are non-critical outer cells and can stream in.
-        // ----------------------------------------------------
         QueueMissingDesiredCellsNearestFirst(playerCell, desiredCells);
 
         if (pendingCellsToLoad.Count > 0)
@@ -193,7 +187,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 if (logCellStreaming)
                 {
-                    Debug.Log($"Immediately loaded safety terrain cell {cellCoord}");
+                    UnityEngine.Debug.Log($"Immediately loaded safety terrain cell {cellCoord}");
                 }
             }
         }
@@ -266,7 +260,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 if (logCellStreaming)
                 {
-                    Debug.Log($"Queued loaded terrain cell {cellCoord}");
+                    UnityEngine.Debug.Log($"Queued loaded terrain cell {cellCoord}");
                 }
             }
 
@@ -345,28 +339,59 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private void LoadCell(Vector2Int cellCoord)
     {
+        Stopwatch totalWatch = Stopwatch.StartNew();
+
+        Stopwatch watch = Stopwatch.StartNew();
+
+        if (worldGenerationController == null || terrainCellPrefab == null)
+        {
+            return;
+        }
+
+        EnsureSplatmapBuilder();
+
         Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
         BiomeData biome = worldGenerationController.GetBiomeForCell(cellCoord);
 
-        TerrainGenerationResult result = GenerateTerrainMesh(cellCoord, biome);
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Setup: {watch.ElapsedMilliseconds} ms");
 
+        watch.Restart();
+        TerrainGenerationResult result = GenerateTerrain(cellCoord);
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] GenerateTerrain: {watch.ElapsedMilliseconds} ms");
+
+        watch.Restart();
         WorldTerrainCell terrainCell = Instantiate(
             terrainCellPrefab,
             cellOrigin,
             Quaternion.identity,
             terrainCellParent
         );
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Cell: {watch.ElapsedMilliseconds} ms");
 
+        Material terrainMaterial = terrainSplatMapSettings != null
+            ? terrainSplatMapSettings.TerrainSplatMaterial
+            : null;
+
+        watch.Restart();
         terrainCell.Initialize(
             cellCoord,
             biome,
             result.mesh,
-            result.materials,
+            terrainMaterial,
+            result.controlMap0,
+            result.controlMap1,
             biome != null ? biome.groundColor : Color.magenta
         );
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Initialize Cell / Collider / Material: {watch.ElapsedMilliseconds} ms");
 
         if (syntyWaterPrefab != null)
         {
+            watch.Restart();
+
             Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
 
             Vector3 waterPos = new Vector3(
@@ -376,19 +401,52 @@ public class WorldTerrainGenerationController : MonoBehaviour
             );
 
             Instantiate(syntyWaterPrefab, waterPos, Quaternion.identity, terrainCell.transform);
+
+            watch.Stop();
+            UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Water: {watch.ElapsedMilliseconds} ms");
         }
 
+        watch.Restart();
         loadedCells.Add(cellCoord, terrainCell);
+        watch.Stop();
+
+        totalWatch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] TOTAL: {totalWatch.ElapsedMilliseconds} ms");
     }
 
-    private TerrainGenerationResult GenerateTerrainMesh(Vector2Int cellCoord, BiomeData biome)
+    private TerrainGenerationResult GenerateTerrain(Vector2Int cellCoord)
+    {
+        Stopwatch watch = Stopwatch.StartNew();
+
+        Mesh mesh = GenerateTerrainMesh(cellCoord);
+
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] Mesh: {watch.ElapsedMilliseconds} ms");
+
+        watch.Restart();
+
+        WorldTerrainSplatmapResult splatResult = GenerateSplatMaps(cellCoord);
+
+        watch.Stop();
+        UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] SplatMaps: {watch.ElapsedMilliseconds} ms");
+
+        return new TerrainGenerationResult
+        {
+            mesh = mesh,
+            controlMap0 = splatResult.controlMap0,
+            controlMap1 = splatResult.controlMap1
+        };
+    }
+
+    private Mesh GenerateTerrainMesh(Vector2Int cellCoord)
     {
         float cellSize = worldGenerationController.CellSize;
-        int vertexCount = verticesPerLine + 1;
+        int safeVerticesPerLine = Mathf.Max(1, verticesPerLine);
+        int vertexCount = safeVerticesPerLine + 1;
 
         Vector3[] vertices = new Vector3[vertexCount * vertexCount];
         Vector2[] uvs = new Vector2[vertices.Length];
-        Color[] colors = new Color[vertices.Length];
+        int[] triangles = new int[safeVerticesPerLine * safeVerticesPerLine * 6];
 
         Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
 
@@ -396,8 +454,8 @@ public class WorldTerrainGenerationController : MonoBehaviour
         {
             for (int x = 0; x < vertexCount; x++)
             {
-                float localX = (x / (float)verticesPerLine) * cellSize;
-                float localZ = (z / (float)verticesPerLine) * cellSize;
+                float localX = (x / (float)safeVerticesPerLine) * cellSize;
+                float localZ = (z / (float)safeVerticesPerLine) * cellSize;
 
                 float worldX = cellOrigin.x + localX;
                 float worldZ = cellOrigin.z + localZ;
@@ -412,154 +470,84 @@ public class WorldTerrainGenerationController : MonoBehaviour
                 int index = z * vertexCount + x;
 
                 vertices[index] = new Vector3(localX, height, localZ);
-                uvs[index] = new Vector2(worldX / textureScale, worldZ / textureScale);
 
-                colors[index] = worldGenerationController.GetTerrainColorBlendedAt(
-                    worldPos,
-                    biomeColorBlendRadius
+                // Keep UVs normalized per cell so the control/splat map maps cleanly.
+                // The shader itself should use world-space coordinates for texture tiling.
+                uvs[index] = new Vector2(
+                    x / (float)safeVerticesPerLine,
+                    z / (float)safeVerticesPerLine
                 );
             }
         }
 
-        Dictionary<Material, List<int>> subMeshTriangles = new();
+        int triangleIndex = 0;
 
-        for (int z = 0; z < verticesPerLine; z++)
+        for (int z = 0; z < safeVerticesPerLine; z++)
         {
-            for (int x = 0; x < verticesPerLine; x++)
+            for (int x = 0; x < safeVerticesPerLine; x++)
             {
-                float localX = (x / (float)verticesPerLine) * cellSize;
-                float localZ = (z / (float)verticesPerLine) * cellSize;
-
-                Vector3 worldPos = new Vector3(
-                    cellOrigin.x + localX,
-                    0f,
-                    cellOrigin.z + localZ
-                );
-
-                BiomeData quadBiome = worldGenerationController.GetBiomeAt(worldPos);
-                Material mat = GetStableMaterial(cellCoord, x, z, worldPos, quadBiome);
-
-                if (mat == null)
-                {
-                    mat = quadBiome != null ? quadBiome.groundMaterial : null;
-                }
-
-                if (mat == null)
-                {
-                    continue;
-                }
-
-                if (!subMeshTriangles.ContainsKey(mat))
-                {
-                    subMeshTriangles[mat] = new List<int>();
-                }
-
                 int bl = z * vertexCount + x;
                 int tl = bl + vertexCount;
                 int tr = tl + 1;
                 int br = bl + 1;
 
-                subMeshTriangles[mat].AddRange(new[] { bl, tl, tr, bl, tr, br });
+                triangles[triangleIndex++] = bl;
+                triangles[triangleIndex++] = tl;
+                triangles[triangleIndex++] = tr;
+
+                triangles[triangleIndex++] = bl;
+                triangles[triangleIndex++] = tr;
+                triangles[triangleIndex++] = br;
             }
         }
 
         Mesh mesh = new Mesh
         {
-            subMeshCount = subMeshTriangles.Count
+            name = $"Terrain Mesh {cellCoord.x}, {cellCoord.y}"
         };
 
         mesh.vertices = vertices;
         mesh.uv = uvs;
-
-        if (useVertexColors)
-        {
-            mesh.colors = colors;
-        }
-
-        int subMeshIndex = 0;
-        List<Material> finalMaterials = new();
-
-        foreach (KeyValuePair<Material, List<int>> kvp in subMeshTriangles)
-        {
-            mesh.SetTriangles(kvp.Value, subMeshIndex);
-            finalMaterials.Add(kvp.Key);
-            subMeshIndex++;
-        }
+        mesh.triangles = triangles;
 
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
 
-        return new TerrainGenerationResult
-        {
-            mesh = mesh,
-            materials = finalMaterials.ToArray()
-        };
+        return mesh;
     }
 
-    private Material GetStableMaterial(
-        Vector2Int cell,
-        int x,
-        int z,
-        Vector3 worldPos,
-        BiomeData biome
-    )
+    private WorldTerrainSplatmapResult GenerateSplatMaps(Vector2Int cellCoord)
     {
-        if (worldGenerationController != null && biome != null && biome.riverBankMaterial != null)
+        if (splatmapBuilder == null)
         {
-            float distanceToRiver = worldGenerationController.GetDistanceToRiverCenter(worldPos);
-            float sandyBankWidth = 0.12f;
-
-            if (distanceToRiver < sandyBankWidth)
-            {
-                return biome.riverBankMaterial;
-            }
+            return default;
         }
 
-        if (biome == null || biome.weightedMaterials == null || biome.weightedMaterials.Length == 0)
-        {
-            return biome != null ? biome.groundMaterial : null;
-        }
+        Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
+        float cellSize = worldGenerationController.CellSize;
 
-        float worldX = cell.x * verticesPerLine + x;
-        float worldZ = cell.y * verticesPerLine + z;
-
-        float noise = Mathf.PerlinNoise(worldX * 0.05f, worldZ * 0.05f);
-
-        int seed = worldGenerationController.StableHash(
-            worldGenerationController.WorldSeed,
-            cell.x + x,
-            cell.y + z,
-            "mat_blob"
+        return splatmapBuilder.BuildSplatMaps(
+            cellOrigin,
+            cellSize,
+            worldGenerationController,
+            GetBiomeAtWorldPosition,
+            GetTerrainHeightAtWorldXZ
         );
+    }
 
-        float randomVariation = (float)new System.Random(seed).NextDouble();
-        float finalRoll = noise * 0.7f + randomVariation * 0.3f;
+    private BiomeData GetBiomeAtWorldPosition(Vector3 worldPosition)
+    {
+        return worldGenerationController.GetBiomeAt(worldPosition);
+    }
 
-        float totalWeight = 0f;
+    private float GetTerrainHeightAtWorldXZ(float worldX, float worldZ)
+    {
+        Vector3 worldPosition = new Vector3(worldX, 0f, worldZ);
 
-        foreach (var item in biome.weightedMaterials)
-        {
-            totalWeight += Mathf.Max(0f, item.probability);
-        }
-
-        if (totalWeight <= 0f)
-        {
-            return biome.groundMaterial;
-        }
-
-        float cumulative = 0f;
-
-        foreach (var item in biome.weightedMaterials)
-        {
-            cumulative += Mathf.Max(0f, item.probability) / totalWeight;
-
-            if (finalRoll <= cumulative)
-            {
-                return item.material;
-            }
-        }
-
-        return biome.weightedMaterials[0].material;
+        return worldGenerationController.GetTerrainHeightBlendedAt(
+            worldPosition,
+            biomeHeightBlendRadius
+        );
     }
 
     private bool UnloadCellsNotIn(HashSet<Vector2Int> cellsToKeep)
@@ -581,6 +569,21 @@ public class WorldTerrainGenerationController : MonoBehaviour
         }
 
         return toUnload.Count > 0;
+    }
+
+    private void EnsureSplatmapBuilder()
+    {
+        if (splatmapBuilder == null)
+        {
+            splatmapBuilder = GetComponent<WorldTerrainSplatmapBuilder>();
+        }
+
+        if (splatmapBuilder == null)
+        {
+            splatmapBuilder = gameObject.AddComponent<WorldTerrainSplatmapBuilder>();
+        }
+
+        splatmapBuilder.SetSettings(terrainSplatMapSettings);
     }
 
 #if UNITY_EDITOR
@@ -619,6 +622,11 @@ public class WorldTerrainGenerationController : MonoBehaviour
         if (textureScale <= 0f)
         {
             textureScale = 1f;
+        }
+
+        if (splatmapBuilder != null)
+        {
+            splatmapBuilder.SetSettings(terrainSplatMapSettings);
         }
     }
 #endif

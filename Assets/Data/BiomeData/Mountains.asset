@@ -18,8 +18,8 @@ MonoBehaviour:
   biomeLevel: 4
   groundColor: {r: 1, g: 1, b: 1, a: 1}
   groundMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
-  weightedMaterials: []
-  riverBankMaterial: {fileID: 0}
+  terrainSplatLayerIndex: 4
+  splatNoiseInfluence: 0.15
   discoveryMessage: Mountains
   creatureSpawnEntries: []
   resourceSpawnEntries: []

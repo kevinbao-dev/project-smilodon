@@ -16,16 +16,13 @@ MonoBehaviour:
   displayName: Grasslands
   description: 
   biomeLevel: 1
+  riverPresence: 0.85
+  riverWidthMultiplier: 0.436
+  riverDepthMultiplier: 1.351
   groundColor: {r: 0.6936587, g: 0.9150943, b: 0.33236915, a: 1}
   groundMaterial: {fileID: 2100000, guid: b4a7b4f50b1013f47b238ebe806e320f, type: 2}
-  weightedMaterials:
-  - material: {fileID: 2100000, guid: e0748e91468da4a4e8c69ae6385ee480, type: 2}
-    probability: 0.7
-  - material: {fileID: 2100000, guid: 9428952bb1a65b44797b8e0ddd36599d, type: 2}
-    probability: 0.1
-  - material: {fileID: 2100000, guid: 823d1a394d548ec43baa7ff6f4338bff, type: 2}
-    probability: 0.1
-  riverBankMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
+  terrainSplatLayerIndex: 1
+  splatNoiseInfluence: 0.15
   discoveryMessage: Grasslands
   creatureSpawnEntries:
   - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
@@ -180,3 +177,7 @@ MonoBehaviour:
   flattenNearSpawnRadius: 20
   flattenNearSpawnBlendRadius: 35
   maxWalkableSlope: 35
+  terrainHeightOffset: -1.5
+  terrainHeightMultiplier: 0.8
+  terrainRoughnessMultiplier: 0.75
+  terrainDetailStrengthMultiplier: 0.5

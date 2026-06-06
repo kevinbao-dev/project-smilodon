@@ -12,11 +12,35 @@ public class BiomeData : ScriptableObject
     [Header("Progression")]
     public int biomeLevel = 1;
 
-    [Header("Visuals")]
+    [Header("River Generation")]
+    [Range(0f, 1f)]
+    public float riverPresence = 1f;
+
+    [Range(0f, 2f)]
+    public float riverWidthMultiplier = 1f;
+
+    [Range(0f, 2f)]
+    public float riverDepthMultiplier = 1f;
+
+    [Header("Visual Debug / Legacy Fallback")]
+    [Tooltip("Still useful for map/debug views, fallback rendering, discovery UI, etc.")]
     public Color groundColor = Color.green;
+
+    [Tooltip("Legacy fallback only. The new terrain renderer uses the global splat material instead.")]
     public Material groundMaterial;
-    public MaterialWeight[] weightedMaterials;
-    public Material riverBankMaterial;
+
+    [Header("Terrain Splat Mapping")]
+    [Tooltip(
+        "Primary splat layer for this biome. " +
+        "0 = Sand, 1 = Grass, 2 = Dark Grass, 3 = Snow/Tundra, 4 = Rock. " +
+        "Layers 5-7 are available for future terrain types."
+    )]
+    [Range(0, 7)]
+    public int terrainSplatLayerIndex = 1;
+
+    [Tooltip("How much this biome allows procedural visual breakup in splat blending.")]
+    [Range(0f, 1f)]
+    public float splatNoiseInfluence = 0.15f;
 
     [Header("Discovery")]
     [TextArea] public string discoveryMessage;
@@ -42,11 +66,17 @@ public class BiomeData : ScriptableObject
 
     [Header("Navigation")]
     public float maxWalkableSlope = 35f;
-    
-}
 
-[System.Serializable]
-public struct MaterialWeight {
-    public Material material;
-    [Range(0, 1)] public float probability; // e.g., 0.7 for grass, 0.3 for rocks
+    [Header("Terrain Modifiers")]
+    [Tooltip("Small vertical offset added after global terrain height is calculated.")]
+    public float terrainHeightOffset = 0f;
+
+    [Tooltip("Multiplies the global rolling hill height in this biome. 1 = normal.")]
+    public float terrainHeightMultiplier = 1f;
+
+    [Tooltip("Multiplies global roughness/detail in this biome. 1 = normal.")]
+    public float terrainRoughnessMultiplier = 1f;
+
+    [Tooltip("Multiplies small detail noise in this biome. 1 = normal.")]
+    public float terrainDetailStrengthMultiplier = 1f;
 }

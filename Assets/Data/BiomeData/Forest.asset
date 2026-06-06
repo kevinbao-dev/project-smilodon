@@ -16,20 +16,60 @@ MonoBehaviour:
   displayName: Forest
   description: 
   biomeLevel: 2
+  riverPresence: 0.192
+  riverWidthMultiplier: 0
+  riverDepthMultiplier: 0
   groundColor: {r: 0.3737285, g: 0.4811321, b: 0.03404236, a: 1}
   groundMaterial: {fileID: 2100000, guid: 090ea98c22f5c164e88b299bb20ddf8d, type: 2}
-  weightedMaterials: []
-  riverBankMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
+  terrainSplatLayerIndex: 2
+  splatNoiseInfluence: 0.15
   discoveryMessage: Forest
   creatureSpawnEntries: []
-  resourceSpawnEntries: []
-  baseHeight: 10
-  heightMultiplier: 1.2
-  heightNoiseScale: 0.025
-  detailNoiseStrength: 0.25
-  detailNoiseScale: 0.08
-  roughness: 1
+  resourceSpawnEntries:
+  - resourceSpawnId: tree_001
+    resourcePrefab: {fileID: 1500899924992442, guid: a1778d8af8af092499ed3a218b3bd862, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 3
+    maxPerCell: 5
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 0
+    allowedZone: 0
+  - resourceSpawnId: tree_002
+    resourcePrefab: {fileID: 1467454332595294, guid: d75cac2d5706c4549b4d69678332ca08, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 2
+    maxPerCell: 5
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 0
+    allowedZone: 0
+  - resourceSpawnId: tree_003
+    resourcePrefab: {fileID: 1308358589415666, guid: 9bf96832ec375a64d88c242b1053eacc, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 2
+    maxPerCell: 5
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 0
+    allowedZone: 0
+  baseHeight: 0
+  heightMultiplier: 1
+  heightNoiseScale: 0.0025
+  detailNoiseStrength: 0.02
+  detailNoiseScale: 0.04
+  roughness: 0.35
   flattenNearSpawn: 0
   flattenNearSpawnRadius: 20
   flattenNearSpawnBlendRadius: 35
-  maxWalkableSlope: 35
+  maxWalkableSlope: 40
+  terrainHeightOffset: 0
+  terrainHeightMultiplier: 1
+  terrainRoughnessMultiplier: 0.9
+  terrainDetailStrengthMultiplier: 0.9

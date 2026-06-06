@@ -11,9 +11,30 @@ public class WorldGenerationController : MonoBehaviour
     [SerializeField] private int worldSeed = 12345;
     [SerializeField] private float cellSize = 40f;
 
+    [Header("Global Terrain Generation")]
+    [Tooltip("Base world height before hills, biome offsets, rivers, and spawn flattening.")]
+    [SerializeField] private float globalBaseHeight = 5f;
+
+    [Tooltip("Overall height of the large rolling terrain.")]
+    [SerializeField] private float globalHeightMultiplier = 5f;
+
+    [Tooltip("Lower values create larger, wider hills.")]
+    [SerializeField] private float globalHeightNoiseScale = 0.0025f;
+
+    [Tooltip("Overall roughness multiplier for main hills and detail noise.")]
+    [SerializeField, Range(0f, 2f)] private float globalRoughness = 0.4f;
+
+    [Tooltip("Small detail bump strength layered on top of large hills.")]
+    [SerializeField] private float globalDetailNoiseStrength = 0.02f;
+
+    [Tooltip("Scale of small terrain detail. Higher = smaller details.")]
+    [SerializeField] private float globalDetailNoiseScale = 0.04f;
+
     [Header("Terrain Query Settings")]
+    [Tooltip("Gameplay queries can use this. Terrain mesh generation should usually use raw height queries for performance.")]
     [SerializeField] private bool useBlendedTerrainHeightQueries = true;
-    [SerializeField] private float terrainHeightQueryBlendRadius = 10f;
+
+    [SerializeField] private float terrainHeightQueryBlendRadius = 8f;
 
     [Header("Biome Zones")]
     [SerializeField] private BiomeZone[] biomeZones;
@@ -25,10 +46,28 @@ public class WorldGenerationController : MonoBehaviour
 
     [Header("River Generation")]
     [SerializeField] private bool generateRivers = true;
-    [SerializeField] private float riverNoiseScale = 0.0015f; // Very small for long, winding rivers
-    [SerializeField] private float riverWidth = 0.05f;        // Width of the trench in noise-space
-    [SerializeField] private float riverDepth = 4.0f;         // How deep the trench cuts
-    [SerializeField] private float globalWaterLevel = 0.5f;   // The fixed Y-height of your water prefabs
+
+    [Tooltip("Very small values create long, winding river paths.")]
+    [SerializeField] private float riverNoiseScale = 0.0015f;
+
+    [Tooltip("Global river width in noise-space. Per-biome multipliers are applied on top.")]
+    [SerializeField] private float riverWidth = 0.05f;
+
+    [Tooltip("Global maximum river carving depth. Per-biome multipliers are applied on top.")]
+    [SerializeField] private float riverDepth = 4.0f;
+
+    [Tooltip("The fixed Y-height of your water prefab / global water plane.")]
+    [SerializeField] private float globalWaterLevel = 0f;
+
+    [Header("River Shape")]
+    [SerializeField] private float riverWarpScale = 0.01f;
+    [SerializeField] private float riverWarpStrength = 25f;
+
+    [Tooltip("Inner percentage of the river that becomes a flatter riverbed.")]
+    [SerializeField, Range(0f, 0.95f)] private float riverFlatBottomZone = 0.4f;
+
+    [Tooltip("How far below water level the riverbed sits at full river presence.")]
+    [SerializeField] private float riverBedDepthBelowWater = 1.5f;
 
     [Header("Island Shape")]
     [SerializeField] private float islandRadius = 1000f;
@@ -50,16 +89,24 @@ public class WorldGenerationController : MonoBehaviour
     private readonly List<BiomeRegion> biomeRegions = new();
     private bool biomeRegionsGenerated;
 
-
     public Transform SpawnPoint => spawnPoint;
     public int WorldSeed => worldSeed;
     public float CellSize => cellSize;
     public float GlobalWaterLevel => globalWaterLevel;
 
-    // ----------------------------
-    // BIOME QUERIES
-    // ----------------------------
-    #if UNITY_EDITOR
+    public bool GenerateRivers => generateRivers;
+    public float RiverWidth => riverWidth;
+
+    // Kept as a gameplay/query helper.
+    // The splat map owns visual beach/shoreline appearance.
+    public float BeachWidth => riverWidth * 0.8f;
+
+    private void Awake()
+    {
+        GenerateBiomeRegionsIfNeeded();
+    }
+
+#if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {
         if (spawnPoint == null)
@@ -88,16 +135,20 @@ public class WorldGenerationController : MonoBehaviour
             Color color = region.biome != null ? region.biome.groundColor : Color.magenta;
             Gizmos.color = color;
 
-            Vector3 pos = new Vector3(region.center.x, spawnPoint.position.y + 2f, region.center.y);
+            Vector3 pos = new Vector3(
+                region.center.x,
+                spawnPoint.position.y + 2f,
+                region.center.y
+            );
+
             Gizmos.DrawSphere(pos, 8f);
         }
     }
-    #endif
+#endif
 
-    private void Awake()
-    {
-        GenerateBiomeRegionsIfNeeded();
-    }
+    // ----------------------------
+    // BIOME REGION GENERATION
+    // ----------------------------
 
     private void GenerateBiomeRegionsIfNeeded()
     {
@@ -125,7 +176,6 @@ public class WorldGenerationController : MonoBehaviour
 
             float angle = (float)(random.NextDouble() * Mathf.PI * 2f);
 
-            // sqrt gives a more even distribution across the island area.
             float t = Mathf.Sqrt((float)random.NextDouble());
             float radius = Mathf.Lerp(
                 minRegionDistanceFromSpawn,
@@ -150,7 +200,12 @@ public class WorldGenerationController : MonoBehaviour
                 continue;
             }
 
-            int regionSeed = StableHash(worldSeed, created, Mathf.RoundToInt(radius), "biome_region");
+            int regionSeed = StableHash(
+                worldSeed,
+                created,
+                Mathf.RoundToInt(radius),
+                "biome_region"
+            );
 
             biomeRegions.Add(new BiomeRegion(center, biome, regionSeed));
             created++;
@@ -159,7 +214,11 @@ public class WorldGenerationController : MonoBehaviour
         Debug.Log($"Generated {biomeRegions.Count} biome regions.");
     }
 
-    private BiomeData PickBiomeForRegion(Vector2 regionCenter, float distanceFromSpawn, System.Random random)
+    private BiomeData PickBiomeForRegion(
+        Vector2 regionCenter,
+        float distanceFromSpawn,
+        System.Random random
+    )
     {
         BiomeZone zone = GetBiomeZoneForDistance(distanceFromSpawn);
 
@@ -230,6 +289,10 @@ public class WorldGenerationController : MonoBehaviour
         return null;
     }
 
+    // ----------------------------
+    // BIOME QUERIES
+    // ----------------------------
+
     public BiomeData GetBiomeAt(Vector3 worldPosition)
     {
         if (spawnPoint == null)
@@ -242,19 +305,16 @@ public class WorldGenerationController : MonoBehaviour
 
         float rawDistance = GetFlatDistanceFromSpawn(worldPosition);
 
-        // Outside island.
         if (rawDistance >= islandRadius)
         {
             return oceanBiome;
         }
 
-        // Mountain barrier ring.
         if (rawDistance >= mountainBorderStartRadius)
         {
             return mountainBorderBiome;
         }
 
-        // Safe starter area.
         if (rawDistance <= spawnSafeRadius)
         {
             return spawnBiome;
@@ -270,7 +330,6 @@ public class WorldGenerationController : MonoBehaviour
             }
         }
 
-        // Fallback if regions fail.
         BiomeZone zone = GetBiomeZoneForDistance(rawDistance);
         return PickBiomeFromZoneByNoise(zone, worldPosition);
     }
@@ -287,6 +346,11 @@ public class WorldGenerationController : MonoBehaviour
         BiomeRegion bestRegion = null;
         float bestDistance = float.MaxValue;
 
+        int checkedCount = 0;
+        int maxChecks = nearestRegionSearchCount <= 0
+            ? biomeRegions.Count
+            : biomeRegions.Count;
+
         foreach (BiomeRegion region in biomeRegions)
         {
             if (region == null)
@@ -296,13 +360,20 @@ public class WorldGenerationController : MonoBehaviour
 
             float distance = Vector2.SqrMagnitude(point - region.center);
 
-            // Optional noisy edge distortion.
             distance += GetRegionEdgeNoise(worldPosition, region) * regionEdgeNoiseStrength;
 
             if (distance < bestDistance)
             {
                 bestDistance = distance;
                 bestRegion = region;
+            }
+
+            checkedCount++;
+
+            if (checkedCount >= maxChecks)
+            {
+                // Currently intentionally not early-outing because the list is unsorted.
+                // nearestRegionSearchCount is left serialized for future optimization.
             }
         }
 
@@ -342,9 +413,15 @@ public class WorldGenerationController : MonoBehaviour
             return spawnBiome;
         }
 
+        float distanceNoise = useBiomeBorderNoise
+            ? GetBiomeDistanceNoise(worldPosition)
+            : 0f;
+
+        Vector3 noisyPosition = worldPosition + new Vector3(distanceNoise, 0f, distanceNoise);
+
         float noise = Mathf.PerlinNoise(
-            (worldPosition.x + worldSeed * 19.17f) * biomeNoiseScale,
-            (worldPosition.z + worldSeed * 41.31f) * biomeNoiseScale
+            (noisyPosition.x + worldSeed * 19.17f) * biomeNoiseScale,
+            (noisyPosition.z + worldSeed * 41.31f) * biomeNoiseScale
         );
 
         float target = noise * totalWeight;
@@ -368,95 +445,182 @@ public class WorldGenerationController : MonoBehaviour
         return spawnBiome;
     }
 
-    // Expose your beach width (matching the 0.12f from your material check)
-    public float BeachWidth => 0.12f; 
+    // ----------------------------
+    // WATER / RIVER QUERIES
+    // ----------------------------
 
     public bool IsInWater(Vector3 worldPosition)
     {
-        if (!generateRivers) return false;
-        
-        // Trust the physical elevation. 
-        // Adding a tiny 0.05f epsilon ensures objects right on the shoreline don't get confused.
+        if (!generateRivers)
+        {
+            return false;
+        }
+
+        BiomeData biome = GetBiomeAt(worldPosition);
+        float riverPresence = GetRiverPresenceBlendedAt(worldPosition, biome);
+
+        if (riverPresence <= 0f)
+        {
+            return false;
+        }
+
         return worldPosition.y <= globalWaterLevel + 0.05f;
     }
 
     public bool IsOnBeach(Vector3 worldPosition)
     {
-        if (!generateRivers) return false;
-        
-        // If it's physically underwater, it cannot be a beach.
-        if (IsInWater(worldPosition)) return false;
+        if (!generateRivers)
+        {
+            return false;
+        }
 
-        // If it's above water, we use our mathematical distance to see if it's close enough to the river to be sand.
-        float distanceToRiver = GetDistanceToRiverCenter(worldPosition);
-        return distanceToRiver <= BeachWidth;
+        if (IsInWater(worldPosition))
+        {
+            return false;
+        }
+
+        return GetRiverInfluence01(worldPosition) > 0f;
     }
 
-    public Color GetTerrainColorAt(Vector3 worldPosition)
+    public float GetDistanceToRiverCenter(Vector3 worldPosition)
     {
-        BiomeData biome = GetBiomeAt(worldPosition);
+        if (!generateRivers)
+        {
+            return float.MaxValue;
+        }
 
+        float warpX =
+            Mathf.PerlinNoise(
+                worldPosition.x * riverWarpScale,
+                worldPosition.z * riverWarpScale
+            ) * 2f - 1f;
+
+        float warpZ =
+            Mathf.PerlinNoise(
+                worldPosition.x * riverWarpScale + 500f,
+                worldPosition.z * riverWarpScale + 500f
+            ) * 2f - 1f;
+
+        float warpedX = worldPosition.x + warpX * riverWarpStrength;
+        float warpedZ = worldPosition.z + warpZ * riverWarpStrength;
+
+        float rX1 = (warpedX + worldSeed * 1.73f) * riverNoiseScale;
+        float rZ1 = (warpedZ + worldSeed * 0.45f) * riverNoiseScale;
+        float river1 = Mathf.Abs(Mathf.PerlinNoise(rX1, rZ1) - 0.5f) * 2f;
+
+        float rX2 = (warpedX - worldSeed * 2.11f) * riverNoiseScale;
+        float rZ2 = (warpedZ + worldSeed * 1.88f) * riverNoiseScale;
+        float river2 = Mathf.Abs(Mathf.PerlinNoise(rX2, rZ2) - 0.5f) * 2f;
+
+        return Mathf.Min(river1, river2);
+    }
+
+    public float GetRiverInfluence01(Vector3 worldPosition)
+    {
+        if (!generateRivers || riverWidth <= 0f)
+        {
+            return 0f;
+        }
+
+        BiomeData biome = GetBiomeAt(worldPosition);
+        float riverPresence = GetRiverPresenceBlendedAt(worldPosition, biome);
+
+        if (riverPresence <= 0f)
+        {
+            return 0f;
+        }
+
+        float effectiveRiverWidth = GetEffectiveRiverWidth(biome);
+
+        if (effectiveRiverWidth <= 0f)
+        {
+            return 0f;
+        }
+
+        float distanceToRiverCenter = GetDistanceToRiverCenter(worldPosition);
+
+        if (distanceToRiverCenter >= effectiveRiverWidth)
+        {
+            return 0f;
+        }
+
+        float normalizedDistance = distanceToRiverCenter / effectiveRiverWidth;
+        float baseInfluence = 1f - Mathf.Clamp01(normalizedDistance);
+
+        return baseInfluence * riverPresence;
+    }
+
+    private float GetRiverPresenceRaw(BiomeData biome)
+    {
         if (biome == null)
         {
-            return Color.magenta;
+            return 1f;
         }
 
-        // --- NEW: NOISY SHORELINE CHECK ---
-        if (generateRivers)
-        {
-            float distanceToRiver = GetDistanceToRiverCenter(worldPosition);
-            
-            // 1. Generate high-frequency noise for an organic, jagged shoreline
-            // We multiply by a larger number so the noise changes rapidly across small distances
-            float shoreNoiseX = (worldPosition.x + worldSeed) * 0.4f; 
-            float shoreNoiseZ = (worldPosition.z + worldSeed) * 0.4f;
-            float shoreNoise = (Mathf.PerlinNoise(shoreNoiseX, shoreNoiseZ) * 2f) - 1f;
-
-            // 2. Apply the noise to the beach width. 
-            // noiseStrength controls how deep the "bites" of sand go into the grass
-            float noiseStrength = 0.05f; 
-            float warpedBeachWidth = BeachWidth + (shoreNoise * noiseStrength);
-            
-            // 3. Hard cutoff. If we are inside the noisy width, we are PURE sand. 
-            if (distanceToRiver <= warpedBeachWidth)
-            {
-                return new Color(0.85f, 0.81f, 0.70f); // Crisp Synty Sand Color
-            }
-        }
-        // ------------------------------
-
-        // If we are outside the noisy beach, we are PURE grass.
-        return biome.groundColor;
+        return Mathf.Clamp01(biome.riverPresence);
     }
 
-    public Material GetTerrainMaterialAt(Vector3 worldPosition)
+    private float GetBiomeRiverPresenceAt(Vector3 worldPosition)
     {
         BiomeData biome = GetBiomeAt(worldPosition);
-
-        if (biome == null)
-        {
-            return null;
-        }
-        
-        if (generateRivers)
-    {
-        float distanceToRiver = GetDistanceToRiverCenter(worldPosition);
-        
-        // Multiplying by 1.2f makes the sand spill slightly over the top edge of the trench
-        float sandyBankWidth = riverWidth * 0.8f; 
-        
-        if (distanceToRiver < sandyBankWidth)
-        {
-            // If we are close to the river, force the riverbed material
-            return biome.riverBankMaterial != null ? biome.riverBankMaterial : biome.groundMaterial;
-        }
+        return GetRiverPresenceRaw(biome);
     }
 
-        return biome.groundMaterial;
+    private float GetRiverPresenceBlendedAt(Vector3 worldPosition, BiomeData centerBiome)
+    {
+        float centerPresence = GetRiverPresenceRaw(centerBiome);
+
+        if (!useBlendedTerrainHeightQueries || terrainHeightQueryBlendRadius <= 0f)
+        {
+            return centerPresence;
+        }
+
+        float blendRadius = terrainHeightQueryBlendRadius;
+
+        Vector3 right = worldPosition + Vector3.right * blendRadius;
+        Vector3 left = worldPosition + Vector3.left * blendRadius;
+        Vector3 forward = worldPosition + Vector3.forward * blendRadius;
+        Vector3 back = worldPosition + Vector3.back * blendRadius;
+
+        float presenceSum =
+            centerPresence * 2f +
+            GetBiomeRiverPresenceAt(right) +
+            GetBiomeRiverPresenceAt(left) +
+            GetBiomeRiverPresenceAt(forward) +
+            GetBiomeRiverPresenceAt(back);
+
+        return Mathf.Clamp01(presenceSum / 6f);
+    }
+
+    private float GetEffectiveRiverWidth(BiomeData biome)
+    {
+        float widthMultiplier = biome != null
+            ? Mathf.Max(0f, biome.riverWidthMultiplier)
+            : 1f;
+
+        return riverWidth * widthMultiplier;
+    }
+
+    private float GetEffectiveRiverDepth(BiomeData biome, float riverPresence)
+    {
+        float depthMultiplier = biome != null
+            ? Mathf.Max(0f, biome.riverDepthMultiplier)
+            : 1f;
+
+        return riverDepth * depthMultiplier * riverPresence;
+    }
+
+    private float GetEffectiveRiverBedDepthBelowWater(BiomeData biome, float riverPresence)
+    {
+        float depthMultiplier = biome != null
+            ? Mathf.Max(0f, biome.riverDepthMultiplier)
+            : 1f;
+
+        return Mathf.Abs(riverBedDepthBelowWater) * depthMultiplier * riverPresence;
     }
 
     // ----------------------------
-    // TERRAIN QUERIES
+    // TERRAIN HEIGHT QUERIES
     // ----------------------------
 
     public float GetTerrainHeightAt(Vector3 worldPosition)
@@ -469,94 +633,135 @@ public class WorldGenerationController : MonoBehaviour
         return GetTerrainHeightRawAt(worldPosition);
     }
 
-    public float GetDistanceToRiverCenter(Vector3 worldPosition)
-    {
-        if (!generateRivers) return float.MaxValue;
-
-        // 1. DOMAIN WARPING
-        float warpScale = 0.01f;
-        float warpStrength = 25f; 
-        
-        float warpX = (Mathf.PerlinNoise(worldPosition.x * warpScale, worldPosition.z * warpScale) * 2f) - 1f;
-        float warpZ = (Mathf.PerlinNoise(worldPosition.x * warpScale + 500f, worldPosition.z * warpScale + 500f) * 2f) - 1f;
-
-        float warpedX = worldPosition.x + (warpX * warpStrength);
-        float warpedZ = worldPosition.z + (warpZ * warpStrength);
-
-        // 2. INTERSECTING NETWORKS
-        float rX1 = (warpedX + worldSeed * 1.73f) * riverNoiseScale;
-        float rZ1 = (warpedZ + worldSeed * 0.45f) * riverNoiseScale;
-        float river1 = Mathf.Abs(Mathf.PerlinNoise(rX1, rZ1) - 0.5f) * 2f;
-
-        float rX2 = (warpedX - worldSeed * 2.11f) * riverNoiseScale;
-        float rZ2 = (warpedZ + worldSeed * 1.88f) * riverNoiseScale;
-        float river2 = Mathf.Abs(Mathf.PerlinNoise(rX2, rZ2) - 0.5f) * 2f;
-
-        return Mathf.Min(river1, river2);
-    }
-
     public float GetTerrainHeightRawAt(Vector3 worldPosition)
     {
         BiomeData biome = GetBiomeAt(worldPosition);
+        return GetTerrainHeightRawAt(worldPosition, biome);
+    }
 
-        if (biome == null)
-        {
-            return 0f;
-        }
+    public float GetTerrainHeightRawAt(Vector3 worldPosition, BiomeData biome)
+    {
+        float height = CalculateGlobalTerrainHeight(worldPosition);
 
-        float mainX = (worldPosition.x + worldSeed) * biome.heightNoiseScale;
-        float mainZ = (worldPosition.z + worldSeed) * biome.heightNoiseScale;
+        height = ApplyBiomeTerrainModifiers(height, biome);
+        height = ApplyRiverCarving(worldPosition, height, biome);
+        height = ApplySpawnFlattening(worldPosition, height, biome);
+
+        return height;
+    }
+
+    private float CalculateGlobalTerrainHeight(Vector3 worldPosition)
+    {
+        float mainX = (worldPosition.x + worldSeed) * globalHeightNoiseScale;
+        float mainZ = (worldPosition.z + worldSeed) * globalHeightNoiseScale;
 
         float mainNoise = Mathf.PerlinNoise(mainX, mainZ);
         float centeredMainNoise = mainNoise * 2f - 1f;
 
-        float detailX = (worldPosition.x + worldSeed) * biome.detailNoiseScale;
-        float detailZ = (worldPosition.z + worldSeed) * biome.detailNoiseScale;
+        float detailX = (worldPosition.x + worldSeed * 3.17f) * globalDetailNoiseScale;
+        float detailZ = (worldPosition.z + worldSeed * 7.91f) * globalDetailNoiseScale;
 
         float detailNoise = Mathf.PerlinNoise(detailX, detailZ);
         float centeredDetailNoise = detailNoise * 2f - 1f;
 
-        float height =
-            biome.baseHeight +
-            centeredMainNoise * biome.heightMultiplier +
-            centeredDetailNoise * biome.detailNoiseStrength;
+        float mainHeight = centeredMainNoise * globalHeightMultiplier * globalRoughness;
+        float detailHeight = centeredDetailNoise * globalDetailNoiseStrength * globalRoughness;
 
-        // --- RIVER TRENCH CARVING ---
-        if (generateRivers)
+        return globalBaseHeight + mainHeight + detailHeight;
+    }
+
+    private float ApplyBiomeTerrainModifiers(float height, BiomeData biome)
+    {
+        if (biome == null)
         {
-            float distanceToRiverCenter = GetDistanceToRiverCenter(worldPosition);
-
-            // 3. CARVING THE TRENCH
-            if (distanceToRiverCenter < riverWidth)
-            {
-                float normalizedDist = distanceToRiverCenter / riverWidth;
-                
-                // --- U-SHAPE CHANNEL FIX ---
-                // Force the inner 40% of the river to be a perfectly flat, deep bed
-                float flatBottomZone = 0.4f;
-                float bankShape = 0f;
-
-                if (normalizedDist > flatBottomZone)
-                {
-                    // The remaining 60% (outer edges) forms the steep riverbank
-                    float slopeDist = (normalizedDist - flatBottomZone) / (1f - flatBottomZone);
-                    bankShape = Mathf.SmoothStep(0f, 1f, slopeDist);
-                    
-                    // Square it for those sheer, stylized Synty cliffs
-                    bankShape *= bankShape; 
-                }
-
-                // Absolute depth below the water line
-                float riverBedBottom = globalWaterLevel - 1.5f; 
-
-                // Lerp the terrain down into the riverbed
-                height = Mathf.Lerp(riverBedBottom, height, bankShape);
-            }
+            return height;
         }
-        // -----------------------------
-        height = ApplySpawnFlattening(worldPosition, height, biome);
 
-        return height;
+        float heightDelta = height - globalBaseHeight;
+
+        float heightMultiplier = Mathf.Max(0f, biome.terrainHeightMultiplier);
+        float roughnessMultiplier = Mathf.Max(0f, biome.terrainRoughnessMultiplier);
+
+        heightDelta *= heightMultiplier;
+        heightDelta *= roughnessMultiplier;
+
+        return globalBaseHeight + heightDelta + biome.terrainHeightOffset;
+    }
+
+    private float ApplyRiverCarving(Vector3 worldPosition, float height, BiomeData biome)
+    {
+        if (!generateRivers || riverWidth <= 0f)
+        {
+            return height;
+        }
+
+        float riverPresence = GetRiverPresenceRaw(biome);
+
+        if (riverPresence <= 0f)
+        {
+            return height;
+        }
+
+        float effectiveRiverWidth = GetEffectiveRiverWidth(biome);
+        float effectiveRiverDepth = GetEffectiveRiverDepth(biome, riverPresence);
+
+        if (effectiveRiverWidth <= 0f || effectiveRiverDepth <= 0f)
+        {
+            return height;
+        }
+
+        float distanceToRiverCenter = GetDistanceToRiverCenter(worldPosition);
+
+        float largeBankNoise = Mathf.PerlinNoise(
+            worldPosition.x * 0.018f + worldSeed * 0.11f,
+            worldPosition.z * 0.018f + worldSeed * 0.17f
+        );
+
+        float smallBankNoise = Mathf.PerlinNoise(
+            worldPosition.x * 0.065f + worldSeed * 0.31f,
+            worldPosition.z * 0.065f + worldSeed * 0.43f
+        );
+
+        float widthVariation =
+            Mathf.Lerp(0.65f, 1.35f, largeBankNoise) *
+            Mathf.Lerp(0.9f, 1.1f, smallBankNoise);
+
+        float variedRiverWidth = effectiveRiverWidth * widthVariation;
+
+        if (distanceToRiverCenter >= variedRiverWidth)
+        {
+            return height;
+        }
+
+        float normalizedDistance = distanceToRiverCenter / variedRiverWidth;
+        float flatBottom = Mathf.Clamp01(riverFlatBottomZone);
+
+        float bankShape = 0f;
+
+        if (normalizedDistance > flatBottom)
+        {
+            float slopeDistance = (normalizedDistance - flatBottom) / (1f - flatBottom);
+            bankShape = Mathf.SmoothStep(0f, 1f, slopeDistance);
+            bankShape *= bankShape;
+        }
+
+        float effectiveBedDepthBelowWater =
+            GetEffectiveRiverBedDepthBelowWater(biome, riverPresence);
+
+        float riverBedBottom = globalWaterLevel - effectiveBedDepthBelowWater;
+
+        float carvedHeight = Mathf.Lerp(
+            riverBedBottom,
+            height,
+            bankShape
+        );
+
+        float depthLimitedHeight = Mathf.Max(
+            carvedHeight,
+            height - Mathf.Abs(effectiveRiverDepth)
+        );
+
+        return Mathf.Min(height, depthLimitedHeight);
     }
 
     private float ApplySpawnFlattening(Vector3 worldPosition, float height, BiomeData biome)
@@ -631,42 +836,6 @@ public class WorldGenerationController : MonoBehaviour
         return heightSum / 6f;
     }
 
-    public Color GetTerrainColorBlendedAt(Vector3 worldPosition, float blendRadius)
-    {
-        if (blendRadius <= 0f)
-        {
-            return GetTerrainColorAt(worldPosition);
-        }
-
-        // --- NEW: SHIELD THE RIVERS FROM THE BLUR ---
-        if (generateRivers)
-        {
-            // If we are anywhere near a riverbank, bypass the blur completely.
-            // We use BeachWidth + 0.15f as a safe buffer zone to keep the noise crisp.
-            if (GetDistanceToRiverCenter(worldPosition) < BeachWidth + 0.15f)
-            {
-                return GetTerrainColorAt(worldPosition);
-            }
-        }
-        // --------------------------------------------
-
-        Color centerColor = GetTerrainColorAt(worldPosition);
-
-        Vector3 right = worldPosition + Vector3.right * blendRadius;
-        Vector3 left = worldPosition + Vector3.left * blendRadius;
-        Vector3 forward = worldPosition + Vector3.forward * blendRadius;
-        Vector3 back = worldPosition + Vector3.back * blendRadius;
-
-        Color colorSum =
-            centerColor * 2f +
-            GetTerrainColorAt(right) +
-            GetTerrainColorAt(left) +
-            GetTerrainColorAt(forward) +
-            GetTerrainColorAt(back);
-
-        return colorSum / 6f;
-    }
-
     public Vector3 GetPositionOnTerrain(Vector3 worldPosition)
     {
         return new Vector3(
@@ -674,6 +843,31 @@ public class WorldGenerationController : MonoBehaviour
             GetTerrainHeightAt(worldPosition),
             worldPosition.z
         );
+    }
+
+    public Vector3 GetPositionOnTerrainRaw(Vector3 worldPosition)
+    {
+        return new Vector3(
+            worldPosition.x,
+            GetTerrainHeightRawAt(worldPosition),
+            worldPosition.z
+        );
+    }
+
+    // ----------------------------
+    // VISUAL DEBUG QUERIES
+    // ----------------------------
+
+    public Color GetBiomeDebugColorAt(Vector3 worldPosition)
+    {
+        BiomeData biome = GetBiomeAt(worldPosition);
+
+        if (biome == null)
+        {
+            return Color.magenta;
+        }
+
+        return biome.groundColor;
     }
 
     // ----------------------------
@@ -835,6 +1029,31 @@ public class WorldGenerationController : MonoBehaviour
             cellSize = 1f;
         }
 
+        if (globalHeightNoiseScale < 0f)
+        {
+            globalHeightNoiseScale = 0f;
+        }
+
+        if (globalDetailNoiseScale < 0f)
+        {
+            globalDetailNoiseScale = 0f;
+        }
+
+        if (globalHeightMultiplier < 0f)
+        {
+            globalHeightMultiplier = 0f;
+        }
+
+        if (globalDetailNoiseStrength < 0f)
+        {
+            globalDetailNoiseStrength = 0f;
+        }
+
+        if (terrainHeightQueryBlendRadius < 0f)
+        {
+            terrainHeightQueryBlendRadius = 0f;
+        }
+
         if (biomeNoiseScale < 0f)
         {
             biomeNoiseScale = 0f;
@@ -843,6 +1062,76 @@ public class WorldGenerationController : MonoBehaviour
         if (biomeBorderNoiseStrength < 0f)
         {
             biomeBorderNoiseStrength = 0f;
+        }
+
+        if (riverNoiseScale < 0f)
+        {
+            riverNoiseScale = 0f;
+        }
+
+        if (riverWidth < 0f)
+        {
+            riverWidth = 0f;
+        }
+
+        if (riverDepth < 0f)
+        {
+            riverDepth = 0f;
+        }
+
+        if (riverWarpScale < 0f)
+        {
+            riverWarpScale = 0f;
+        }
+
+        if (riverWarpStrength < 0f)
+        {
+            riverWarpStrength = 0f;
+        }
+
+        if (riverBedDepthBelowWater < 0f)
+        {
+            riverBedDepthBelowWater = 0f;
+        }
+
+        if (islandRadius < 1f)
+        {
+            islandRadius = 1f;
+        }
+
+        if (mountainBorderStartRadius < 0f)
+        {
+            mountainBorderStartRadius = 0f;
+        }
+
+        if (spawnSafeRadius < 0f)
+        {
+            spawnSafeRadius = 0f;
+        }
+
+        if (regionCount < 0)
+        {
+            regionCount = 0;
+        }
+
+        if (minRegionDistanceFromSpawn < 0f)
+        {
+            minRegionDistanceFromSpawn = 0f;
+        }
+
+        if (regionEdgeNoiseStrength < 0f)
+        {
+            regionEdgeNoiseStrength = 0f;
+        }
+
+        if (regionEdgeNoiseScale < 0f)
+        {
+            regionEdgeNoiseScale = 0f;
+        }
+
+        if (nearestRegionSearchCount < 0)
+        {
+            nearestRegionSearchCount = 0;
         }
     }
 #endif
