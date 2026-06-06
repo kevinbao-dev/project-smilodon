@@ -131,13 +131,13 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
         if (resourceNodeData == null)
         {
-            DisplayWorldMessage("Missing resource data");
+            DisplayDamage("Missing resource data");
             return;
         }
 
         if (selectedSlot == null || selectedSlot.IsEmpty)
         {
-            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
+            DisplayDamage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 
@@ -145,13 +145,13 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
         if (selectedItem.itemType != resourceNodeData.requiredType)
         {
-            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
+            DisplayDamage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 
         if (selectedItem.weaponData == null)
         {
-            DisplayWorldMessage($"Requires {resourceNodeData.requiredType}");
+            DisplayDamage($"Requires {resourceNodeData.requiredType}");
             return;
         }
 

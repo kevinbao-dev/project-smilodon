@@ -13,7 +13,12 @@ public class RuntimeNavMeshController : MonoBehaviour
     [Header("Build Settings")]
     [SerializeField] private bool buildOnStart = true;
     [SerializeField] private bool rebuildWhenTerrainChanges = true;
-    [SerializeField] private float rebuildDelay = 0.25f;
+
+    [Tooltip("Increase this if terrain/resource streaming still causes small spikes.")]
+    [SerializeField] private float rebuildDelay = 0.75f;
+
+    [Tooltip("Prevents rapid repeated rebuilds when crossing cell boundaries.")]
+    [SerializeField] private float minimumSecondsBetweenBuilds = 0.75f;
 
     [Header("Async Rebuild")]
     [SerializeField] private bool useAsyncRebuild = true;
@@ -24,6 +29,7 @@ public class RuntimeNavMeshController : MonoBehaviour
     private Coroutine rebuildCoroutine;
     private bool isBuilding;
     private bool rebuildRequestedWhileBuilding;
+    private float lastBuildTime = -999f;
 
     private void Awake()
     {
@@ -85,7 +91,11 @@ public class RuntimeNavMeshController : MonoBehaviour
 
     private IEnumerator RebuildAfterDelay()
     {
-        yield return new WaitForSeconds(rebuildDelay);
+        float secondsSinceLastBuild = Time.time - lastBuildTime;
+        float minimumWait = Mathf.Max(0f, minimumSecondsBetweenBuilds - secondsSinceLastBuild);
+        float waitTime = Mathf.Max(rebuildDelay, minimumWait);
+
+        yield return new WaitForSeconds(waitTime);
         yield return new WaitForEndOfFrame();
 
         if (useAsyncRebuild)
@@ -114,6 +124,7 @@ public class RuntimeNavMeshController : MonoBehaviour
         if (navMeshSurface.navMeshData == null)
         {
             navMeshSurface.BuildNavMesh();
+            lastBuildTime = Time.time;
 
             if (logBuilds)
             {
@@ -130,6 +141,8 @@ public class RuntimeNavMeshController : MonoBehaviour
         {
             yield return null;
         }
+
+        lastBuildTime = Time.time;
 
         if (logBuilds)
         {
@@ -152,11 +165,22 @@ public class RuntimeNavMeshController : MonoBehaviour
             return;
         }
 
+        isBuilding = true;
+        rebuildRequestedWhileBuilding = false;
+
         navMeshSurface.BuildNavMesh();
+        lastBuildTime = Time.time;
 
         if (logBuilds)
         {
             Debug.Log("Runtime NavMesh rebuilt blocking.");
+        }
+
+        isBuilding = false;
+
+        if (rebuildRequestedWhileBuilding)
+        {
+            RequestRebuild();
         }
     }
 }

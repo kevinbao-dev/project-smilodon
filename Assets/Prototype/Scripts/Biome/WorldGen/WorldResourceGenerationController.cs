@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.AI;
+using System.Collections;
 using System.Collections.Generic;
 
 public class WorldResourceGenerationController : MonoBehaviour
@@ -7,46 +7,75 @@ public class WorldResourceGenerationController : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private WorldGenerationController worldGenerationController;
+    [SerializeField] private WorldTerrainGenerationController terrainGenerationController;
     [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
     [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
+    [SerializeField] private WorldFoliageManager worldFoliageManager;
 
     [Header("World Generation")]
     [SerializeField] private int activeCellRadius = 2;
-
-    [Header("Update")]
     [SerializeField] private float updateInterval = 1f;
+
+    [Header("Streaming Performance")]
+    [SerializeField] private int maxCellsLoadedPerFrame = 1;
+    [SerializeField] private float initialRefreshFallbackDelay = 1f;
+    [SerializeField] private bool logCellStreaming = false;
 
     [Header("Placement")]
     [SerializeField] private int maxPlacementAttemptsPerResource = 8;
     [SerializeField] private LayerMask overlapCheckLayers;
     [SerializeField] private float overlapCheckRadius = 1.25f;
+    [SerializeField] private LayerMask terrainLayerMask;
 
     [Header("Terrain Placement")]
     [SerializeField] private bool rejectSteepTerrain = false;
     [SerializeField] private float maxTerrainSlopeAngle = 35f;
-    [SerializeField] private float terrainNormalSampleDistance = 1f;
     [SerializeField] private bool alignToTerrainNormal = false;
-
-    [Header("Optional NavMesh Filter")]
-    [SerializeField] private bool useNavMeshPlacement = false;
-    [SerializeField] private float navMeshSampleDistance = 5f;
 
     [Header("Hierarchy")]
     [SerializeField] private Transform spawnedResourceParent;
 
-    [Header("Debug")]
-    [SerializeField] private bool logCellLoading;
-    [SerializeField] private bool logFailedPlacements;
-
     private readonly Dictionary<Vector2Int, List<GameObject>> loadedCells = new();
+
+    private readonly Queue<Vector2Int> pendingCellsToLoad = new();
+    private readonly HashSet<Vector2Int> pendingCellsSet = new();
+    private HashSet<Vector2Int> currentDesiredCells = new();
 
     private Vector2Int lastPlayerCell;
     private bool hasInitialized;
     private float updateTimer;
 
+    private Coroutine loadCellsCoroutine;
+    private Coroutine fallbackRefreshCoroutine;
+
+    private void OnEnable()
+    {
+        if (terrainGenerationController != null)
+        {
+            terrainGenerationController.OnTerrainCellsChanged += HandleTerrainCellsChanged;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (terrainGenerationController != null)
+        {
+            terrainGenerationController.OnTerrainCellsChanged -= HandleTerrainCellsChanged;
+        }
+    }
+
     private void Start()
     {
+        fallbackRefreshCoroutine = StartCoroutine(InitialFallbackRefresh());
+    }
+
+    private IEnumerator InitialFallbackRefresh()
+    {
+        yield return new WaitForSeconds(initialRefreshFallbackDelay);
+        yield return new WaitForFixedUpdate();
+
         ForceRefreshLoadedCells();
+        fallbackRefreshCoroutine = null;
     }
 
     private void Update()
@@ -60,6 +89,17 @@ public class WorldResourceGenerationController : MonoBehaviour
 
         updateTimer = 0f;
         RefreshLoadedCellsIfNeeded();
+    }
+
+    private void HandleTerrainCellsChanged()
+    {
+        StartCoroutine(RefreshAfterTerrainPhysicsUpdate());
+    }
+
+    private IEnumerator RefreshAfterTerrainPhysicsUpdate()
+    {
+        yield return new WaitForFixedUpdate();
+        ForceRefreshLoadedCells();
     }
 
     public void ForceRefreshLoadedCells()
@@ -100,16 +140,67 @@ public class WorldResourceGenerationController : MonoBehaviour
     private void RefreshLoadedCells(Vector2Int playerCell)
     {
         HashSet<Vector2Int> desiredCells = GetDesiredCells(playerCell);
+        currentDesiredCells = desiredCells;
+
+        UnloadCellsNotIn(desiredCells);
 
         foreach (Vector2Int cellCoord in desiredCells)
         {
-            if (!loadedCells.ContainsKey(cellCoord))
+            if (loadedCells.ContainsKey(cellCoord))
             {
-                LoadCell(cellCoord);
+                continue;
             }
+
+            if (pendingCellsSet.Contains(cellCoord))
+            {
+                continue;
+            }
+
+            pendingCellsToLoad.Enqueue(cellCoord);
+            pendingCellsSet.Add(cellCoord);
         }
 
-        UnloadCellsNotIn(desiredCells);
+        if (pendingCellsToLoad.Count > 0 && loadCellsCoroutine == null)
+        {
+            loadCellsCoroutine = StartCoroutine(ProcessPendingCellLoads());
+        }
+    }
+
+    private IEnumerator ProcessPendingCellLoads()
+    {
+        while (pendingCellsToLoad.Count > 0)
+        {
+            int loadedThisFrame = 0;
+            int maxThisFrame = Mathf.Max(1, maxCellsLoadedPerFrame);
+
+            while (pendingCellsToLoad.Count > 0 && loadedThisFrame < maxThisFrame)
+            {
+                Vector2Int cellCoord = pendingCellsToLoad.Dequeue();
+                pendingCellsSet.Remove(cellCoord);
+
+                if (!currentDesiredCells.Contains(cellCoord))
+                {
+                    continue;
+                }
+
+                if (loadedCells.ContainsKey(cellCoord))
+                {
+                    continue;
+                }
+
+                LoadCell(cellCoord);
+                loadedThisFrame++;
+
+                if (logCellStreaming)
+                {
+                    Debug.Log($"Loaded resource cell {cellCoord}");
+                }
+            }
+
+            yield return null;
+        }
+
+        loadCellsCoroutine = null;
     }
 
     private HashSet<Vector2Int> GetDesiredCells(Vector2Int centerCell)
@@ -122,12 +213,7 @@ public class WorldResourceGenerationController : MonoBehaviour
         {
             for (int z = -radius; z <= radius; z++)
             {
-                Vector2Int cellCoord = new Vector2Int(
-                    centerCell.x + x,
-                    centerCell.y + z
-                );
-
-                desiredCells.Add(cellCoord);
+                desiredCells.Add(new Vector2Int(centerCell.x + x, centerCell.y + z));
             }
         }
 
@@ -137,36 +223,112 @@ public class WorldResourceGenerationController : MonoBehaviour
     private void LoadCell(Vector2Int cellCoord)
     {
         List<GameObject> spawnedInCell = new();
-        loadedCells[cellCoord] = spawnedInCell;
 
         BiomeData biome = worldGenerationController.GetBiomeForCell(cellCoord);
 
-        if (biome == null || biome.resourceSpawnEntries == null)
+        if (biome == null)
         {
-            if (logCellLoading)
-            {
-                Debug.Log($"Loaded resource cell {cellCoord}, but no biome/resources were found.");
-            }
-
+            loadedCells[cellCoord] = spawnedInCell;
             return;
         }
 
-        if (logCellLoading)
+        if (biome.resourceSpawnEntries == null || biome.resourceSpawnEntries.Count == 0)
         {
-            Debug.Log($"Loading resource cell {cellCoord} / biome: {biome.displayName}");
+            loadedCells[cellCoord] = spawnedInCell;
+            return;
         }
 
         foreach (ResourceSpawnEntry entry in biome.resourceSpawnEntries)
         {
-            TryGenerateEntryInCell(
-                entry,
-                cellCoord,
-                spawnedInCell
-            );
+            if (entry == null)
+            {
+                continue;
+            }
+
+            if (entry.isFoliage)
+            {
+                GenerateFullCoverageFoliage(entry, cellCoord);
+            }
+            else
+            {
+                TryGenerateInteractableEntryInCell(entry, cellCoord, spawnedInCell);
+            }
+        }
+
+        loadedCells[cellCoord] = spawnedInCell;
+    }
+
+    private void GenerateFullCoverageFoliage(ResourceSpawnEntry entry, Vector2Int cellCoord)
+    {
+        if (!IsValidEntry(entry))
+        {
+            return;
+        }
+
+        if (worldFoliageManager == null)
+        {
+            return;
+        }
+
+        float spacing = Mathf.Max(0.5f, entry.foliageSpacing);
+        float cellSize = worldGenerationController.CellSize;
+        Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
+
+        System.Random random = worldGenerationController.CreateCellEntryRandom(cellCoord, entry.resourceSpawnId);
+
+        for (float x = -cellSize / 2f; x < cellSize / 2f; x += spacing)
+        {
+            for (float z = -cellSize / 2f; z < cellSize / 2f; z += spacing)
+            {
+                float jitterX = (float)(random.NextDouble() - 0.5f) * spacing;
+                float jitterZ = (float)(random.NextDouble() - 0.5f) * spacing;
+
+                Vector3 rawPos = cellCenter + new Vector3(x + jitterX, 100f, z + jitterZ);
+
+                if (!Physics.Raycast(rawPos, Vector3.down, out RaycastHit hit, 200f, terrainLayerMask))
+                {
+                    continue;
+                }
+
+                if (rejectSteepTerrain && IsTooSteep(hit.normal))
+                {
+                    continue;
+                }
+
+                bool inWater = worldGenerationController.IsInWater(hit.point);
+                bool onBeach = worldGenerationController.IsOnBeach(hit.point);
+                bool onLand = !inWater && !onBeach;
+
+                if (entry.allowedZone == SpawnZone.LandOnly && !onLand)
+                {
+                    continue;
+                }
+
+                if (entry.allowedZone == SpawnZone.BeachOnly && !onBeach)
+                {
+                    continue;
+                }
+
+                if (entry.allowedZone == SpawnZone.WaterOnly && !inWater)
+                {
+                    continue;
+                }
+
+                Vector3 spawnPos = hit.point + Vector3.up * entry.groundOffset;
+                Quaternion rotation = GetResourceRotation(random, hit.normal);
+
+                worldFoliageManager.AddFoliage(
+                    entry.foliageTypeIndex,
+                    cellCoord,
+                    spawnPos,
+                    rotation,
+                    Vector3.one
+                );
+            }
         }
     }
 
-    private void TryGenerateEntryInCell(
+    private void TryGenerateInteractableEntryInCell(
         ResourceSpawnEntry entry,
         Vector2Int cellCoord,
         List<GameObject> spawnedInCell
@@ -177,21 +339,23 @@ public class WorldResourceGenerationController : MonoBehaviour
             return;
         }
 
+        if (entry.resourcePrefab == null)
+        {
+            return;
+        }
+
         System.Random random = worldGenerationController.CreateCellEntryRandom(
             cellCoord,
             entry.resourceSpawnId
         );
 
-        double chanceRoll = random.NextDouble();
-
-        if (chanceRoll > entry.cellSpawnChance)
+        if (random.NextDouble() > entry.cellSpawnChance)
         {
             return;
         }
 
         int min = Mathf.Max(0, entry.minPerCell);
         int max = Mathf.Max(min, entry.maxPerCell);
-
         int spawnCount = random.Next(min, max + 1);
 
         for (int i = 0; i < spawnCount; i++)
@@ -208,91 +372,24 @@ public class WorldResourceGenerationController : MonoBehaviour
             }
 
             if (!TryGetPositionInCell(
-                entry,
-                cellCoord,
-                random,
-                out Vector3 spawnPosition,
-                out Vector3 terrainNormal
-            ))
+                    entry,
+                    cellCoord,
+                    random,
+                    out Vector3 spawnPosition,
+                    out Vector3 terrainNormal
+                ))
             {
-                if (logFailedPlacements)
-                {
-                    Debug.Log($"Failed to place resource {entry.resourceSpawnId} in cell {cellCoord}");
-                }
-
                 continue;
             }
 
             Quaternion rotation = GetResourceRotation(random, terrainNormal);
-
-            GameObject spawned = SpawnResource(
-                entry,
-                instanceId,
-                cellCoord,
-                spawnPosition,
-                rotation
-            );
+            GameObject spawned = SpawnResource(entry, instanceId, cellCoord, spawnPosition, rotation);
 
             if (spawned != null)
             {
                 spawnedInCell.Add(spawned);
             }
         }
-    }
-
-    private bool IsValidEntry(ResourceSpawnEntry entry)
-    {
-        if (entry == null)
-        {
-            return false;
-        }
-
-        if (entry.resourcePrefab == null)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(entry.resourceSpawnId))
-        {
-            return false;
-        }
-
-        if (entry.maxPerCell <= 0)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool ShouldSkipBecauseAlreadyHarvested(ResourceSpawnEntry entry, string instanceId)
-    {
-        if (entry == null || entry.resourcePrefab == null)
-        {
-            return true;
-        }
-
-        ResourceNodeInteractable nodePrefab =
-            entry.resourcePrefab.GetComponent<ResourceNodeInteractable>();
-
-        if (nodePrefab != null &&
-            worldResourceNodeManager != null &&
-            worldResourceNodeManager.IsDestroyed(instanceId))
-        {
-            return true;
-        }
-
-        CollectableInteractable collectablePrefab =
-            entry.resourcePrefab.GetComponent<CollectableInteractable>();
-
-        if (collectablePrefab != null &&
-            worldCollectableInteractableManager != null &&
-            worldCollectableInteractableManager.IsCollected(instanceId))
-        {
-            return true;
-        }
-
-        return false;
     }
 
     private bool TryGetPositionInCell(
@@ -306,134 +403,60 @@ public class WorldResourceGenerationController : MonoBehaviour
         spawnPosition = Vector3.zero;
         terrainNormal = Vector3.up;
 
-        float cellSize = worldGenerationController.CellSize;
-        float halfCell = cellSize * 0.5f;
-
-        float margin = Mathf.Clamp(
-            entry.minDistanceFromCellEdge,
-            0f,
-            halfCell - 0.1f
-        );
-
+        float halfCell = worldGenerationController.CellSize * 0.5f;
+        float margin = Mathf.Clamp(entry.minDistanceFromCellEdge, 0f, halfCell - 0.1f);
         Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
 
         for (int attempt = 0; attempt < maxPlacementAttemptsPerResource; attempt++)
         {
-            float localX = Mathf.Lerp(
-                -halfCell + margin,
-                halfCell - margin,
-                (float)random.NextDouble()
+            Vector3 rawPos = cellCenter + new Vector3(
+                Mathf.Lerp(-halfCell + margin, halfCell - margin, (float)random.NextDouble()),
+                100f,
+                Mathf.Lerp(-halfCell + margin, halfCell - margin, (float)random.NextDouble())
             );
 
-            float localZ = Mathf.Lerp(
-                -halfCell + margin,
-                halfCell - margin,
-                (float)random.NextDouble()
-            );
+            if (!Physics.Raycast(rawPos, Vector3.down, out RaycastHit hit, 200f, terrainLayerMask))
+            {
+                continue;
+            }
 
-            Vector3 rawPosition = cellCenter + new Vector3(
-                localX,
-                0f,
-                localZ
-            );
-
-            Vector3 candidate = worldGenerationController.GetPositionOnTerrain(rawPosition);
-            terrainNormal = EstimateTerrainNormal(candidate);
+            Vector3 candidate = hit.point;
+            terrainNormal = hit.normal;
 
             if (rejectSteepTerrain && IsTooSteep(terrainNormal))
             {
                 continue;
             }
 
-            if (useNavMeshPlacement)
-            {
-                if (!TryProjectToNavMesh(candidate, out candidate))
-                {
-                    continue;
-                }
-
-                terrainNormal = EstimateTerrainNormal(candidate);
-            }
-
-            candidate += Vector3.up * entry.groundOffset;
-
-            if (IsBlocked(candidate))
+            if (IsBlocked(candidate + Vector3.up * entry.groundOffset))
             {
                 continue;
             }
 
-            spawnPosition = candidate;
+            bool inWater = worldGenerationController.IsInWater(candidate);
+            bool onBeach = worldGenerationController.IsOnBeach(candidate);
+            bool onLand = !inWater && !onBeach;
+
+            if (entry.allowedZone == SpawnZone.LandOnly && !onLand)
+            {
+                continue;
+            }
+
+            if (entry.allowedZone == SpawnZone.BeachOnly && !onBeach)
+            {
+                continue;
+            }
+
+            if (entry.allowedZone == SpawnZone.WaterOnly && !inWater)
+            {
+                continue;
+            }
+
+            spawnPosition = candidate + Vector3.up * entry.groundOffset;
             return true;
         }
 
         return false;
-    }
-
-    private bool TryProjectToNavMesh(Vector3 position, out Vector3 navMeshPosition)
-    {
-        navMeshPosition = position;
-
-        if (!NavMesh.SamplePosition(
-            position,
-            out NavMeshHit hit,
-            navMeshSampleDistance,
-            NavMesh.AllAreas
-        ))
-        {
-            return false;
-        }
-
-        navMeshPosition = hit.position;
-        return true;
-    }
-
-    private Vector3 EstimateTerrainNormal(Vector3 worldPosition)
-    {
-        float sampleDistance = Mathf.Max(0.1f, terrainNormalSampleDistance);
-
-        Vector3 center = worldGenerationController.GetPositionOnTerrain(worldPosition);
-
-        Vector3 rightSamplePosition = worldPosition + Vector3.right * sampleDistance;
-        Vector3 forwardSamplePosition = worldPosition + Vector3.forward * sampleDistance;
-
-        Vector3 right = worldGenerationController.GetPositionOnTerrain(rightSamplePosition) - center;
-        Vector3 forward = worldGenerationController.GetPositionOnTerrain(forwardSamplePosition) - center;
-
-        Vector3 normal = Vector3.Cross(forward, right).normalized;
-
-        if (normal.y < 0f)
-        {
-            normal = -normal;
-        }
-
-        if (normal == Vector3.zero)
-        {
-            normal = Vector3.up;
-        }
-
-        return normal;
-    }
-
-    private bool IsTooSteep(Vector3 terrainNormal)
-    {
-        float slopeAngle = Vector3.Angle(terrainNormal, Vector3.up);
-        return slopeAngle > maxTerrainSlopeAngle;
-    }
-
-    private Quaternion GetResourceRotation(System.Random random, Vector3 terrainNormal)
-    {
-        float yaw = (float)(random.NextDouble() * 360f);
-
-        Quaternion yawRotation = Quaternion.Euler(0f, yaw, 0f);
-
-        if (!alignToTerrainNormal)
-        {
-            return yawRotation;
-        }
-
-        Quaternion slopeRotation = Quaternion.FromToRotation(Vector3.up, terrainNormal);
-
-        return slopeRotation * yawRotation;
     }
 
     private GameObject SpawnResource(
@@ -444,42 +467,16 @@ public class WorldResourceGenerationController : MonoBehaviour
         Quaternion rotation
     )
     {
-        GameObject spawned = Instantiate(
-            entry.resourcePrefab,
-            position,
-            rotation,
-            spawnedResourceParent
-        );
+        GameObject spawned = Instantiate(entry.resourcePrefab, position, rotation, spawnedResourceParent);
 
         SpawnedWorldResource spawnedWorldResource =
-            spawned.GetComponent<SpawnedWorldResource>();
+            spawned.GetComponent<SpawnedWorldResource>() ??
+            spawned.AddComponent<SpawnedWorldResource>();
 
-        if (spawnedWorldResource == null)
-        {
-            spawnedWorldResource = spawned.AddComponent<SpawnedWorldResource>();
-        }
+        spawnedWorldResource.Initialize(instanceId, entry.resourceSpawnId, cellCoord);
 
-        spawnedWorldResource.Initialize(
-            instanceId,
-            entry.resourceSpawnId,
-            cellCoord
-        );
-
-        ResourceNodeInteractable resourceNode =
-            spawned.GetComponent<ResourceNodeInteractable>();
-
-        if (resourceNode != null)
-        {
-            resourceNode.InitializeRuntimeNode(instanceId);
-        }
-
-        CollectableInteractable collectable =
-            spawned.GetComponent<CollectableInteractable>();
-
-        if (collectable != null)
-        {
-            collectable.InitializeRuntimeCollectable(instanceId);
-        }
+        spawned.GetComponent<ResourceNodeInteractable>()?.InitializeRuntimeNode(instanceId);
+        spawned.GetComponent<CollectableInteractable>()?.InitializeRuntimeCollectable(instanceId);
 
         return spawned;
     }
@@ -519,84 +516,64 @@ public class WorldResourceGenerationController : MonoBehaviour
 
         loadedCells.Remove(cellCoord);
 
-        if (logCellLoading)
+        if (worldFoliageManager != null)
         {
-            Debug.Log($"Unloaded resource cell {cellCoord}");
+            worldFoliageManager.ClearCellFoliage(cellCoord);
         }
     }
 
-    private bool IsBlocked(Vector3 position)
+    private bool IsBlocked(Vector3 pos)
     {
-        if (overlapCheckRadius <= 0f)
+        return overlapCheckRadius > 0f &&
+               Physics.CheckSphere(
+                   pos,
+                   overlapCheckRadius,
+                   overlapCheckLayers,
+                   QueryTriggerInteraction.Ignore
+               );
+    }
+
+    private bool IsTooSteep(Vector3 normal)
+    {
+        return Vector3.Angle(normal, Vector3.up) > maxTerrainSlopeAngle;
+    }
+
+    private Quaternion GetResourceRotation(System.Random random, Vector3 normal)
+    {
+        float yRotation = (float)(random.NextDouble() * 360f);
+
+        if (!alignToTerrainNormal)
+        {
+            return Quaternion.Euler(0f, yRotation, 0f);
+        }
+
+        return Quaternion.FromToRotation(Vector3.up, normal) *
+               Quaternion.Euler(0f, yRotation, 0f);
+    }
+
+    private bool IsValidEntry(ResourceSpawnEntry entry)
+    {
+        return entry != null &&
+               !string.IsNullOrWhiteSpace(entry.resourceSpawnId);
+    }
+
+    private bool ShouldSkipBecauseAlreadyHarvested(ResourceSpawnEntry entry, string id)
+    {
+        if (entry.resourcePrefab == null)
         {
             return false;
         }
 
-        return Physics.CheckSphere(
-            position,
-            overlapCheckRadius,
-            overlapCheckLayers,
-            QueryTriggerInteraction.Ignore
-        );
+        bool isResourceNode = entry.resourcePrefab.GetComponent<ResourceNodeInteractable>() != null;
+        bool isCollectable = entry.resourcePrefab.GetComponent<CollectableInteractable>() != null;
+
+        return (isResourceNode && worldResourceNodeManager?.IsDestroyed(id) == true) ||
+               (isCollectable && worldCollectableInteractableManager?.IsCollected(id) == true);
     }
 
     private bool CanGenerate()
     {
-        if (playerTransform == null)
-        {
-            return false;
-        }
-
-        if (worldGenerationController == null)
-        {
-            return false;
-        }
-
-        return true;
+        return playerTransform != null &&
+               worldGenerationController != null;
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        if (activeCellRadius < 0)
-        {
-            activeCellRadius = 0;
-        }
-
-        if (updateInterval < 0.05f)
-        {
-            updateInterval = 0.05f;
-        }
-
-        if (maxPlacementAttemptsPerResource < 1)
-        {
-            maxPlacementAttemptsPerResource = 1;
-        }
-
-        if (overlapCheckRadius < 0f)
-        {
-            overlapCheckRadius = 0f;
-        }
-
-        if (navMeshSampleDistance < 0.1f)
-        {
-            navMeshSampleDistance = 0.1f;
-        }
-
-        if (terrainNormalSampleDistance < 0.1f)
-        {
-            terrainNormalSampleDistance = 0.1f;
-        }
-
-        if (maxTerrainSlopeAngle < 0f)
-        {
-            maxTerrainSlopeAngle = 0f;
-        }
-
-        if (maxTerrainSlopeAngle > 90f)
-        {
-            maxTerrainSlopeAngle = 90f;
-        }
-    }
-#endif
 }

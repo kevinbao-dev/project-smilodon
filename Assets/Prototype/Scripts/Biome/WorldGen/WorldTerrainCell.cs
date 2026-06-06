@@ -26,24 +26,24 @@ public class WorldTerrainCell : MonoBehaviour
         Vector2Int newCellCoord,
         BiomeData newBiome,
         Mesh mesh,
-        Material material,
+        Material[] materials,
         Color fallbackColor
     )
     {
         cellCoord = newCellCoord;
         biome = newBiome;
-
-        name = $"Terrain Cell {cellCoord.x}, {cellCoord.y} - {(biome != null ? biome.displayName : "No Biome")}";
+        name = $"Terrain Cell {cellCoord.x}, {cellCoord.y}";
 
         meshFilter.sharedMesh = mesh;
         meshCollider.sharedMesh = mesh;
 
-        if (material != null)
+        if (materials != null && materials.Length > 0)
         {
-            meshRenderer.material = material;
+            meshRenderer.sharedMaterials = materials;
         }
         else
         {
+            // Fallback for empty material lists
             meshRenderer.material.color = fallbackColor;
         }
     }

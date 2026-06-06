@@ -15,6 +15,8 @@ public class BiomeData : ScriptableObject
     [Header("Visuals")]
     public Color groundColor = Color.green;
     public Material groundMaterial;
+    public MaterialWeight[] weightedMaterials;
+    public Material riverBankMaterial;
 
     [Header("Discovery")]
     [TextArea] public string discoveryMessage;
@@ -40,4 +42,11 @@ public class BiomeData : ScriptableObject
 
     [Header("Navigation")]
     public float maxWalkableSlope = 35f;
+    
+}
+
+[System.Serializable]
+public struct MaterialWeight {
+    public Material material;
+    [Range(0, 1)] public float probability; // e.g., 0.7 for grass, 0.3 for rocks
 }

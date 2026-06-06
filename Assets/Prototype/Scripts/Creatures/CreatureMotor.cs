@@ -1,46 +1,59 @@
 using UnityEngine;
-using UnityEngine.AI;
 
-[RequireComponent(typeof(NavMeshAgent))]
 public class CreatureMotor : MonoBehaviour
 {
+    [Header("References")]
     [SerializeField] private CreatureIdentity identity;
-    [SerializeField] private NavMeshAgent agent;
+
+    [Header("World Terrain")]
+    [SerializeField] private WorldGenerationController worldGenerationController;
+
+    [Header("Grounding")]
+    [SerializeField] private bool snapToGround = true;
+    [SerializeField] private LayerMask groundLayers;
+    [SerializeField] private float groundRayStartHeight = 2f;
+    [SerializeField] private float groundRayDistance = 6f;
+    [SerializeField] private float groundOffset = 0f;
+
+    [Header("Obstacle Avoidance")]
+    [SerializeField] private bool useObstacleAvoidance = true;
+    [SerializeField] private LayerMask obstacleLayers;
+    [SerializeField] private float obstacleCheckDistance = 1.5f;
+    [SerializeField] private float obstacleCheckRadius = 0.35f;
+    [SerializeField] private float avoidanceStrength = 1.25f;
 
     private Vector3 homePosition;
     private Vector3 currentDestination;
+    private Vector3 currentVelocity;
     private bool hasDestination;
 
     public Vector3 HomePosition => homePosition;
     public Vector3 CurrentDestination => currentDestination;
     public bool HasDestination => hasDestination;
 
-    public bool IsMoving =>
-        agent != null &&
-        agent.enabled &&
-        agent.isOnNavMesh &&
-        agent.velocity.sqrMagnitude > 0.05f;
+    public bool IsMoving => currentVelocity.sqrMagnitude > 0.05f;
 
     private CreatureData Data => identity != null ? identity.CreatureData : null;
 
     private void Awake()
     {
+        if (worldGenerationController == null)
+        {
+            worldGenerationController = FindFirstObjectByType<WorldGenerationController>();
+        }
         if (identity == null)
         {
             identity = GetComponent<CreatureIdentity>();
         }
 
-        if (agent == null)
-        {
-            agent = GetComponent<NavMeshAgent>();
-        }
-
         homePosition = transform.position;
+    }
 
-        if (agent != null)
+    private void Update()
+    {
+        if (snapToGround)
         {
-            agent.updateRotation = false;
-            agent.updateUpAxis = true;
+            SnapToGround();
         }
     }
 
@@ -49,58 +62,78 @@ public class CreatureMotor : MonoBehaviour
         homePosition = position;
     }
 
-    public bool TryWarpToNavMesh(Vector3 targetPosition, float sampleDistance)
+    public void WarpToPosition(Vector3 targetPosition)
     {
-        if (agent == null || !agent.enabled)
+        Debug.Log($"[CreatureMotor] Warp input position: {targetPosition}");
+
+        transform.position = targetPosition;
+
+        if (worldGenerationController != null)
         {
-            return false;
+            Vector3 terrainPosition = worldGenerationController.GetPositionOnTerrain(transform.position);
+            Debug.Log($"[CreatureMotor] Terrain position from WorldGen: {terrainPosition}");
+
+            transform.position = terrainPosition + Vector3.up * groundOffset;
+            Debug.Log($"[CreatureMotor] Final grounded position: {transform.position}");
+        }
+        else
+        {
+            Debug.LogWarning("[CreatureMotor] No WorldGenerationController found. Using fallback position.");
         }
 
-        if (!NavMesh.SamplePosition(
-            targetPosition,
-            out NavMeshHit hit,
-            sampleDistance,
-            NavMesh.AllAreas
-        ))
-        {
-            return false;
-        }
-
-        agent.Warp(hit.position);
-        transform.position = hit.position;
-        homePosition = hit.position;
-
-        return true;
+        homePosition = transform.position;
+        currentDestination = transform.position;
+        hasDestination = false;
+        currentVelocity = Vector3.zero;
     }
 
     public void MoveToward(Vector3 targetPosition, float speed, float stoppingDistance)
     {
-        if (agent == null || Data == null || !agent.enabled || !agent.isOnNavMesh)
+        if (Data == null)
         {
+            currentVelocity = Vector3.zero;
             return;
         }
 
-        agent.speed = speed;
+        currentDestination = targetPosition;
+        hasDestination = true;
 
-        float safeStoppingDistance = Mathf.Max(stoppingDistance, agent.radius + 0.6f);
-        agent.stoppingDistance = safeStoppingDistance;
+        float safeStoppingDistance = Mathf.Max(stoppingDistance, 0.1f);
 
-        agent.isStopped = false;
+        Vector3 toTarget = targetPosition - transform.position;
+        toTarget.y = 0f;
 
-        if (NavMesh.SamplePosition(targetPosition, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+        if (toTarget.sqrMagnitude <= safeStoppingDistance * safeStoppingDistance)
         {
-            currentDestination = hit.position;
-            hasDestination = true;
-            agent.SetDestination(currentDestination);
+            Stop();
+            return;
         }
 
-        FaceDirection(agent.velocity);
+        Vector3 desiredDirection = toTarget.normalized;
+
+        if (useObstacleAvoidance)
+        {
+            desiredDirection = ApplyObstacleAvoidance(desiredDirection);
+        }
+
+        FaceDirection(desiredDirection);
+
+        Vector3 movement = desiredDirection * speed * Time.deltaTime;
+
+        transform.position += movement;
+        currentVelocity = movement / Mathf.Max(Time.deltaTime, 0.0001f);
+
+        if (snapToGround)
+        {
+            SnapToGround();
+        }
     }
 
     public void FleeFrom(Vector3 threatPosition, float speed)
     {
-        if (agent == null || Data == null || !agent.enabled || !agent.isOnNavMesh)
+        if (Data == null)
         {
+            currentVelocity = Vector3.zero;
             return;
         }
 
@@ -116,9 +149,9 @@ public class CreatureMotor : MonoBehaviour
         float sideAmount = Random.Range(-0.5f, 0.5f);
 
         Vector3 fleeDirection = (awayDirection.normalized + sideways * sideAmount).normalized;
-        Vector3 rawFleeDestination = transform.position + fleeDirection * Data.fleeDistance;
+        Vector3 fleeDestination = transform.position + fleeDirection * Data.fleeDistance;
 
-        MoveToward(rawFleeDestination, speed, Data.stoppingDistance);
+        MoveToward(fleeDestination, speed, Data.stoppingDistance);
     }
 
     public void FaceTarget(Vector3 targetPosition)
@@ -190,21 +223,11 @@ public class CreatureMotor : MonoBehaviour
     public void Stop()
     {
         hasDestination = false;
-
-        if (agent != null && agent.enabled && agent.isOnNavMesh)
-        {
-            agent.isStopped = true;
-            agent.ResetPath();
-        }
+        currentVelocity = Vector3.zero;
     }
 
     public Vector3 GetRandomWanderPoint(float radius)
     {
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
-        {
-            return homePosition;
-        }
-
         Vector2 randomCircle = Random.insideUnitCircle * radius;
 
         Vector3 rawPoint = homePosition + new Vector3(
@@ -213,9 +236,9 @@ public class CreatureMotor : MonoBehaviour
             randomCircle.y
         );
 
-        if (NavMesh.SamplePosition(rawPoint, out NavMeshHit hit, radius, NavMesh.AllAreas))
+        if (TryGetGroundedPosition(rawPoint, out Vector3 groundedPoint))
         {
-            return hit.position;
+            return groundedPoint;
         }
 
         return homePosition;
@@ -228,16 +251,189 @@ public class CreatureMotor : MonoBehaviour
 
     public bool HasReachedDestination(float reachedDistance)
     {
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        if (!hasDestination)
         {
             return true;
         }
 
-        if (agent.pathPending)
+        Vector3 toDestination = currentDestination - transform.position;
+        toDestination.y = 0f;
+
+        return toDestination.sqrMagnitude <= reachedDistance * reachedDistance;
+    }
+
+    private Vector3 ApplyObstacleAvoidance(Vector3 desiredDirection)
+    {
+        if (desiredDirection.sqrMagnitude <= 0.01f)
+        {
+            return desiredDirection;
+        }
+
+        Vector3 rayOrigin = transform.position + Vector3.up * 0.5f;
+
+        bool blocked = Physics.SphereCast(
+            rayOrigin,
+            obstacleCheckRadius,
+            desiredDirection,
+            out RaycastHit hit,
+            obstacleCheckDistance,
+            obstacleLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        if (!blocked)
+        {
+            return desiredDirection;
+        }
+
+        Vector3 leftDirection = Quaternion.Euler(0f, -45f, 0f) * desiredDirection;
+        Vector3 rightDirection = Quaternion.Euler(0f, 45f, 0f) * desiredDirection;
+
+        bool leftBlocked = Physics.SphereCast(
+            rayOrigin,
+            obstacleCheckRadius,
+            leftDirection,
+            out RaycastHit leftHit,
+            obstacleCheckDistance,
+            obstacleLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        bool rightBlocked = Physics.SphereCast(
+            rayOrigin,
+            obstacleCheckRadius,
+            rightDirection,
+            out RaycastHit rightHit,
+            obstacleCheckDistance,
+            obstacleLayers,
+            QueryTriggerInteraction.Ignore
+        );
+
+        if (!leftBlocked && rightBlocked)
+        {
+            return leftDirection.normalized;
+        }
+
+        if (leftBlocked && !rightBlocked)
+        {
+            return rightDirection.normalized;
+        }
+
+        if (!leftBlocked && !rightBlocked)
+        {
+            return Random.value < 0.5f
+                ? leftDirection.normalized
+                : rightDirection.normalized;
+        }
+
+        Vector3 awayFromObstacle = Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
+
+        if (awayFromObstacle.sqrMagnitude <= 0.01f)
+        {
+            return -desiredDirection;
+        }
+
+        Vector3 blendedDirection = Vector3.Lerp(
+            desiredDirection,
+            awayFromObstacle,
+            avoidanceStrength
+        );
+
+        blendedDirection.y = 0f;
+
+        if (blendedDirection.sqrMagnitude <= 0.01f)
+        {
+            return -desiredDirection;
+        }
+
+        return blendedDirection.normalized;
+    }
+
+    private void SnapToGround()
+    {
+        if (worldGenerationController != null)
+        {
+            Vector3 groundedPosition = worldGenerationController.GetPositionOnTerrain(transform.position);
+            groundedPosition.y += groundOffset;
+            transform.position = groundedPosition;
+            return;
+        }
+
+        Vector3 rayOrigin = transform.position + Vector3.up * groundRayStartHeight;
+
+        if (!Physics.Raycast(
+            rayOrigin,
+            Vector3.down,
+            out RaycastHit hit,
+            groundRayDistance,
+            groundLayers,
+            QueryTriggerInteraction.Ignore
+        ))
+        {
+            return;
+        }
+
+        Vector3 raycastGroundedPosition = transform.position;
+        raycastGroundedPosition.y = hit.point.y + groundOffset;
+        transform.position = raycastGroundedPosition;
+    }
+
+    private bool TryGetGroundedPosition(Vector3 position, out Vector3 groundedPosition)
+    {
+        groundedPosition = position;
+
+        if (worldGenerationController != null)
+        {
+            groundedPosition = worldGenerationController.GetPositionOnTerrain(position);
+            groundedPosition.y += groundOffset;
+            return true;
+        }
+
+        Vector3 rayOrigin = position + Vector3.up * groundRayStartHeight;
+
+        if (!Physics.Raycast(
+            rayOrigin,
+            Vector3.down,
+            out RaycastHit hit,
+            groundRayDistance,
+            groundLayers,
+            QueryTriggerInteraction.Ignore
+        ))
         {
             return false;
         }
 
-        return agent.remainingDistance <= reachedDistance;
+        groundedPosition = hit.point + Vector3.up * groundOffset;
+        return true;
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (groundRayStartHeight < 0.1f)
+        {
+            groundRayStartHeight = 0.1f;
+        }
+
+        if (groundRayDistance < 0.1f)
+        {
+            groundRayDistance = 0.1f;
+        }
+
+        if (obstacleCheckDistance < 0f)
+        {
+            obstacleCheckDistance = 0f;
+        }
+
+        if (obstacleCheckRadius < 0.01f)
+        {
+            obstacleCheckRadius = 0.01f;
+        }
+
+        if (avoidanceStrength < 0f)
+        {
+            avoidanceStrength = 0f;
+        }
+    }
+#endif
 }

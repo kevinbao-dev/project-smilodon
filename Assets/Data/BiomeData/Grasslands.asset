@@ -16,8 +16,16 @@ MonoBehaviour:
   displayName: Grasslands
   description: 
   biomeLevel: 1
-  groundColor: {r: 0, g: 1, b: 0, a: 1}
+  groundColor: {r: 0.6936587, g: 0.9150943, b: 0.33236915, a: 1}
   groundMaterial: {fileID: 2100000, guid: b4a7b4f50b1013f47b238ebe806e320f, type: 2}
+  weightedMaterials:
+  - material: {fileID: 2100000, guid: e0748e91468da4a4e8c69ae6385ee480, type: 2}
+    probability: 0.7
+  - material: {fileID: 2100000, guid: 9428952bb1a65b44797b8e0ddd36599d, type: 2}
+    probability: 0.1
+  - material: {fileID: 2100000, guid: 823d1a394d548ec43baa7ff6f4338bff, type: 2}
+    probability: 0.1
+  riverBankMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
   discoveryMessage: Grasslands
   creatureSpawnEntries:
   - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
@@ -41,32 +49,132 @@ MonoBehaviour:
     requireSameBiomeAsPlayer: 0
     isRare: 0
   resourceSpawnEntries:
-  - resourceSpawnId: grasslands_tree_node_a
-    resourcePrefab: {fileID: 8274847951467358516, guid: 7f09cde4766327b409132e8b5bca088c, type: 3}
-    minPerCell: 0
-    maxPerCell: 3
-    cellSpawnChance: 1
-    groundOffset: 1
-    minDistanceFromCellEdge: 2
   - resourceSpawnId: wood
     resourcePrefab: {fileID: 5809804479770887903, guid: eb6647b0f06ed3e47b94a03d6f808678, type: 3}
+    cellSpawnChance: 1
     minPerCell: 0
     maxPerCell: 3
-    cellSpawnChance: 1
-    groundOffset: -0.05
     minDistanceFromCellEdge: 2
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
   - resourceSpawnId: rock
     resourcePrefab: {fileID: 3263914951790343220, guid: b821ba6c490cf5e408d8269c66aee49f, type: 3}
+    cellSpawnChance: 1
     minPerCell: 0
     maxPerCell: 3
-    cellSpawnChance: 1
-    groundOffset: -0.05
     minDistanceFromCellEdge: 2
-  baseHeight: -1
-  heightMultiplier: 6
-  heightNoiseScale: 0.008
-  detailNoiseStrength: 0.35
-  detailNoiseScale: 0.06
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
+  - resourceSpawnId: birch_1
+    resourcePrefab: {fileID: 1130392368877672, guid: ee02185964025f6418a44efdda510ee7, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 3
+    minDistanceFromCellEdge: 2
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
+  - resourceSpawnId: birch_2
+    resourcePrefab: {fileID: 1756402572416146, guid: dc83a73e856572842a71b117c767290f, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 3
+    minDistanceFromCellEdge: 2
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
+  - resourceSpawnId: birch_3
+    resourcePrefab: {fileID: 1777461590549580, guid: 98e13c9b3cbc63549862dfce95c0e2f1, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 3
+    minDistanceFromCellEdge: 2
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
+  - resourceSpawnId: birch_4
+    resourcePrefab: {fileID: 1809296932901464, guid: 5b7d75e8a2906ff40b540f6e561ba551, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 3
+    minDistanceFromCellEdge: 2
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 0
+    foliageSpacing: 1.5
+    allowedZone: 0
+  - resourceSpawnId: grass_01
+    resourcePrefab: {fileID: 1517068201192904, guid: 03dee11af9218d14f81e6c3bf2d4eab1, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 1
+    foliageTypeIndex: 0
+    foliageSpacing: 8
+    allowedZone: 0
+  - resourceSpawnId: grass_tall_01
+    resourcePrefab: {fileID: 5220026605064631487, guid: d975af31760571549ae9de1108b22416, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 1
+    foliageTypeIndex: 1
+    foliageSpacing: 5
+    allowedZone: 0
+  - resourceSpawnId: lilypad_01
+    resourcePrefab: {fileID: 8504870018549469485, guid: 72718a7dd962bbd419b2cb9d4dddf7ce, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0.1
+    isFoliage: 1
+    foliageTypeIndex: 3
+    foliageSpacing: 5
+    allowedZone: 2
+  - resourceSpawnId: lilypad_02
+    resourcePrefab: {fileID: 7873376550818156431, guid: 24ee3abdca353634c8e5a41a5cd5a59c, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0.1
+    isFoliage: 1
+    foliageTypeIndex: 4
+    foliageSpacing: 9
+    allowedZone: 2
+  - resourceSpawnId: reeds_01
+    resourcePrefab: {fileID: 1285638724306004, guid: e4e174b9656fc7e4282a2041b71ca5a3, type: 3}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 1
+    foliageTypeIndex: 5
+    foliageSpacing: 10
+    allowedZone: 1
+  baseHeight: 3
+  heightMultiplier: 3
+  heightNoiseScale: 0.01
+  detailNoiseStrength: 0.1
+  detailNoiseScale: 0.1
   roughness: 1
   flattenNearSpawn: 1
   flattenNearSpawnRadius: 20

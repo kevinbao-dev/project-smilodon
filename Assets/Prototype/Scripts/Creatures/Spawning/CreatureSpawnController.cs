@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.AI;
 using System.Collections.Generic;
 
 public class CreatureSpawnController : MonoBehaviour
@@ -18,8 +17,6 @@ public class CreatureSpawnController : MonoBehaviour
 
     [Header("Spawn Position")]
     [SerializeField] private int maxSpawnPositionAttempts = 12;
-    [SerializeField] private bool useNavMeshForSpawn = true;
-    [SerializeField] private float navMeshSampleDistance = 4f;
     [SerializeField] private float terrainNormalSampleDistance = 1f;
 
     [Header("Overlap Check")]
@@ -210,14 +207,6 @@ public class CreatureSpawnController : MonoBehaviour
 
             Vector3 candidate = terrainPosition + Vector3.up * entry.groundOffset;
 
-            if (useNavMeshForSpawn)
-            {
-                if (!TryProjectToNavMesh(candidate, out candidate))
-                {
-                    continue;
-                }
-            }
-
             if (IsBlocked(candidate))
             {
                 continue;
@@ -235,24 +224,6 @@ public class CreatureSpawnController : MonoBehaviour
         }
 
         return false;
-    }
-
-    private bool TryProjectToNavMesh(Vector3 position, out Vector3 navMeshPosition)
-    {
-        navMeshPosition = position;
-
-        if (!NavMesh.SamplePosition(
-            position,
-            out NavMeshHit hit,
-            navMeshSampleDistance,
-            NavMesh.AllAreas
-        ))
-        {
-            return false;
-        }
-
-        navMeshPosition = hit.position;
-        return true;
     }
 
     private Vector3 EstimateTerrainNormal(Vector3 worldPosition)
@@ -316,6 +287,8 @@ public class CreatureSpawnController : MonoBehaviour
             0f
         );
 
+        Debug.Log($"[CreatureSpawnController] Spawning {entry.creaturePrefab.name} at {spawnPosition}");
+
         GameObject spawnedCreature = Instantiate(
             entry.creaturePrefab,
             spawnPosition,
@@ -327,9 +300,11 @@ public class CreatureSpawnController : MonoBehaviour
 
         if (creatureMotor != null)
         {
-            creatureMotor.TryWarpToNavMesh(spawnPosition, navMeshSampleDistance);
+            creatureMotor.WarpToPosition(spawnPosition);
             creatureMotor.SetHomePosition(spawnedCreature.transform.position);
         }
+
+        Debug.Log($"[CreatureSpawnController] Spawned final position: {spawnedCreature.transform.position}");
 
         SpawnedCreature spawnedCreatureTracker =
             spawnedCreature.GetComponent<SpawnedCreature>();
@@ -462,11 +437,6 @@ public class CreatureSpawnController : MonoBehaviour
         if (maxSpawnPositionAttempts < 1)
         {
             maxSpawnPositionAttempts = 1;
-        }
-
-        if (navMeshSampleDistance < 0.1f)
-        {
-            navMeshSampleDistance = 0.1f;
         }
 
         if (terrainNormalSampleDistance < 0.1f)

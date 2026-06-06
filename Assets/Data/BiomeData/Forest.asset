@@ -18,14 +18,18 @@ MonoBehaviour:
   biomeLevel: 2
   groundColor: {r: 0.3737285, g: 0.4811321, b: 0.03404236, a: 1}
   groundMaterial: {fileID: 2100000, guid: 090ea98c22f5c164e88b299bb20ddf8d, type: 2}
+  weightedMaterials: []
+  riverBankMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
   discoveryMessage: Forest
   creatureSpawnEntries: []
   resourceSpawnEntries: []
-  baseHeight: 0.3
+  baseHeight: 10
   heightMultiplier: 1.2
   heightNoiseScale: 0.025
   detailNoiseStrength: 0.25
   detailNoiseScale: 0.08
   roughness: 1
+  flattenNearSpawn: 0
   flattenNearSpawnRadius: 20
+  flattenNearSpawnBlendRadius: 35
   maxWalkableSlope: 35
