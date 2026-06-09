@@ -33,3 +33,4 @@ MonoBehaviour:
   creatureSpawnEntries: []
   resourceSpawnEntries: []
   discoveryMessage: Tundra
+  weatherProfile: {fileID: 11400000, guid: 194fc9aa8b1e7444c9d5f34aaf9b4216, type: 2}

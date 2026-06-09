@@ -15,6 +15,9 @@ public class SaveGameData
     public List<string> collectedCollectables = new();
     public PlayerStatusSaveData playerStatus = new();
     public DiscoverySaveData discoverySaveData = new();
+    public TimeSaveData timeSaveData = new();
+    public List<string> destroyedHarvestables = new();
+    public List<WorldHarvestableNodeManager.HarvestData> harvestTimestamps = new();
 }
 
 [Serializable]
@@ -84,4 +87,11 @@ public class DiscoverySaveData
 {
     public List<string> discoveredItemIds = new();
     public List<string> discoveredBiomeIds = new();
+}
+
+[Serializable]
+public class TimeSaveData
+{
+    public float currentTime;
+    public int currentDay;
 }

@@ -162,4 +162,16 @@ MonoBehaviour:
     foliageTypeIndex: 3
     foliageSpacing: 0.5
     allowedZone: 0
+  - resourceSpawnId: blueberry_bush
+    resourcePrefab: {fileID: 1943399512952405399, guid: 4c145e73fe2c459409560a6b1a3802db, type: 3}
+    cellSpawnChance: 0.5
+    minPerCell: 0
+    maxPerCell: 6
+    minDistanceFromCellEdge: 0
+    groundOffset: -0.05
+    isFoliage: 0
+    foliageTypeIndex: 3
+    foliageSpacing: 0.5
+    allowedZone: 0
   discoveryMessage: Grasslands
+  weatherProfile: {fileID: 11400000, guid: 8efc102bba06a4f44bd2ffd7fbf214af, type: 2}

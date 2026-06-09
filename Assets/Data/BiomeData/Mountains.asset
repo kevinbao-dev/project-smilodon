@@ -33,3 +33,4 @@ MonoBehaviour:
   creatureSpawnEntries: []
   resourceSpawnEntries: []
   discoveryMessage: Mountains
+  weatherProfile: {fileID: 11400000, guid: d15109b760ea1fb4c85476c6419c2a21, type: 2}

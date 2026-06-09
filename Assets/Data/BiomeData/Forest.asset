@@ -66,3 +66,4 @@ MonoBehaviour:
     foliageSpacing: 0
     allowedZone: 0
   discoveryMessage: Forest
+  weatherProfile: {fileID: 11400000, guid: 88385c6584b94a34ba961ef8a6c55efa, type: 2}

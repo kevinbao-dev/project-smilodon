@@ -12,6 +12,7 @@ public class WorldResourceGenerationController : MonoBehaviour
     [SerializeField] private WorldTerrainGenerationController terrainGenerationController;
     [SerializeField] private WorldFoliageManager worldFoliageManager;
     [SerializeField] private WorldCollectableInteractableManager worldCollectableManager;
+    [SerializeField] private WorldHarvestableNodeManager worldHarvestableManager;
     [SerializeField] private WorldResourceNodeManager worldNodeManager;
     [SerializeField] private LayerMask terrainLayerMask;
     [SerializeField] private Transform spawnedResourceParent;
@@ -172,8 +173,9 @@ public class WorldResourceGenerationController : MonoBehaviour
                 // 2. Check if it's already "dead" BEFORE doing expensive raycasts or pooling
                 bool isAlreadyCollected = worldCollectableManager != null && worldCollectableManager.IsCollected(deterministicId);
                 bool isAlreadyDestroyed = worldNodeManager != null && worldNodeManager.IsDestroyed(deterministicId);
+                bool isHarvestableDestroyed = worldHarvestableManager != null && worldHarvestableManager.IsDestroyed(deterministicId);
 
-                if (isAlreadyCollected || isAlreadyDestroyed)
+                if (isAlreadyCollected || isAlreadyDestroyed || isHarvestableDestroyed)
                 {
                     continue; // Skip this iteration entirely. Save performance!
                 }
@@ -189,6 +191,10 @@ public class WorldResourceGenerationController : MonoBehaviour
                 else if (obj.TryGetComponent(out ResourceNodeInteractable resourceNode))
                 {
                     resourceNode.InitializeRuntimeNode(deterministicId);
+                }
+                else if (obj.TryGetComponent(out HarvestableInteractable harvestableNode))
+                {
+                    harvestableNode.InitializeRuntimeNode(deterministicId);
                 }
 
                 cellObjects.Add(new SpawnedItem { Instance = obj, Prefab = entry.resourcePrefab });

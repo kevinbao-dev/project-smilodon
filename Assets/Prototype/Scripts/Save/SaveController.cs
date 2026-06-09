@@ -13,6 +13,7 @@ public class SaveController : MonoBehaviour
     [SerializeField] private WorldResourceNodeManager worldResourceNodeManager;
     [SerializeField] private WorldDroppedInteractableManager worldDroppedInteractableManager;
     [SerializeField] private WorldCollectableInteractableManager worldCollectableInteractableManager;
+    [SerializeField] private WorldHarvestableNodeManager worldHarvestableManager;
 
     [Header("Player Vitals")]
     [SerializeField] private PlayerHealth playerHealth;
@@ -20,6 +21,9 @@ public class SaveController : MonoBehaviour
     [SerializeField] private PlayerVitalsController playerVitalsController;
     [SerializeField] private FoodController foodController;
     [SerializeField] private PlayerDiscoveryController discoveryController;
+
+    [Header("World Systems")]
+    [SerializeField] private WorldTimeManager worldTimeManager;
 
     private string SavePath => 
         Path.Combine(Application.persistentDataPath, "save.json");
@@ -41,9 +45,15 @@ public class SaveController : MonoBehaviour
             saveData.destroyedNodes = worldResourceNodeManager.GetSaveData();
             saveData.droppedInteractables = worldDroppedInteractableManager.GetSaveData();
             saveData.collectedCollectables = worldCollectableInteractableManager.GetSaveData();
-
+            saveData.destroyedHarvestables = worldHarvestableManager.GetDestroyedSaveData();
+            saveData.harvestTimestamps = worldHarvestableManager.GetHarvestSaveData();
             saveData.playerStatus = GetPlayerStatusSaveData();
             saveData.discoverySaveData = discoveryController.GetSaveData();
+
+            if (worldTimeManager != null)
+            {
+                saveData.timeSaveData = worldTimeManager.GetSaveData();
+            }
 
             string json = JsonUtility.ToJson(saveData, true);
             File.WriteAllText(SavePath, json);
@@ -79,6 +89,11 @@ public class SaveController : MonoBehaviour
             RemoveNodes(saveData.destroyedNodes);
             LoadDroppedInteractables(saveData.droppedInteractables);
             RemoveCollectables(saveData.collectedCollectables);
+            worldHarvestableManager.LoadSaveData(saveData.destroyedHarvestables, saveData.harvestTimestamps);
+            if (worldTimeManager != null && saveData.timeSaveData != null)
+            {
+                worldTimeManager.LoadSaveData(saveData.timeSaveData);
+            }
 
             LoadPlayerStatus(saveData.playerStatus);
             discoveryController.LoadSaveData(

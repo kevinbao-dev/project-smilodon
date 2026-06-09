@@ -46,5 +46,7 @@ public class BiomeData : ScriptableObject
 
     [Header("Discovery")]
     [TextArea] public string discoveryMessage;
+
+    public BiomeWeatherProfile weatherProfile;
 }
 
