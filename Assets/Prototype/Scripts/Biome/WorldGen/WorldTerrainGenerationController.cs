@@ -17,6 +17,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
     [SerializeField] private Transform playerTransform;
     [SerializeField] private WorldGenerationController worldGenerationController;
     [SerializeField] private GameObject syntyWaterPrefab;
+    
 
     [Header("Terrain Cell")]
     [SerializeField] private WorldTerrainCell terrainCellPrefab;
@@ -41,6 +42,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     [Header("Streaming Performance")]
     [SerializeField] private int maxCellsLoadedPerFrame = 1;
+    [SerializeField] private int maxTerrainCellsDestroyedPerFrame = 1;
     [SerializeField] private bool logCellStreaming = false;
 
     [Header("Biome Blending")]
@@ -48,11 +50,13 @@ public class WorldTerrainGenerationController : MonoBehaviour
     [SerializeField] private float biomeHeightBlendRadius = 10f;
 
     public event Action OnTerrainCellsChanged;
-
+    public Dictionary<Vector2Int, TerrainGenerationResult> CellTerrainData { get; private set; } = new();
     private readonly Dictionary<Vector2Int, WorldTerrainCell> loadedCells = new();
 
     private readonly Queue<Vector2Int> pendingCellsToLoad = new();
     private readonly HashSet<Vector2Int> pendingCellsSet = new();
+
+    private readonly Queue<WorldTerrainCell> pendingTerrainCellsToDestroy = new();
 
     private HashSet<Vector2Int> currentDesiredCells = new();
 
@@ -62,6 +66,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private Coroutine loadCellsCoroutine;
     private bool terrainChangedDuringQueue;
+    private bool terrainChangedDuringDestroyQueue;
 
     private void Awake()
     {
@@ -75,6 +80,8 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private void Update()
     {
+        ProcessPendingTerrainCellDestroys();
+
         updateTimer += Time.deltaTime;
 
         if (updateTimer < updateInterval)
@@ -187,7 +194,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 if (logCellStreaming)
                 {
-                    UnityEngine.Debug.Log($"Immediately loaded safety terrain cell {cellCoord}");
+                    //UnityEngine.Debug.Log($"Immediately loaded safety terrain cell {cellCoord}");
                 }
             }
         }
@@ -260,7 +267,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 if (logCellStreaming)
                 {
-                    UnityEngine.Debug.Log($"Queued loaded terrain cell {cellCoord}");
+                    //UnityEngine.Debug.Log($"Queued loaded terrain cell {cellCoord}");
                 }
             }
 
@@ -340,7 +347,6 @@ public class WorldTerrainGenerationController : MonoBehaviour
     private void LoadCell(Vector2Int cellCoord)
     {
         Stopwatch totalWatch = Stopwatch.StartNew();
-
         Stopwatch watch = Stopwatch.StartNew();
 
         if (worldGenerationController == null || terrainCellPrefab == null)
@@ -354,12 +360,12 @@ public class WorldTerrainGenerationController : MonoBehaviour
         BiomeData biome = worldGenerationController.GetBiomeForCell(cellCoord);
 
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Setup: {watch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Setup: {watch.ElapsedMilliseconds} ms");
 
         watch.Restart();
         TerrainGenerationResult result = GenerateTerrain(cellCoord);
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] GenerateTerrain: {watch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] GenerateTerrain: {watch.ElapsedMilliseconds} ms");
 
         watch.Restart();
         WorldTerrainCell terrainCell = Instantiate(
@@ -369,7 +375,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
             terrainCellParent
         );
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Cell: {watch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Cell: {watch.ElapsedMilliseconds} ms");
 
         Material terrainMaterial = terrainSplatMapSettings != null
             ? terrainSplatMapSettings.TerrainSplatMaterial
@@ -386,7 +392,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
             biome != null ? biome.groundColor : Color.magenta
         );
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Initialize Cell / Collider / Material: {watch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Initialize Cell / Collider / Material: {watch.ElapsedMilliseconds} ms");
 
         if (syntyWaterPrefab != null)
         {
@@ -403,7 +409,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
             Instantiate(syntyWaterPrefab, waterPos, Quaternion.identity, terrainCell.transform);
 
             watch.Stop();
-            UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Water: {watch.ElapsedMilliseconds} ms");
+            //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] Instantiate Water: {watch.ElapsedMilliseconds} ms");
         }
 
         watch.Restart();
@@ -411,7 +417,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
         watch.Stop();
 
         totalWatch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] TOTAL: {totalWatch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Load {cellCoord}] TOTAL: {totalWatch.ElapsedMilliseconds} ms");
     }
 
     private TerrainGenerationResult GenerateTerrain(Vector2Int cellCoord)
@@ -421,21 +427,24 @@ public class WorldTerrainGenerationController : MonoBehaviour
         Mesh mesh = GenerateTerrainMesh(cellCoord);
 
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] Mesh: {watch.ElapsedMilliseconds} ms");
+        //UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] Mesh: {watch.ElapsedMilliseconds} ms");
 
         watch.Restart();
 
         WorldTerrainSplatmapResult splatResult = GenerateSplatMaps(cellCoord);
 
         watch.Stop();
-        UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] SplatMaps: {watch.ElapsedMilliseconds} ms");
-
-        return new TerrainGenerationResult
+        //UnityEngine.Debug.Log($"[Terrain Generate {cellCoord}] SplatMaps: {watch.ElapsedMilliseconds} ms");
+        // ADD THIS LINE:
+        TerrainGenerationResult result = new TerrainGenerationResult
         {
             mesh = mesh,
             controlMap0 = splatResult.controlMap0,
             controlMap1 = splatResult.controlMap1
         };
+
+        CellTerrainData[cellCoord] = result;
+        return result;
     }
 
     private Mesh GenerateTerrainMesh(Vector2Int cellCoord)
@@ -471,8 +480,6 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 vertices[index] = new Vector3(localX, height, localZ);
 
-                // Keep UVs normalized per cell so the control/splat map maps cleanly.
-                // The shader itself should use world-space coordinates for texture tiling.
                 uvs[index] = new Vector2(
                     x / (float)safeVerticesPerLine,
                     z / (float)safeVerticesPerLine
@@ -564,11 +571,51 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         foreach (Vector2Int coord in toUnload)
         {
-            Destroy(loadedCells[coord].gameObject);
-            loadedCells.Remove(coord);
+            QueueTerrainCellDestroy(coord);
         }
 
         return toUnload.Count > 0;
+    }
+
+    private void QueueTerrainCellDestroy(Vector2Int cellCoord)
+    {
+        if (!loadedCells.TryGetValue(cellCoord, out WorldTerrainCell terrainCell))
+        {
+            return;
+        }
+
+        loadedCells.Remove(cellCoord);
+        CellTerrainData.Remove(cellCoord);
+
+        if (terrainCell != null)
+        {
+            pendingTerrainCellsToDestroy.Enqueue(terrainCell);
+            terrainChangedDuringDestroyQueue = true;
+        }
+    }
+
+    private void ProcessPendingTerrainCellDestroys()
+    {
+        int destroyedThisFrame = 0;
+        int maxThisFrame = Mathf.Max(1, maxTerrainCellsDestroyedPerFrame);
+
+        while (pendingTerrainCellsToDestroy.Count > 0 && destroyedThisFrame < maxThisFrame)
+        {
+            WorldTerrainCell terrainCell = pendingTerrainCellsToDestroy.Dequeue();
+
+            if (terrainCell != null)
+            {
+                Destroy(terrainCell.gameObject);
+            }
+
+            destroyedThisFrame++;
+        }
+
+        if (pendingTerrainCellsToDestroy.Count == 0 && terrainChangedDuringDestroyQueue)
+        {
+            terrainChangedDuringDestroyQueue = false;
+            OnTerrainCellsChanged?.Invoke();
+        }
     }
 
     private void EnsureSplatmapBuilder()
@@ -607,6 +654,11 @@ public class WorldTerrainGenerationController : MonoBehaviour
         if (maxCellsLoadedPerFrame < 1)
         {
             maxCellsLoadedPerFrame = 1;
+        }
+
+        if (maxTerrainCellsDestroyedPerFrame < 1)
+        {
+            maxTerrainCellsDestroyedPerFrame = 1;
         }
 
         if (updateInterval <= 0f)

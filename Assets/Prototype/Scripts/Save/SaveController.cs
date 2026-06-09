@@ -124,7 +124,7 @@ public class SaveController : MonoBehaviour
     }
 
     private void RemoveNodes(List<string> destroyedNodeIds)
-    {
+    {   
         if (destroyedNodeIds == null || destroyedNodeIds.Count == 0) return;
         worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
     }

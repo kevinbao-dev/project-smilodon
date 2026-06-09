@@ -43,6 +43,12 @@ public class CollectableInteractable : Interactable
 
     public void InitializeRuntimeCollectable(string generatedItemId)
     {
+        // Unregister the old ID if this object was recycled from the pool
+        if (worldCollectableInteractableManager != null && !string.IsNullOrEmpty(itemId))
+        {
+            worldCollectableInteractableManager.UnregisterCollectable(this);
+        }
+        
         if (!string.IsNullOrWhiteSpace(generatedItemId))
         {
             itemId = generatedItemId;
@@ -52,6 +58,8 @@ public class CollectableInteractable : Interactable
         {
             quantity = 1;
         }
+
+        RegisterWithWorldManager();
     }
 
     private void RegisterWithWorldManager()
@@ -85,7 +93,8 @@ public class CollectableInteractable : Interactable
                 worldCollectableInteractableManager.MarkCollected(this);
             }
 
-            Destroy(gameObject);
+            // POOLING FIX: Deactivate instead of destroying
+            gameObject.SetActive(false);
 
             displayText = quantity > 1
                 ? $"Gathered {itemData.itemName} x{quantity}"

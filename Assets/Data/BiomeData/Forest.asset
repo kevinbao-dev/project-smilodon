@@ -16,14 +16,20 @@ MonoBehaviour:
   displayName: Forest
   description: 
   biomeLevel: 2
-  riverPresence: 0.192
-  riverWidthMultiplier: 0
-  riverDepthMultiplier: 0
-  groundColor: {r: 0.3737285, g: 0.4811321, b: 0.03404236, a: 1}
-  groundMaterial: {fileID: 2100000, guid: 090ea98c22f5c164e88b299bb20ddf8d, type: 2}
   terrainSplatLayerIndex: 2
-  splatNoiseInfluence: 0.15
-  discoveryMessage: Forest
+  groundColor: {r: 0.3737285, g: 0.4811321, b: 0.03404236, a: 1}
+  allowsLakes: 1
+  lakeThreshold: 0.85
+  lakeDepth: 5
+  baseHeight: 5
+  heightMultiplier: 5
+  octaves: 4
+  lacunarity: 2
+  persistence: 0.5
+  baseNoiseScale: 0.005
+  flattenNearSpawn: 0
+  flattenNearSpawnRadius: 20
+  flattenNearSpawnBlendRadius: 35
   creatureSpawnEntries: []
   resourceSpawnEntries:
   - resourceSpawnId: tree_001
@@ -59,17 +65,4 @@ MonoBehaviour:
     foliageTypeIndex: 0
     foliageSpacing: 0
     allowedZone: 0
-  baseHeight: 0
-  heightMultiplier: 1
-  heightNoiseScale: 0.0025
-  detailNoiseStrength: 0.02
-  detailNoiseScale: 0.04
-  roughness: 0.35
-  flattenNearSpawn: 0
-  flattenNearSpawnRadius: 20
-  flattenNearSpawnBlendRadius: 35
-  maxWalkableSlope: 40
-  terrainHeightOffset: 0
-  terrainHeightMultiplier: 1
-  terrainRoughnessMultiplier: 0.9
-  terrainDetailStrengthMultiplier: 0.9
+  discoveryMessage: Forest

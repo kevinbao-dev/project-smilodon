@@ -16,20 +16,20 @@ MonoBehaviour:
   displayName: Mountains
   description: 
   biomeLevel: 4
-  groundColor: {r: 1, g: 1, b: 1, a: 1}
-  groundMaterial: {fileID: 2100000, guid: bc3043390ca4fd9408045bf3f1ee2cb2, type: 2}
   terrainSplatLayerIndex: 4
-  splatNoiseInfluence: 0.15
-  discoveryMessage: Mountains
-  creatureSpawnEntries: []
-  resourceSpawnEntries: []
-  baseHeight: 0
-  heightMultiplier: 0
-  heightNoiseScale: 0.025
-  detailNoiseStrength: 0
-  detailNoiseScale: 0.08
-  roughness: 1
+  groundColor: {r: 1, g: 1, b: 1, a: 1}
+  allowsLakes: 1
+  lakeThreshold: 0.85
+  lakeDepth: 5
+  baseHeight: 15
+  heightMultiplier: 45
+  octaves: 5
+  lacunarity: 2
+  persistence: 0.5
+  baseNoiseScale: 0.005
   flattenNearSpawn: 0
   flattenNearSpawnRadius: 20
   flattenNearSpawnBlendRadius: 35
-  maxWalkableSlope: 35
+  creatureSpawnEntries: []
+  resourceSpawnEntries: []
+  discoveryMessage: Mountains

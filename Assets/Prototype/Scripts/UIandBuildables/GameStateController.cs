@@ -13,6 +13,7 @@ public class GameStateController : MonoBehaviour
     [SerializeField] private PlayerInventoryUI playerInventoryUI;
     [SerializeField] private PauseMenuUI pauseMenuUI;
     [SerializeField] private TMP_Text displayStateText;
+    [SerializeField] private WorldMapUI worldMapUI;
 
     [Header("Player Equipment")]
     [SerializeField] private PlayerEquipment playerEquipment;
@@ -84,6 +85,11 @@ public class GameStateController : MonoBehaviour
         if (playerInputActions.Player.RightClick.triggered)
         {
             HandleRightClickPressed();
+        }
+
+        if (playerInputActions.Player.Map.triggered)
+        {
+            HandleMapPressed();
         }
     }
 
@@ -168,8 +174,7 @@ public class GameStateController : MonoBehaviour
                 break;
 
             case GameState.MapOpen:
-                // TODO: Close map properly.
-                ReturnToGameplay();
+                RequestCloseMap();
                 break;
         }
     }
@@ -202,6 +207,20 @@ public class GameStateController : MonoBehaviour
 
             case GameState.BuildCatalog:
                 RequestCloseBuildCatalog();
+                break;
+        }
+    }
+
+    public void HandleMapPressed()
+    {
+        switch (CurrentState)
+        {
+            case GameState.Playing:
+                RequestOpenMap();
+                break;
+
+            case GameState.MapOpen:
+                RequestCloseMap();
                 break;
         }
     }
@@ -275,6 +294,36 @@ public class GameStateController : MonoBehaviour
         if (pauseMenuUI != null)
         {
             pauseMenuUI.ClosePauseMenu();
+        }
+
+        ReturnToGameplay();
+    }
+
+    public void RequestOpenMap()
+    {
+        if (CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        if (worldMapUI != null)
+        {
+            worldMapUI.OpenMap();
+        }
+
+        SetState(GameState.MapOpen);
+    }
+
+    public void RequestCloseMap()
+    {
+        if (CurrentState != GameState.MapOpen)
+        {
+            return;
+        }
+
+        if (worldMapUI != null)
+        {
+            worldMapUI.CloseMap();
         }
 
         ReturnToGameplay();

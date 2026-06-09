@@ -60,6 +60,12 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     public void InitializeRuntimeNode(string generatedNodeId)
     {
+        // TYPO FIX: Changed itemId to nodeId
+        if (worldResourceNodeManager != null && !string.IsNullOrEmpty(nodeId))
+        {
+            worldResourceNodeManager.UnregisterNode(this);
+        }
+
         if (!string.IsNullOrWhiteSpace(generatedNodeId))
         {
             nodeId = generatedNodeId;
@@ -71,6 +77,15 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         }
 
         isDestroyed = false;
+        
+        // Re-enable collider in case it was disabled during previous destruction
+        Collider nodeCollider = GetComponent<Collider>();
+        if (nodeCollider != null)
+        {
+            nodeCollider.enabled = true;
+        }
+
+        RegisterWithWorldManager();
     }
 
     private void RegisterWithWorldManager()
@@ -163,6 +178,12 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
         if (isDestroyed) return;
 
         isDestroyed = true;
+        
+        Collider nodeCollider = GetComponent<Collider>();
+        if (nodeCollider != null)
+        {
+            nodeCollider.enabled = false;
+        }
 
         if (itemDropper != null && resourceNodeData != null && resourceNodeData.drops != null)
         {
@@ -174,7 +195,8 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
             worldResourceNodeManager.MarkDestroyed(this);
         }
 
-        Destroy(gameObject);
+        // POOLING FIX: Deactivate instead of destroying
+        gameObject.SetActive(false);
     }
 
     private void DisplayDamage(string damage = "0")

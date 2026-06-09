@@ -16,14 +16,20 @@ MonoBehaviour:
   displayName: Grasslands
   description: 
   biomeLevel: 1
-  riverPresence: 0.85
-  riverWidthMultiplier: 0.436
-  riverDepthMultiplier: 1.351
-  groundColor: {r: 0.6936587, g: 0.9150943, b: 0.33236915, a: 1}
-  groundMaterial: {fileID: 2100000, guid: b4a7b4f50b1013f47b238ebe806e320f, type: 2}
   terrainSplatLayerIndex: 1
-  splatNoiseInfluence: 0.15
-  discoveryMessage: Grasslands
+  groundColor: {r: 0.5451425, g: 1, b: 0.48584908, a: 1}
+  allowsLakes: 1
+  lakeThreshold: 0.85
+  lakeDepth: 5
+  baseHeight: 4
+  heightMultiplier: 20
+  octaves: 3
+  lacunarity: 2
+  persistence: 0.3
+  baseNoiseScale: 0.005
+  flattenNearSpawn: 1
+  flattenNearSpawnRadius: 20
+  flattenNearSpawnBlendRadius: 35
   creatureSpawnEntries:
   - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
     spawnWeight: 50
@@ -72,67 +78,45 @@ MonoBehaviour:
     resourcePrefab: {fileID: 1130392368877672, guid: ee02185964025f6418a44efdda510ee7, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
-    maxPerCell: 3
+    maxPerCell: 5
     minDistanceFromCellEdge: 2
     groundOffset: -0.05
     isFoliage: 0
     foliageTypeIndex: 0
-    foliageSpacing: 1.5
+    foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: birch_2
     resourcePrefab: {fileID: 1756402572416146, guid: dc83a73e856572842a71b117c767290f, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
-    maxPerCell: 3
+    maxPerCell: 5
     minDistanceFromCellEdge: 2
     groundOffset: -0.05
     isFoliage: 0
     foliageTypeIndex: 0
-    foliageSpacing: 1.5
+    foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: birch_3
     resourcePrefab: {fileID: 1777461590549580, guid: 98e13c9b3cbc63549862dfce95c0e2f1, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
-    maxPerCell: 3
+    maxPerCell: 5
     minDistanceFromCellEdge: 2
     groundOffset: -0.05
     isFoliage: 0
     foliageTypeIndex: 0
-    foliageSpacing: 1.5
+    foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: birch_4
     resourcePrefab: {fileID: 1809296932901464, guid: 5b7d75e8a2906ff40b540f6e561ba551, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
-    maxPerCell: 3
+    maxPerCell: 5
     minDistanceFromCellEdge: 2
     groundOffset: -0.05
     isFoliage: 0
     foliageTypeIndex: 0
-    foliageSpacing: 1.5
-    allowedZone: 0
-  - resourceSpawnId: grass_01
-    resourcePrefab: {fileID: 1517068201192904, guid: 03dee11af9218d14f81e6c3bf2d4eab1, type: 3}
-    cellSpawnChance: 1
-    minPerCell: 0
-    maxPerCell: 0
-    minDistanceFromCellEdge: 0
-    groundOffset: 0
-    isFoliage: 1
-    foliageTypeIndex: 0
-    foliageSpacing: 8
-    allowedZone: 0
-  - resourceSpawnId: grass_tall_01
-    resourcePrefab: {fileID: 5220026605064631487, guid: d975af31760571549ae9de1108b22416, type: 3}
-    cellSpawnChance: 1
-    minPerCell: 0
-    maxPerCell: 0
-    minDistanceFromCellEdge: 0
-    groundOffset: 0
-    isFoliage: 1
-    foliageTypeIndex: 1
-    foliageSpacing: 5
+    foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: lilypad_01
     resourcePrefab: {fileID: 8504870018549469485, guid: 72718a7dd962bbd419b2cb9d4dddf7ce, type: 3}
@@ -142,7 +126,7 @@ MonoBehaviour:
     minDistanceFromCellEdge: 0
     groundOffset: 0.1
     isFoliage: 1
-    foliageTypeIndex: 3
+    foliageTypeIndex: 0
     foliageSpacing: 5
     allowedZone: 2
   - resourceSpawnId: lilypad_02
@@ -153,7 +137,7 @@ MonoBehaviour:
     minDistanceFromCellEdge: 0
     groundOffset: 0.1
     isFoliage: 1
-    foliageTypeIndex: 4
+    foliageTypeIndex: 1
     foliageSpacing: 9
     allowedZone: 2
   - resourceSpawnId: reeds_01
@@ -164,20 +148,18 @@ MonoBehaviour:
     minDistanceFromCellEdge: 0
     groundOffset: 0
     isFoliage: 1
-    foliageTypeIndex: 5
+    foliageTypeIndex: 2
     foliageSpacing: 10
     allowedZone: 1
-  baseHeight: 3
-  heightMultiplier: 3
-  heightNoiseScale: 0.01
-  detailNoiseStrength: 0.1
-  detailNoiseScale: 0.1
-  roughness: 1
-  flattenNearSpawn: 1
-  flattenNearSpawnRadius: 20
-  flattenNearSpawnBlendRadius: 35
-  maxWalkableSlope: 35
-  terrainHeightOffset: -1.5
-  terrainHeightMultiplier: 0.8
-  terrainRoughnessMultiplier: 0.75
-  terrainDetailStrengthMultiplier: 0.5
+  - resourceSpawnId: grass_01
+    resourcePrefab: {fileID: 0}
+    cellSpawnChance: 1
+    minPerCell: 0
+    maxPerCell: 0
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 1
+    foliageTypeIndex: 3
+    foliageSpacing: 0.5
+    allowedZone: 0
+  discoveryMessage: Grasslands

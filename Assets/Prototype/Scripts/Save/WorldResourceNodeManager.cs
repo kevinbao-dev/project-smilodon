@@ -12,7 +12,7 @@ public class WorldResourceNodeManager : MonoBehaviour
         {
             return false;
         }
-
+        if (destroyedNodeIds.Contains(nodeId)) Debug.Log($"IsDestroyed: id={nodeId}, result={destroyedNodeIds.Contains(nodeId)}");
         return destroyedNodeIds.Contains(nodeId);
     }
 
@@ -37,7 +37,9 @@ public class WorldResourceNodeManager : MonoBehaviour
 
         if (destroyedNodeIds.Contains(node.NodeId))
         {
-            Destroy(node.gameObject);
+            // Change Destroy to SetActive(false)
+            Debug.Log($"Node {node.NodeId} found in destroyed list! Deactivating.");
+            node.gameObject.SetActive(false);
             return;
         }
 
@@ -65,18 +67,7 @@ public class WorldResourceNodeManager : MonoBehaviour
         foreach (string id in destroyedIds)
         {
             if (string.IsNullOrWhiteSpace(id)) continue;
-
             destroyedNodeIds.Add(id);
-
-            if (nodesDict.TryGetValue(id, out ResourceNodeInteractable node))
-            {
-                if (node != null)
-                {
-                    Destroy(node.gameObject);
-                }
-
-                nodesDict.Remove(id);
-            }
         }
     }
 }

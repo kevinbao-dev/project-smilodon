@@ -49,8 +49,7 @@ Shader "Smilodon/Terrain/Splat8_URP"
             #pragma vertex vert
             #pragma fragment frag
 
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _SHADOWS_SOFT
             #pragma multi_compile_fog
 
@@ -71,6 +70,7 @@ Shader "Smilodon/Terrain/Splat8_URP"
                 float3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 float fogCoord : TEXCOORD3;
+                // REMOVED: shadowCoord from struct to handle per-pixel
             };
 
             CBUFFER_START(UnityPerMaterial)
@@ -147,21 +147,11 @@ Shader "Smilodon/Terrain/Splat8_URP"
 
             half4 frag(Varyings input) : SV_Target
             {
-                float4 control0 = SAMPLE_TEXTURE2D(
-                    _Control0,
-                    sampler_Control0,
-                    input.uv
-                );
+                float4 control0 = SAMPLE_TEXTURE2D(_Control0, sampler_Control0, input.uv);
+                float4 control1 = SAMPLE_TEXTURE2D(_Control1, sampler_Control1, input.uv);
 
-                float4 control1 = SAMPLE_TEXTURE2D(
-                    _Control1,
-                    sampler_Control1,
-                    input.uv
-                );
-
-                float total =
-                    control0.r + control0.g + control0.b + control0.a +
-                    control1.r + control1.g + control1.b + control1.a;
+                float total = control0.r + control0.g + control0.b + control0.a +
+                              control1.r + control1.g + control1.b + control1.a;
 
                 if (total <= 0.0001)
                 {
@@ -176,53 +166,14 @@ Shader "Smilodon/Terrain/Splat8_URP"
 
                 float2 worldXZ = input.positionWS.xz;
 
-                half4 layer0 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer0, sampler_Layer0),
-                    worldXZ,
-                    _Layer0Tiling
-                );
-
-                half4 layer1 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer1, sampler_Layer1),
-                    worldXZ,
-                    _Layer1Tiling
-                );
-
-                half4 layer2 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer2, sampler_Layer2),
-                    worldXZ,
-                    _Layer2Tiling
-                );
-
-                half4 layer3 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer3, sampler_Layer3),
-                    worldXZ,
-                    _Layer3Tiling
-                );
-
-                half4 layer4 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer4, sampler_Layer4),
-                    worldXZ,
-                    _Layer4Tiling
-                );
-
-                half4 layer5 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer5, sampler_Layer5),
-                    worldXZ,
-                    _Layer5Tiling
-                );
-
-                half4 layer6 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer6, sampler_Layer6),
-                    worldXZ,
-                    _Layer6Tiling
-                );
-
-                half4 layer7 = SampleTerrainLayer(
-                    TEXTURE2D_ARGS(_Layer7, sampler_Layer7),
-                    worldXZ,
-                    _Layer7Tiling
-                );
+                half4 layer0 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer0, sampler_Layer0), worldXZ, _Layer0Tiling);
+                half4 layer1 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer1, sampler_Layer1), worldXZ, _Layer1Tiling);
+                half4 layer2 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer2, sampler_Layer2), worldXZ, _Layer2Tiling);
+                half4 layer3 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer3, sampler_Layer3), worldXZ, _Layer3Tiling);
+                half4 layer4 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer4, sampler_Layer4), worldXZ, _Layer4Tiling);
+                half4 layer5 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer5, sampler_Layer5), worldXZ, _Layer5Tiling);
+                half4 layer6 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer6, sampler_Layer6), worldXZ, _Layer6Tiling);
+                half4 layer7 = SampleTerrainLayer(TEXTURE2D_ARGS(_Layer7, sampler_Layer7), worldXZ, _Layer7Tiling);
 
                 half4 terrainColor =
                     layer0 * control0.r +
@@ -238,11 +189,19 @@ Shader "Smilodon/Terrain/Splat8_URP"
 
                 float3 normalWS = normalize(input.normalWS);
 
-                Light mainLight = GetMainLight();
+                // --- SHADOW FIX START ---
+                // Calculate shadow coordinates per-pixel instead of per-vertex
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
+                // --- SHADOW FIX END ---
+
                 float lightAmount = saturate(dot(normalWS, mainLight.direction));
+                float shadow = mainLight.shadowAttenuation;
 
                 float3 ambient = SampleSH(normalWS);
-                float3 litColor = terrainColor.rgb * (ambient + mainLight.color * lightAmount);
+                float3 directLight = mainLight.color * lightAmount * shadow;
+
+                float3 litColor = terrainColor.rgb * (ambient + directLight);
 
                 litColor = MixFog(litColor, input.fogCoord);
 
@@ -281,10 +240,8 @@ Shader "Smilodon/Terrain/Splat8_URP"
             Varyings vert(Attributes input)
             {
                 Varyings output;
-
                 VertexPositionInputs positionInputs = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = positionInputs.positionCS;
-
                 return output;
             }
 

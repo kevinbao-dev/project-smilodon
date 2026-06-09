@@ -37,7 +37,9 @@ public class WorldCollectableInteractableManager : MonoBehaviour
 
         if (collectedIds.Contains(collectable.ItemId))
         {
-            Destroy(collectable.gameObject);
+            // Change Destroy to SetActive(false) so it can be safely returned to the pool later
+            Debug.Log($"collectable {collectable.ItemId} found in collected list! Deactivating.");
+            collectable.gameObject.SetActive(false);
             return;
         }
 

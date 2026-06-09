@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.9716981, g: 0.87531376, b: 0.36209506, a: 1}
-  m_FogMode: 3
-  m_FogDensity: 0.005
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.7264151, g: 0.561927, b: 0.35978106, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_FogColor: {r: 0.7048772, g: 0.89872295, b: 0.9056604, a: 1}
+  m_FogMode: 2
+  m_FogDensity: 0.003
+  m_LinearFogStart: 120
+  m_LinearFogEnd: 400
+  m_AmbientSkyColor: {r: 0.4669811, g: 1, b: 0.96460515, a: 1}
+  m_AmbientEquatorColor: {r: 0.8443396, g: 1, b: 0.90653276, a: 1}
+  m_AmbientGroundColor: {r: 0.18867922, g: 0.160496, b: 0.10412957, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -93,7 +93,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 20201, guid: 0000000000000000f000000000000000, type: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: 32ed6e6593b826242a8989e5b97878f3, type: 2}
   m_LightingSettings: {fileID: 0}
 --- !u!196 &4
 NavMeshSettings:
@@ -2126,26 +2126,23 @@ MonoBehaviour:
   playerTransform: {fileID: 9048209502957945111}
   worldGenerationController: {fileID: 376918529}
   terrainGenerationController: {fileID: 1482855189}
-  worldResourceNodeManager: {fileID: 1107655996}
-  worldCollectableInteractableManager: {fileID: 28571040}
-  worldFoliageManager: {fileID: 822086047}
-  activeCellRadius: 2
-  updateInterval: 1
-  maxCellsLoadedPerFrame: 1
-  initialRefreshFallbackDelay: 1
-  logCellStreaming: 0
-  maxPlacementAttemptsPerResource: 8
-  overlapCheckLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  overlapCheckRadius: 1.25
+  worldCollectableManager: {fileID: 28571040}
+  worldNodeManager: {fileID: 1107655996}
   terrainLayerMask:
     serializedVersion: 2
     m_Bits: 16384
-  rejectSteepTerrain: 0
-  maxTerrainSlopeAngle: 35
-  alignToTerrainNormal: 0
   spawnedResourceParent: {fileID: 1264771627}
+  enableDiagnostics: 0
+  disableFoliage: 0
+  logThresholdMs: 0.5
+  activeCellRadius: 3
+  unloadBufferRadius: 2
+  updateInterval: 1
+  maxCellsLoadedPerFrame: 1
+  maxAttemptsPerFrame: 50
+  maxPlacementAttemptsPerResource: 8
+  rejectSteepTerrain: 0
+  steepnessThreshold: 0.7
 --- !u!1 &117871838
 GameObject:
   m_ObjectHideFlags: 0
@@ -4080,6 +4077,7 @@ MonoBehaviour:
   playerInventoryUI: {fileID: 9048209502957945104}
   pauseMenuUI: {fileID: 1602826505}
   displayStateText: {fileID: 1125245330}
+  worldMapUI: {fileID: 1747647542}
   playerEquipment: {fileID: 9048209502957945110}
   saveController: {fileID: 1633669505}
 --- !u!1 &206074130
@@ -5061,6 +5059,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 276199210}
   m_CullTransparentMesh: 1
+--- !u!1 &276285772
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 276285773}
+  - component: {fileID: 276285774}
+  m_Layer: 0
+  m_Name: WorldFoliageStreamingController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &276285773
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 276285772}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2115043670}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &276285774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 276285772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dc0fff8c9e9075419417648a018b00b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldFoliageStreamingController
+  playerTransform: {fileID: 9048209502957945111}
+  worldGenController: {fileID: 0}
+  terrainGenController: {fileID: 0}
+  foliageManager: {fileID: 822086047}
+  terrainLayerMask:
+    m_Bits: 16384
+  foliagePatchSize: 20
+  activeFoliageRadius: 30
+  unloadBufferRadius: 25
+  updateInterval: 0.25
+  maxPatchesGeneratedPerUpdate: 2
+  maxSamplesPerFrame: 750
+  rejectSteepTerrain: 1
+  steepnessThreshold: 0.7
+  lastPlayerCell: {x: -2147483648, y: -2147483648}
 --- !u!1 &276822838
 GameObject:
   m_ObjectHideFlags: 0
@@ -6358,85 +6415,61 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldGenerationController
   spawnPoint: {fileID: 66332521}
-  worldSeed: 2
+  worldSeed: 9389
   cellSize: 40
-  globalBaseHeight: 5
-  globalHeightMultiplier: 5
-  globalHeightNoiseScale: 0.0025
-  globalRoughness: 0.4
-  globalDetailNoiseStrength: 0.02
-  globalDetailNoiseScale: 0.04
-  useBlendedTerrainHeightQueries: 1
-  terrainHeightQueryBlendRadius: 10
+  globalWaterLevel: 0
+  biomeGridSize: 600
+  biomeWarpStrength: 150
+  biomeWarpScale: 0.005
+  globalLakeNoiseScale: 0.008
+  lakeShoreBlendDistance: 0.03
   biomeZones:
   - zoneName: Inner Lands
-    minDistanceFromSpawn: 120
-    maxDistanceFromSpawn: 350
+    minDistanceFromSpawn: 100
+    maxDistanceFromSpawn: 500
     possibleBiomes:
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
-      weight: 85
-    - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
-      weight: 15
+      weight: 100
   - zoneName: Middle Lands
-    minDistanceFromSpawn: 350
-    maxDistanceFromSpawn: 650
+    minDistanceFromSpawn: 500
+    maxDistanceFromSpawn: 1000
     possibleBiomes:
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
       weight: 25
     - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
-      weight: 55
+      weight: 75
+  - zoneName: Middle Lands Transition
+    minDistanceFromSpawn: 1000
+    maxDistanceFromSpawn: 1400
+    possibleBiomes:
+    - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
+      weight: 25
+    - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
+      weight: 50
     - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
-      weight: 20
+      weight: 25
   - zoneName: Outer Lands
-    minDistanceFromSpawn: 650
-    maxDistanceFromSpawn: 850
-    possibleBiomes: []
-  - zoneName: Mountain Edge
-    minDistanceFromSpawn: 400
-    maxDistanceFromSpawn: 600
+    minDistanceFromSpawn: 1400
+    maxDistanceFromSpawn: 2400
     possibleBiomes:
+    - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
+      weight: 70
+    - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
+      weight: 20
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
-      weight: 15
-    - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
-      weight: 25
-    - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
-      weight: 60
+      weight: 10
   - zoneName: Mountain Edge
-    minDistanceFromSpawn: 400
-    maxDistanceFromSpawn: 600
+    minDistanceFromSpawn: 2400
+    maxDistanceFromSpawn: 2800
     possibleBiomes:
-    - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
-      weight: 15
-    - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
-      weight: 25
     - biome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
-      weight: 55
-    - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
-      weight: 5
-  useBiomeBorderNoise: 1
-  biomeNoiseScale: 0.003
-  biomeBorderNoiseStrength: 40
-  generateRivers: 1
-  riverNoiseScale: 0.0008
-  riverWidth: 0.035
-  riverDepth: 5
-  globalWaterLevel: 0
-  riverWarpScale: 0.01
-  riverWarpStrength: 30
-  riverFlatBottomZone: 0.224
-  riverBedDepthBelowWater: 1
-  islandRadius: 1000
-  mountainBorderStartRadius: 850
-  spawnSafeRadius: 120
+      weight: 100
+  spawnSafeRadius: 100
+  islandRadius: 3000
   spawnBiome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
+  oceanBiome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
+  mountainBorderStartRadius: 2800
   mountainBorderBiome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
-  oceanBiome: {fileID: 0}
-  useVoronoiRegions: 1
-  regionCount: 45
-  minRegionDistanceFromSpawn: 140
-  regionEdgeNoiseStrength: 25
-  regionEdgeNoiseScale: 0.015
-  nearestRegionSearchCount: 4
 --- !u!1001 &378187783
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6540,7 +6573,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &391560230
 GameObject:
   m_ObjectHideFlags: 0
@@ -7016,13 +7053,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.12607859, y: -0.2566048, z: 0.03378265, w: 0.9576622}
+  m_LocalRotation: {x: 0.29357782, y: 0.20642212, z: -0.06508463, w: 0.9311101}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 789582155}
-  m_LocalEulerAnglesHint: {x: 15, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 35, y: 25, z: 0}
 --- !u!114 &410087042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8331,7 +8368,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &482117693
 GameObject:
   m_ObjectHideFlags: 0
@@ -10595,6 +10636,82 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6ccad794e65699c449b6c9f20d778149, type: 3}
+--- !u!1 &591387871
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 591387872}
+  - component: {fileID: 591387874}
+  - component: {fileID: 591387873}
+  m_Layer: 5
+  m_Name: MapContainer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &591387872
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591387871}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 10, y: 9, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2032027505}
+  m_Father: {fileID: 792736002}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &591387873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591387871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.7058824, g: 0.60784316, b: 0.43529412, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &591387874
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591387871}
+  m_CullTransparentMesh: 1
 --- !u!1 &599911201
 GameObject:
   m_ObjectHideFlags: 0
@@ -11125,7 +11242,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.000076293945, y: -0.000041886487}
+  m_AnchoredPosition: {x: -0.000076293945, y: -0.000017880831}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &624636282
@@ -13363,7 +13480,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &754258032
 GameObject:
   m_ObjectHideFlags: 0
@@ -14114,6 +14235,7 @@ RectTransform:
   - {fileID: 978619598}
   - {fileID: 1983187763}
   - {fileID: 176014729}
+  - {fileID: 591387872}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -14798,39 +14920,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 822086045}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b902e92ef67a04a4e8bb6d6a0a6fc719, type: 3}
+  m_Script: {fileID: 11500000, guid: 091099a229b08f64393a7c29298c1697, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldFoliageManager
   mainCamera: {fileID: 483990155}
   worldGenController: {fileID: 376918529}
   foliageTypes:
-  - name: grasslands_grass_01
-    mesh: {fileID: -7955144135522058043, guid: a63c15d620397a046bfe4634671f5fbe, type: 3}
-    material: {fileID: 2100000, guid: eda6dccd9f725b14ab0c77266ee42429, type: 2}
-    shadowCastingMode: 0
-    receiveShadows: 0
-  - name: grasslands_grass_tall_03
-    mesh: {fileID: 4462692036897443310, guid: 5c02ecb51387dc945a8eee97ba9b107d, type: 3}
-    material: {fileID: 2100000, guid: eda6dccd9f725b14ab0c77266ee42429, type: 2}
-    shadowCastingMode: 0
-    receiveShadows: 0
-  - name: grasslands_lilypads_01
-    mesh: {fileID: -5558203189591878311, guid: d6de9f7bea25de344aa2e91fc0e23067, type: 3}
-    material: {fileID: 2100000, guid: b72e16591230315448c77c827b522ae1, type: 2}
-    shadowCastingMode: 0
-    receiveShadows: 0
-  - name: grasslands_lilypads_02
-    mesh: {fileID: -7927174535032274623, guid: 27c02e5b18831e445bfe5f30a7acf39d, type: 3}
-    material: {fileID: 2100000, guid: b72e16591230315448c77c827b522ae1, type: 2}
-    shadowCastingMode: 0
-    receiveShadows: 0
-  - name: grasslands_reeds_01
-    mesh: {fileID: 4300000, guid: 3665c5ed8ec3933439f89202cc837da2, type: 3}
-    material: {fileID: 2100000, guid: eda6dccd9f725b14ab0c77266ee42429, type: 2}
-    shadowCastingMode: 0
-    receiveShadows: 0
+  - name: grass_01
+    mesh: {fileID: 4300000, guid: 4d3cb054bff4ce2499b4b139a9904680, type: 2}
+    material: {fileID: -876546973899608171, guid: ebb1c9a6275cbdf44b3db842288e1e0d, type: 3}
   maxFoliageDrawDistance: 80
-  verticalBoundsPadding: 500
+  boundsVerticalExpansion: 1000
 --- !u!1001 &829908061
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16238,7 +16338,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1001 &878321747
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20762,7 +20866,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &1103462858
 GameObject:
   m_ObjectHideFlags: 0
@@ -21092,7 +21200,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &1107655995
 GameObject:
   m_ObjectHideFlags: 0
@@ -22326,6 +22438,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1747647540}
   - {fileID: 2115043670}
   - {fileID: 1252693233}
   - {fileID: 775264033}
@@ -28222,13 +28335,14 @@ MonoBehaviour:
   terrainCellParent: {fileID: 501247578}
   terrainSplatMapSettings: {fileID: 11400000, guid: 76d651782215ff248a68d37798a157d7, type: 2}
   splatmapBuilder: {fileID: 553374762}
-  activeCellRadius: 2
+  activeCellRadius: 5
   verticesPerLine: 32
   textureScale: 10
   updateInterval: 0.1
   immediateSafetyRadius: 0
-  unloadBufferRadius: 1
+  unloadBufferRadius: 2
   maxCellsLoadedPerFrame: 1
+  maxTerrainCellsDestroyedPerFrame: 1
   logCellStreaming: 0
   biomeHeightBlendRadius: 10
 --- !u!1 &1485313357
@@ -31824,7 +31938,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1001 &1717831165
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32614,6 +32732,68 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 5117452603717976740, guid: a475484d182aa5b4fb51fba3d3e6ec6e, type: 3}
   m_PrefabInstance: {fileID: 838020535}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1747647539
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1747647540}
+  - component: {fileID: 1747647542}
+  - component: {fileID: 1747647541}
+  m_Layer: 0
+  m_Name: WorldMapController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1747647540
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747647539}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1178835108}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1747647541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747647539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80e3c1ac4622c56489afcc68bce52f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldMapController
+  worldGen: {fileID: 376918529}
+  mapDisplay: {fileID: 2032027506}
+  mapResolution: 512
+  mapWorldSize: 6000
+--- !u!114 &1747647542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747647539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e1c0e245ac70e0418f6f55102e55cc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldMapUI
+  mapContainer: {fileID: 591387871}
 --- !u!224 &1750339972 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5117452603717976740, guid: a475484d182aa5b4fb51fba3d3e6ec6e, type: 3}
@@ -35505,7 +35685,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!224 &1935499488 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4089007566211825115, guid: 6ccad794e65699c449b6c9f20d778149, type: 3}
@@ -36064,6 +36248,9 @@ MonoBehaviour:
   minimumSecondsBetweenBuilds: 0.75
   useAsyncRebuild: 1
   logBuilds: 1
+  isBuilding: 0
+  rebuildRequestedWhileBuilding: 0
+  lastBuildTime: -999
 --- !u!114 &1980700287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37043,6 +37230,78 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2020778081}
   m_CullTransparentMesh: 1
+--- !u!1 &2032027504
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2032027505}
+  - component: {fileID: 2032027507}
+  - component: {fileID: 2032027506}
+  m_Layer: 5
+  m_Name: WorldMapImage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2032027505
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032027504}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 591387872}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2032027506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032027504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Texture: {fileID: 0}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+--- !u!222 &2032027507
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032027504}
+  m_CullTransparentMesh: 1
 --- !u!1 &2032516169
 GameObject:
   m_ObjectHideFlags: 0
@@ -37937,7 +38196,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
   dropRadius: 1
   maxStackPerDrop: 1
-  spawnHeightOffset: 0
+  raycastStartHeight: 5
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  surfacePadding: 0.25
 --- !u!1 &2084812518
 GameObject:
   m_ObjectHideFlags: 0
@@ -38794,6 +39057,7 @@ Transform:
   - {fileID: 117206602}
   - {fileID: 822086046}
   - {fileID: 553374761}
+  - {fileID: 276285773}
   m_Father: {fileID: 1178835108}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2116349590
