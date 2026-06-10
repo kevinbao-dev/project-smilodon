@@ -87,15 +87,4 @@ public class DebugTimeUI : MonoBehaviour
                          $"Profile: {currentProfileName}\n" +
                          $"Weather: {currentGlobalWeather}";
     }
-
-    private void Update()
-    {
-        if (weatherManager == null) return;
-
-        // Press Z, X, C, V to force a weather state override
-        if (Input.GetKeyDown(KeyCode.Z)) weatherManager.SetGlobalWeather(GlobalWeatherState.Clear);
-        if (Input.GetKeyDown(KeyCode.X)) weatherManager.SetGlobalWeather(GlobalWeatherState.Overcast);
-        if (Input.GetKeyDown(KeyCode.C)) weatherManager.SetGlobalWeather(GlobalWeatherState.Precipitation);
-        if (Input.GetKeyDown(KeyCode.V)) weatherManager.SetGlobalWeather(GlobalWeatherState.SevereStorm);
-    }
 }
