@@ -288,15 +288,49 @@ public class WorldResourceGenerationController : MonoBehaviour
             if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 4000f, terrainLayerMask))
             {
                 if (rejectSteepTerrain && hit.normal.y < steepnessThreshold) continue;
-                if (entry.allowedZone == SpawnZone.LandOnly && worldGenerationController.IsInWater(hit.point)) continue;
+                if (!IsAllowedForZone(entry, hit.point)) continue;
 
-                spawnPosition = hit.point + (hit.normal * entry.groundOffset);
-                terrainNormal = hit.normal;
+                if (entry.allowedZone == SpawnZone.WaterOnly)
+                {
+                    spawnPosition = new Vector3(
+                        hit.point.x,
+                        worldGenerationController.GlobalWaterLevel + entry.groundOffset,
+                        hit.point.z
+                    );
+                    terrainNormal = Vector3.up;
+                }
+                else
+                {
+                    spawnPosition = hit.point + (hit.normal * entry.groundOffset);
+                    terrainNormal = hit.normal;
+                }
                 return true;
             }
         }
         return false;
     }
+
+    private bool IsAllowedForZone(ResourceSpawnEntry entry, Vector3 hitPoint)
+    {
+        bool isWater = worldGenerationController.IsInWater(hitPoint);
+        bool isBeach = worldGenerationController.IsOnBeach(hitPoint);
+
+        switch (entry.allowedZone)
+        {
+            case SpawnZone.LandOnly:
+                return !isWater;
+
+            case SpawnZone.WaterOnly:
+                return worldGenerationController.IsWaterSurfacePosition(hitPoint, 0.5f);
+
+            case SpawnZone.BeachOnly:
+                return isBeach;
+
+            default:
+                return true;
+        }
+    }
+
 
     private void UnloadCell(Vector2Int cellCoord)
     {   

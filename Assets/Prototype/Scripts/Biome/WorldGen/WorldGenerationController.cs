@@ -357,16 +357,26 @@ public class WorldGenerationController : MonoBehaviour
     public bool IsInWater(Vector3 worldPosition)
     {
         // No more river masks. If the raw terrain dips below water level, it's water.
-        return GetTerrainHeightRawAt(worldPosition) <= globalWaterLevel + 0.05f;
+        return GetGameplayTerrainHeightAt(worldPosition) <= globalWaterLevel;
+    }
+
+    public bool IsWaterSurfacePosition(Vector3 worldPosition, float minDepth = 0.5f)
+    {
+        return GetGameplayTerrainHeightAt(worldPosition) <= globalWaterLevel - minDepth;
     }
 
     public bool IsOnBeach(Vector3 worldPosition)
     {
-        if (IsInWater(worldPosition)) return false;
+        float height = GetGameplayTerrainHeightAt(worldPosition);
+        if (height < globalWaterLevel) return false;
         
         // If it's land, but it's within 1.5 units of the water level, we consider it a beach.
-        float height = GetTerrainHeightRawAt(worldPosition);
-        return height <= globalWaterLevel + 1.5f;
+        return height <= globalWaterLevel + 1f;
+    }
+
+    public float GetGameplayTerrainHeightAt(Vector3 worldPosition)
+    {
+        return GetExactMeshHeightAt(worldPosition);
     }
 
     // ----------------------------

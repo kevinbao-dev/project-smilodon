@@ -29,6 +29,9 @@ public class PlayerInventoryUI : MonoBehaviour
     [SerializeField] private GameStateController gameStateController;
     [SerializeField] private EquipmentPanelUI equipmentPanelUI;
     [SerializeField] private FoodController foodController;
+    
+    [Header("Personal Crafting")]
+    [SerializeField] private ItemTransactionSystem personalCraftingSystem;
 
     private PlayerInputActions playerInputActions;
     private bool isInventoryOpen;
@@ -89,6 +92,7 @@ public class PlayerInventoryUI : MonoBehaviour
         playerInventory.OnInventoryChanged += HandleInventoryChanged;
         playerInventory.OnHotbarSelectionChanged += HandleHotbarSelectionChanged;
         playerInventory.OnEquipmentChanged += HandleEquipmentChanged;
+        playerInputActions.Player.PersonalCrafting.performed += HandlePersonalCraftingPressed;
     }
 
     private void OnDisable()
@@ -97,6 +101,7 @@ public class PlayerInventoryUI : MonoBehaviour
         playerInventory.OnInventoryChanged -= HandleInventoryChanged;
         playerInventory.OnHotbarSelectionChanged -= HandleHotbarSelectionChanged;
         playerInventory.OnEquipmentChanged -= HandleEquipmentChanged;
+        playerInputActions.Player.PersonalCrafting.performed -= HandlePersonalCraftingPressed;
     }
     
     private void RefreshUI()
@@ -109,6 +114,33 @@ public class PlayerInventoryUI : MonoBehaviour
 
         if (storagePanelUI.gameObject.activeSelf) storagePanelUI.Refresh();
         if (transactionPanelUI.gameObject.activeSelf) transactionPanelUI.Refresh();
+    }
+
+    private void HandlePersonalCraftingPressed(InputAction.CallbackContext ctx)
+    {
+        // If the personal crafting panel is already the active view, request the GameStateController to close it.
+        // This syncs the overarching game state back to 'Playing' and will trigger CloseInventory() naturally.
+        if (transactionPanelUI.gameObject.activeSelf && activeTransactionSystem == personalCraftingSystem)
+        {
+            gameStateController.RequestCloseInventory();
+            return;
+        }
+
+        // If the inventory wasn't open at all, open the base UI first
+        if (!isInventoryOpen)
+        {
+            OpenInventory();
+        }
+        else
+        {
+            // If they had a storage box or another station open, clean those up before switching
+            CloseStorage();
+            CloseItemTransactionSystem(); 
+        }
+
+        // Inject the player's personal crafting system into the UI.
+        // (This already safely calls gameStateController.HandleInventoryPressed() inside it!)
+        OpenItemTransactionSystem(personalCraftingSystem);
     }
 
     private void SetInventoryCursor()

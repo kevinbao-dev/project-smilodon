@@ -20,16 +20,16 @@ MonoBehaviour:
   groundColor: {r: 0.5451425, g: 1, b: 0.48584908, a: 1}
   allowsLakes: 1
   lakeThreshold: 0.85
-  lakeDepth: 5
-  baseHeight: 4
-  heightMultiplier: 20
+  lakeDepth: 10
+  baseHeight: 10
+  heightMultiplier: 18
   octaves: 3
   lacunarity: 2
   persistence: 0.3
   baseNoiseScale: 0.005
   flattenNearSpawn: 1
-  flattenNearSpawnRadius: 20
-  flattenNearSpawnBlendRadius: 35
+  flattenNearSpawnRadius: 10
+  flattenNearSpawnBlendRadius: 10
   creatureSpawnEntries:
   - creaturePrefab: {fileID: 1862226307407907931, guid: 711bd0445938cba44aefbea3edb71759, type: 3}
     spawnWeight: 50
@@ -120,34 +120,56 @@ MonoBehaviour:
     allowedZone: 0
   - resourceSpawnId: lilypad_01
     resourcePrefab: {fileID: 8504870018549469485, guid: 72718a7dd962bbd419b2cb9d4dddf7ce, type: 3}
-    cellSpawnChance: 1
+    cellSpawnChance: 0.649
     minPerCell: 0
-    maxPerCell: 0
+    maxPerCell: 4
     minDistanceFromCellEdge: 0
     groundOffset: 0.1
-    isFoliage: 1
+    isFoliage: 0
     foliageTypeIndex: 0
     foliageSpacing: 5
     allowedZone: 2
   - resourceSpawnId: lilypad_02
     resourcePrefab: {fileID: 7873376550818156431, guid: 24ee3abdca353634c8e5a41a5cd5a59c, type: 3}
-    cellSpawnChance: 1
+    cellSpawnChance: 0.606
     minPerCell: 0
-    maxPerCell: 0
+    maxPerCell: 3
     minDistanceFromCellEdge: 0
     groundOffset: 0.1
-    isFoliage: 1
+    isFoliage: 0
+    foliageTypeIndex: 1
+    foliageSpacing: 9
+    allowedZone: 2
+  - resourceSpawnId: lilypad_03
+    resourcePrefab: {fileID: 3881663227657398138, guid: 3e969c628c1e7024f99fda0c7c678050, type: 3}
+    cellSpawnChance: 0.606
+    minPerCell: 0
+    maxPerCell: 3
+    minDistanceFromCellEdge: 0
+    groundOffset: 0.1
+    isFoliage: 0
     foliageTypeIndex: 1
     foliageSpacing: 9
     allowedZone: 2
   - resourceSpawnId: reeds_01
     resourcePrefab: {fileID: 1285638724306004, guid: e4e174b9656fc7e4282a2041b71ca5a3, type: 3}
-    cellSpawnChance: 1
+    cellSpawnChance: 0.819
     minPerCell: 0
-    maxPerCell: 0
+    maxPerCell: 3
     minDistanceFromCellEdge: 0
     groundOffset: 0
-    isFoliage: 1
+    isFoliage: 0
+    foliageTypeIndex: 2
+    foliageSpacing: 10
+    allowedZone: 1
+  - resourceSpawnId: reeds_02
+    resourcePrefab: {fileID: 1285638724306004, guid: d0371d441508a2f47a72bbcb5bd56a4e, type: 3}
+    cellSpawnChance: 0.819
+    minPerCell: 0
+    maxPerCell: 5
+    minDistanceFromCellEdge: 0
+    groundOffset: 0
+    isFoliage: 0
     foliageTypeIndex: 2
     foliageSpacing: 10
     allowedZone: 1

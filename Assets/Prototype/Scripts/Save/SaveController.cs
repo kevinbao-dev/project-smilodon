@@ -25,9 +25,19 @@ public class SaveController : MonoBehaviour
     [Header("World Systems")]
     [SerializeField] private WorldTimeManager worldTimeManager;
 
-    private string SavePath => 
+    public bool HasLoadedPlayerPosition { get; private set; }
+    public Vector3 LoadedPlayerPosition { get; private set; }
+    public Quaternion LoadedPlayerRotation { get; private set; } = Quaternion.identity;
+    public bool HasLoadedGameThisSession { get; private set; }
+
+    private string SavePath =>
         Path.Combine(Application.persistentDataPath, "save.json");
-    
+
+    public bool HasSaveFile()
+    {
+        return File.Exists(SavePath);
+    }
+
     public bool SaveGame()
     {
         try
@@ -37,9 +47,11 @@ public class SaveController : MonoBehaviour
             saveData.playerPosition = new SerializableVector3(
                 playerTransform.position
             );
+
             saveData.playerRotation = new SerializableVector3(
                 playerTransform.eulerAngles
             );
+
             saveData.inventoryItems = playerInventory.GetSaveData();
             saveData.placedBuildables = worldBuildableManager.GetSaveData();
             saveData.destroyedNodes = worldResourceNodeManager.GetSaveData();
@@ -63,7 +75,7 @@ public class SaveController : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.Log($"Save failed: {e}");
+            Debug.LogError($"Save failed: {e}");
             return false;
         }
     }
@@ -72,6 +84,9 @@ public class SaveController : MonoBehaviour
     {
         try
         {
+            HasLoadedPlayerPosition = false;
+            HasLoadedGameThisSession = false;
+
             if (!File.Exists(SavePath))
             {
                 Debug.Log("No save file found");
@@ -80,51 +95,112 @@ public class SaveController : MonoBehaviour
 
             string json = File.ReadAllText(SavePath);
             SaveGameData saveData = JsonUtility.FromJson<SaveGameData>(json);
-            playerTransform.position = ResolvePlayerPosition(saveData); 
-            playerTransform.rotation = Quaternion.Euler(
-                saveData.playerRotation.ToVector3()
-            );
+
+            CacheLoadedPlayerTransform(saveData);
+
             playerInventory.LoadSaveData(saveData.inventoryItems, gameDataDatabase);
             LoadBuildables(saveData.placedBuildables);
             RemoveNodes(saveData.destroyedNodes);
             LoadDroppedInteractables(saveData.droppedInteractables);
             RemoveCollectables(saveData.collectedCollectables);
-            worldHarvestableManager.LoadSaveData(saveData.destroyedHarvestables, saveData.harvestTimestamps);
+
+            if (worldHarvestableManager != null)
+            {
+                worldHarvestableManager.LoadSaveData(
+                    saveData.destroyedHarvestables,
+                    saveData.harvestTimestamps
+                );
+            }
+
             if (worldTimeManager != null && saveData.timeSaveData != null)
             {
                 worldTimeManager.LoadSaveData(saveData.timeSaveData);
             }
 
             LoadPlayerStatus(saveData.playerStatus);
-            discoveryController.LoadSaveData(
-                saveData.discoverySaveData,
-                gameDataDatabase
-            );
 
+            if (discoveryController != null)
+            {
+                discoveryController.LoadSaveData(
+                    saveData.discoverySaveData,
+                    gameDataDatabase
+                );
+            }
+
+            HasLoadedGameThisSession = true;
             return true;
         }
         catch (Exception e)
         {
-            Debug.LogError($"Error occured on load: {e}");
+            Debug.LogError($"Error occurred on load: {e}");
             return false;
         }
+    }
+
+    private void CacheLoadedPlayerTransform(SaveGameData saveData)
+    {
+        if (saveData == null || saveData.playerPosition == null)
+        {
+            HasLoadedPlayerPosition = false;
+            LoadedPlayerPosition = playerTransform != null
+                ? playerTransform.position
+                : Vector3.zero;
+
+            LoadedPlayerRotation = playerTransform != null
+                ? playerTransform.rotation
+                : Quaternion.identity;
+
+            return;
+        }
+
+        LoadedPlayerPosition = saveData.playerPosition.ToVector3();
+
+        LoadedPlayerRotation = saveData.playerRotation != null
+            ? Quaternion.Euler(saveData.playerRotation.ToVector3())
+            : Quaternion.identity;
+
+        HasLoadedPlayerPosition = true;
+    }
+
+    public void ApplyLoadedPlayerRotation()
+    {
+        if (!HasLoadedPlayerPosition || playerTransform == null)
+        {
+            return;
+        }
+
+        playerTransform.rotation = LoadedPlayerRotation;
     }
 
     private PlayerStatusSaveData GetPlayerStatusSaveData()
     {
         PlayerStatusSaveData statusSaveData = new();
 
-        if (playerHealth != null) statusSaveData.currentHealth = playerHealth.CurrentHealth;
-        if (playerStamina != null) statusSaveData.currentStamina = playerStamina.CurrentStamina;
-        if (foodController != null) statusSaveData.activeFoodBuffs = foodController.GetSaveData();
+        if (playerHealth != null)
+        {
+            statusSaveData.currentHealth = playerHealth.CurrentHealth;
+        }
+
+        if (playerStamina != null)
+        {
+            statusSaveData.currentStamina = playerStamina.CurrentStamina;
+        }
+
+        if (foodController != null)
+        {
+            statusSaveData.activeFoodBuffs = foodController.GetSaveData();
+        }
 
         return statusSaveData;
     }
 
     private void LoadPlayerStatus(PlayerStatusSaveData playerStatus)
     {
-        if (playerStatus == null) return;
-        
+        if (playerStatus == null)
+        {
+            return;
+        }
+
         if (foodController != null)
         {
             foodController.LoadSaveData(
@@ -133,31 +209,49 @@ public class SaveController : MonoBehaviour
             );
         }
 
-        if (playerVitalsController != null) playerVitalsController.RefreshVitals();
-        if (playerHealth != null) playerHealth.LoadSaveData(playerStatus.currentHealth);
-        if (playerStamina != null) playerStamina.LoadSaveData(playerStatus.currentStamina);
+        if (playerVitalsController != null)
+        {
+            playerVitalsController.RefreshVitals();
+        }
+
+        if (playerHealth != null)
+        {
+            playerHealth.LoadSaveData(playerStatus.currentHealth);
+        }
+
+        if (playerStamina != null)
+        {
+            playerStamina.LoadSaveData(playerStatus.currentStamina);
+        }
     }
 
     private void RemoveNodes(List<string> destroyedNodeIds)
-    {   
+    {
+        if (worldResourceNodeManager == null) return;
         if (destroyedNodeIds == null || destroyedNodeIds.Count == 0) return;
+
         worldResourceNodeManager.RemoveDestroyedNodes(destroyedNodeIds);
     }
 
     private void RemoveCollectables(List<string> collectedIds)
     {
+        if (worldCollectableInteractableManager == null) return;
+        if (collectedIds == null || collectedIds.Count == 0) return;
+
         worldCollectableInteractableManager.RemoveCollected(collectedIds);
     }
 
     private void LoadBuildables(List<PlacedBuildableSaveData> placedBuildables)
     {
         if (placedBuildables == null) return;
+        if (gameDataDatabase == null) return;
 
         foreach (PlacedBuildableSaveData saved in placedBuildables)
         {
             BuildableData buildableData = gameDataDatabase.GetBuildableById(saved.buildableId);
 
             if (buildableData == null) continue;
+            if (buildableData.buildablePrefab == null) continue;
 
             GameObject placedObject = Instantiate(
                 buildableData.buildablePrefab,
@@ -171,10 +265,15 @@ public class SaveController : MonoBehaviour
             {
                 placedBuildable.buildableData = buildableData;
                 placedBuildable.LoadHealth(saved.currentHealth);
-                worldBuildableManager.RegisterBuildable(placedBuildable);
+
+                if (worldBuildableManager != null)
+                {
+                    worldBuildableManager.RegisterBuildable(placedBuildable);
+                }
             }
 
             InventoryContainer container = placedObject.GetComponent<InventoryContainer>();
+
             if (container != null && saved.inventoryItems != null)
             {
                 container.LoadSaveData(
@@ -188,13 +287,15 @@ public class SaveController : MonoBehaviour
     private void LoadDroppedInteractables(List<DroppedInteractableSaveData> droppedInteractables)
     {
         if (droppedInteractables == null) return;
+        if (gameDataDatabase == null) return;
 
         foreach (DroppedInteractableSaveData saved in droppedInteractables)
         {
             ItemData droppedItemData = gameDataDatabase.GetItemById(saved.itemId);
+
             if (droppedItemData == null) continue;
             if (droppedItemData.droppedPrefab == null) continue;
-            
+
             GameObject droppedItem = Instantiate(
                 droppedItemData.droppedPrefab,
                 saved.position.ToVector3(),
@@ -202,28 +303,16 @@ public class SaveController : MonoBehaviour
             );
 
             DroppedInteractable droppedInteractable = droppedItem.GetComponent<DroppedInteractable>();
+
             if (droppedInteractable != null)
             {
                 droppedInteractable.SetItem(droppedItemData, saved.quantity);
-                worldDroppedInteractableManager.RegisterDroppedInteractable(droppedInteractable);
+
+                if (worldDroppedInteractableManager != null)
+                {
+                    worldDroppedInteractableManager.RegisterDroppedInteractable(droppedInteractable);
+                }
             }
         }
-    }
-
-    public Vector3 ResolvePlayerPosition(SaveGameData saveData)
-    {
-        CharacterController controller = playerTransform.GetComponent<CharacterController>();
-        Vector3 playerPosition = playerTransform.position;
-
-        if (controller != null && saveData.playerPosition != null)
-        {
-            // Disable controller temporarily to prevent position resolution
-            controller.enabled = false;
-            playerPosition = saveData.playerPosition.ToVector3();
-            controller.enabled = true;
-            return playerPosition;
-        }
-
-        return playerPosition;
     }
 }

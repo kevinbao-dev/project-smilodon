@@ -29,7 +29,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     [Header("Generation Settings")]
     [SerializeField] private int activeCellRadius = 3;
-    [SerializeField] private int verticesPerLine = 16;
+    [SerializeField] private int verticesPerLine = 32;
     [SerializeField] private float textureScale = 10f;
     [SerializeField] private float updateInterval = 0.1f;
 
