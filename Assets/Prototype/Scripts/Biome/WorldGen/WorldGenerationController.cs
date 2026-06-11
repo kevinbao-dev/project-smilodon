@@ -506,4 +506,57 @@ public class WorldGenerationController : MonoBehaviour
 
         return finalHeight;
     }
+
+    // ----------------------------
+    // OPTIMIZED POI TERRAIN ADAPTATION
+    // ----------------------------
+
+    // Helper to expose the provider safely
+    public List<POIPlacement> GetPOIsNearPosition(Vector3 position, float radius)
+    {
+        if (poiLayoutProvider == null) return new List<POIPlacement>();
+        return poiLayoutProvider.GetPOIsNearPosition(position, radius);
+    }
+
+    // NEW OVERLOAD: Use this for bulk generation to avoid O(N^2) layout queries
+    public float GetTerrainHeightWithPOIsAt(Vector3 worldPosition, float blendRadius, List<POIPlacement> precalculatedPOIs)
+    {
+        // 1. Get the base blended terrain (FBM + Lakes + Spawn Flattening)
+        float currentHeight = GetTerrainHeightBlendedAt(worldPosition, blendRadius);
+
+        if (precalculatedPOIs == null || precalculatedPOIs.Count == 0) return currentHeight;
+
+        float finalHeight = currentHeight;
+
+        foreach (var poi in precalculatedPOIs)
+        {
+            if (!poi.poiData.flattenTerrain) continue;
+
+            Vector2 p = new Vector2(worldPosition.x, worldPosition.z);
+            Vector2 c = new Vector2(poi.position.x, poi.position.z);
+
+            float distance = Vector2.Distance(p, c);
+            float inner = poi.flattenRadius;
+            float outer = poi.flattenRadius + poi.flattenBlendRadius;
+
+            if (distance >= outer) continue;
+
+            float targetHeight = poi.baseTerrainHeight + poi.flattenHeightOffset;
+
+            // If we are fully inside the flat zone
+            if (distance <= inner)
+            {
+                finalHeight = targetHeight;
+                continue; 
+            }
+
+            // If we are in the blend zone, SmoothStep the transition
+            float t = Mathf.InverseLerp(inner, outer, distance);
+            t = Mathf.SmoothStep(0f, 1f, t);
+
+            finalHeight = Mathf.Lerp(targetHeight, finalHeight, t);
+        }
+
+        return finalHeight;
+    }
 }
