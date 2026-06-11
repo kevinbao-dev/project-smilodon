@@ -8,6 +8,9 @@ public class WorldGenerationController : MonoBehaviour
     [SerializeField] private int worldSeed = 12345;
     [SerializeField] private float cellSize = 40f;
     [SerializeField] private float globalWaterLevel = 0f;
+    
+    [Header("POI Integration")]
+    [SerializeField] private WorldPOILayoutProvider poiLayoutProvider;
 
     [Header("Stateless Voronoi Biomes")]
     [Tooltip("Size of the virtual biome grid cells.")]
@@ -34,6 +37,8 @@ public class WorldGenerationController : MonoBehaviour
     public Transform SpawnPoint => spawnPoint;
     public float CellSize => cellSize;
     public float GlobalWaterLevel => globalWaterLevel;
+    public int WorldSeed => worldSeed;
+    public float IslandRadius => islandRadius;
 
     // ----------------------------
     // 1. STATELESS HASHING CORE
@@ -63,26 +68,21 @@ public class WorldGenerationController : MonoBehaviour
     // 2. STATELESS VORONOI BIOMES
     // ----------------------------
     
-        public BiomeData GetBiomeAt(Vector3 worldPosition)
+    public BiomeRegionInfo GetBiomeRegionInfoAt(Vector3 worldPosition)
     {
-        // Safety check for prefab issues
         Vector3 spawnPos = spawnPoint != null ? spawnPoint.position : Vector3.zero;
 
-        // Domain Warping: Offset the coordinate to make borders organic
         float warpX = (Mathf.PerlinNoise(worldPosition.x * biomeWarpScale + 100000f, worldPosition.z * biomeWarpScale + 100000f) * 2f - 1f) * biomeWarpStrength;
         float warpZ = (Mathf.PerlinNoise(worldPosition.z * biomeWarpScale + 100000f, worldPosition.x * biomeWarpScale + 100000f) * 2f - 1f) * biomeWarpStrength;
         
         float warpedX = worldPosition.x + warpX;
         float warpedZ = worldPosition.z + warpZ;
 
-        // Stateless Voronoi grid
         int cellX = Mathf.FloorToInt(warpedX / biomeGridSize);
         int cellZ = Mathf.FloorToInt(warpedZ / biomeGridSize);
 
         float minDistance = float.MaxValue;
         int closestHash = 0;
-        
-        // NEW: We are going to save the origin point of the winning Voronoi cell
         float closestPointX = 0f;
         float closestPointZ = 0f;
 
@@ -102,28 +102,40 @@ public class WorldGenerationController : MonoBehaviour
                 {
                     minDistance = dist;
                     closestHash = StableHash(worldSeed, neighborX, neighborZ);
-                    
-                    // Save the coordinates of the cell center
                     closestPointX = pointX;
                     closestPointZ = pointZ;
                 }
             }
         }
 
-        // NEW: Evaluate distance based on the Voronoi Cell's center, NOT the exact pixel!
-        // This forces the macro-zones to follow the jagged, organic edges of the Voronoi shapes.
         float cellDistanceToSpawn = Vector2.Distance(
             new Vector2(spawnPos.x, spawnPos.z), 
             new Vector2(closestPointX, closestPointZ)
         );
 
-        // MOVED: The macro boundaries now evaluate using the organic cell distance
-        if (cellDistanceToSpawn >= islandRadius) return oceanBiome;
-        if (cellDistanceToSpawn >= mountainBorderStartRadius) return mountainBorderBiome;
-        if (cellDistanceToSpawn <= spawnSafeRadius) return spawnBiome;
+        BiomeData selectedBiome;
+        if (cellDistanceToSpawn >= islandRadius) selectedBiome = oceanBiome;
+        else if (cellDistanceToSpawn >= mountainBorderStartRadius) selectedBiome = mountainBorderBiome;
+        else if (cellDistanceToSpawn <= spawnSafeRadius) selectedBiome = spawnBiome;
+        else
+        {
+            BiomeZone zone = GetBiomeZoneForDistance(cellDistanceToSpawn);
+            selectedBiome = PickBiomeFromHash(zone, closestHash);
+        }
 
-        BiomeZone zone = GetBiomeZoneForDistance(cellDistanceToSpawn);
-        return PickBiomeFromHash(zone, closestHash);
+        return new BiomeRegionInfo
+        {
+            biome = selectedBiome,
+            regionHash = closestHash,
+            regionCenter = new Vector2(closestPointX, closestPointZ),
+            distanceToSpawn = cellDistanceToSpawn
+        };
+    }
+
+    // Wrapper to keep your existing code from breaking
+    public BiomeData GetBiomeAt(Vector3 worldPosition)
+    {
+        return GetBiomeRegionInfoAt(worldPosition).biome;
     }
 
     private BiomeZone GetBiomeZoneForDistance(float distance)
@@ -427,10 +439,10 @@ public class WorldGenerationController : MonoBehaviour
         float tz = gridZ - z0;
 
         // 4. Sample the blended height at the 4 corners of the quad
-        float h00 = GetTerrainHeightBlendedAt(new Vector3(x0 * spacing, 0f, z0 * spacing), syncBiomeBlendRadius);
-        float h10 = GetTerrainHeightBlendedAt(new Vector3((x0 + 1) * spacing, 0f, z0 * spacing), syncBiomeBlendRadius);
-        float h01 = GetTerrainHeightBlendedAt(new Vector3(x0 * spacing, 0f, (z0 + 1) * spacing), syncBiomeBlendRadius);
-        float h11 = GetTerrainHeightBlendedAt(new Vector3((x0 + 1) * spacing, 0f, (z0 + 1) * spacing), syncBiomeBlendRadius);
+        float h00 = GetTerrainHeightWithPOIsAt(new Vector3(x0 * spacing, 0f, z0 * spacing), syncBiomeBlendRadius);
+        float h10 = GetTerrainHeightWithPOIsAt(new Vector3((x0 + 1) * spacing, 0f, z0 * spacing), syncBiomeBlendRadius);
+        float h01 = GetTerrainHeightWithPOIsAt(new Vector3(x0 * spacing, 0f, (z0 + 1) * spacing), syncBiomeBlendRadius);
+        float h11 = GetTerrainHeightWithPOIsAt(new Vector3((x0 + 1) * spacing, 0f, (z0 + 1) * spacing), syncBiomeBlendRadius);
 
         // 5. Barycentric Interpolation
         // Your terrain mesh triangles are drawn: BottomLeft -> TopLeft -> TopRight AND BottomLeft -> TopRight -> BottomRight.
@@ -445,5 +457,53 @@ public class WorldGenerationController : MonoBehaviour
             // Lower/Right Triangle
             return h00 + tx * (h10 - h00) + tz * (h11 - h10);
         }
+    }
+
+    // ----------------------------
+    // 3.5 POI TERRAIN ADAPTATION
+    // ----------------------------
+
+    public float GetTerrainHeightWithPOIsAt(Vector3 worldPosition, float blendRadius)
+    {
+        // 1. Get the base blended terrain (FBM + Lakes + Spawn Flattening)
+        float currentHeight = GetTerrainHeightBlendedAt(worldPosition, blendRadius);
+
+        if (poiLayoutProvider == null) return currentHeight;
+
+        // 2. Check for nearby POIs. (150f is a safe hardcoded max footprint search for now)
+        var nearbyPOIs = poiLayoutProvider.GetPOIsNearPosition(worldPosition, 150f);
+
+        float finalHeight = currentHeight;
+
+        foreach (var poi in nearbyPOIs)
+        {
+            if (!poi.poiData.flattenTerrain) continue;
+
+            Vector2 p = new Vector2(worldPosition.x, worldPosition.z);
+            Vector2 c = new Vector2(poi.position.x, poi.position.z);
+
+            float distance = Vector2.Distance(p, c);
+            float inner = poi.flattenRadius;
+            float outer = poi.flattenRadius + poi.flattenBlendRadius;
+
+            if (distance >= outer) continue;
+
+            float targetHeight = poi.baseTerrainHeight + poi.flattenHeightOffset;
+
+            // If we are fully inside the flat zone
+            if (distance <= inner)
+            {
+                finalHeight = targetHeight;
+                continue; // Move to next POI (though ideally they shouldn't overlap)
+            }
+
+            // If we are in the blend zone, SmoothStep the transition
+            float t = Mathf.InverseLerp(inner, outer, distance);
+            t = Mathf.SmoothStep(0f, 1f, t);
+
+            finalHeight = Mathf.Lerp(targetHeight, finalHeight, t);
+        }
+
+        return finalHeight;
     }
 }

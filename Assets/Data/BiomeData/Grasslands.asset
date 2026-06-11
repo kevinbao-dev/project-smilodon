@@ -195,5 +195,28 @@ MonoBehaviour:
     foliageTypeIndex: 3
     foliageSpacing: 0.5
     allowedZone: 0
+  randomPOIEntries:
+  - poiSpawnId: grasslands_generic_poi
+    poiData: {fileID: 11400000, guid: 1cdfe27f14074134ea5f8bc4b6a4a29e, type: 2}
+    minPerRegion: 0
+    maxPerRegion: 1
+    weight: 25.1
+    overridePlacementRules: 1
+    minDistanceFromSpawnOverride: 100
+  guaranteedPOIEntries:
+  - guaranteeId: grasslands_boss
+    poiData: {fileID: 11400000, guid: c0af1a50d8882f6429b3796b0a6df478, type: 2}
+    scope: 2
+    count: 1
+    maxCandidateAttempts: 0
+    preferredMinDistanceFromSpawn: 300
+    preferredMaxDistanceFromSpawn: 0
+  - guaranteeId: grasslands_merchant
+    poiData: {fileID: 11400000, guid: a8fde405c0e44934ca1d1d6624742e31, type: 2}
+    scope: 1
+    count: 1
+    maxCandidateAttempts: 0
+    preferredMinDistanceFromSpawn: 300
+    preferredMaxDistanceFromSpawn: 0
   discoveryMessage: Grasslands
   weatherProfile: {fileID: 11400000, guid: 8efc102bba06a4f44bd2ffd7fbf214af, type: 2}

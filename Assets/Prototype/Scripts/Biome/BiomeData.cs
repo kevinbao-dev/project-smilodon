@@ -44,6 +44,11 @@ public class BiomeData : ScriptableObject
     public List<CreatureSpawnEntry> creatureSpawnEntries = new();
     public List<ResourceSpawnEntry> resourceSpawnEntries = new();
 
+    // --- NEW POI ENTRIES ---
+    [Header("Points of Interest")]
+    public List<POISpawnEntry> randomPOIEntries = new();
+    public List<POIGuaranteeEntry> guaranteedPOIEntries = new();
+
     [Header("Discovery")]
     [TextArea] public string discoveryMessage;
 

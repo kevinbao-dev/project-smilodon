@@ -471,7 +471,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
                 Vector3 worldPos = new Vector3(worldX, 0f, worldZ);
 
-                float height = worldGenerationController.GetTerrainHeightBlendedAt(
+                float height = worldGenerationController.GetTerrainHeightWithPOIsAt(
                     worldPos,
                     biomeHeightBlendRadius
                 );
@@ -551,7 +551,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
     {
         Vector3 worldPosition = new Vector3(worldX, 0f, worldZ);
 
-        return worldGenerationController.GetTerrainHeightBlendedAt(
+        return worldGenerationController.GetTerrainHeightWithPOIsAt(
             worldPosition,
             biomeHeightBlendRadius
         );

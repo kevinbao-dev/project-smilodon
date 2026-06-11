@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cae0e984b93bae8478bf6c1d9936fe52, type: 3}
+  m_Name: GrasslandsBossArenaPOI
+  m_EditorClassIdentifier: Assembly-CSharp::POIData
+  poiId: grasslands_boss
+  displayName: Grasslands Boss
+  description: 
+  prefab: {fileID: 993064911935128419, guid: a9d00754ec16aa341b898943b968cd95, type: 3}
+  category: 5
+  allowedZone: 0
+  rejectSteepTerrain: 1
+  minNormalY: 0.85
+  minDistanceFromSpawn: 300
+  minDistanceFromOtherMajorPOIs: 100
+  validationRadius: 12
+  maxHeightDifferenceAcrossFootprint: 3
+  validationSampleCount: 8
+  flattenTerrain: 1
+  flattenMode: 1
+  flattenRadius: 20
+  flattenBlendRadius: 12
+  flattenHeightOffset: 0
+  randomYaw: 1
+  alignToTerrainNormal: 0
+  canPool: 0
