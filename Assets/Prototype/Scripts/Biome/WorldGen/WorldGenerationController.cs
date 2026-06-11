@@ -506,4 +506,112 @@ public class WorldGenerationController : MonoBehaviour
 
         return finalHeight;
     }
+
+    // ----------------------------
+    // OPTIMIZED POI TERRAIN ADAPTATION
+    // ----------------------------
+
+    // Helper to expose the provider safely
+    public List<POIPlacement> GetPOIsNearPosition(Vector3 position, float radius)
+    {
+        if (poiLayoutProvider == null) return new List<POIPlacement>();
+        return poiLayoutProvider.GetPOIsNearPosition(position, radius);
+    }
+
+    // NEW OVERLOAD: Use this for bulk generation to avoid O(N^2) layout queries
+    public float GetTerrainHeightWithPOIsAt(Vector3 worldPosition, float blendRadius, List<POIPlacement> precalculatedPOIs)
+    {
+        // 1. Get the base blended terrain (FBM + Lakes + Spawn Flattening)
+        float currentHeight = GetTerrainHeightBlendedAt(worldPosition, blendRadius);
+
+        if (precalculatedPOIs == null || precalculatedPOIs.Count == 0) return currentHeight;
+
+        float finalHeight = currentHeight;
+
+        foreach (var poi in precalculatedPOIs)
+        {
+            if (!poi.poiData.flattenTerrain) continue;
+
+            Vector2 p = new Vector2(worldPosition.x, worldPosition.z);
+            Vector2 c = new Vector2(poi.position.x, poi.position.z);
+
+            float distance = Vector2.Distance(p, c);
+            float inner = poi.flattenRadius;
+            float outer = poi.flattenRadius + poi.flattenBlendRadius;
+
+            if (distance >= outer) continue;
+
+            float targetHeight = poi.baseTerrainHeight + poi.flattenHeightOffset;
+
+            // If we are fully inside the flat zone
+            if (distance <= inner)
+            {
+                finalHeight = targetHeight;
+                continue; 
+            }
+
+            // If we are in the blend zone, SmoothStep the transition
+            float t = Mathf.InverseLerp(inner, outer, distance);
+            t = Mathf.SmoothStep(0f, 1f, t);
+
+            finalHeight = Mathf.Lerp(targetHeight, finalHeight, t);
+        }
+
+        return finalHeight;
+    }
+
+    // ----------------------------
+    // OPTIMIZED FAST-PATHS FOR CACHED TERRAIN GEN
+    // ----------------------------
+
+    public float GetTerrainHeightBlendedAt(Vector3 worldPosition, float blendRadius, BiomeData c, BiomeData l, BiomeData r, BiomeData f, BiomeData b)
+    {
+        if (blendRadius <= 0f) return CalculateFBMHeight(worldPosition, c);
+
+        float centerHeight = CalculateFBMHeight(worldPosition, c);
+        float heightSum = centerHeight * 2f +
+                          CalculateFBMHeight(worldPosition + Vector3.left * blendRadius, l) +
+                          CalculateFBMHeight(worldPosition + Vector3.right * blendRadius, r) +
+                          CalculateFBMHeight(worldPosition + Vector3.forward * blendRadius, f) +
+                          CalculateFBMHeight(worldPosition + Vector3.back * blendRadius, b);
+
+        return heightSum / 6f;
+    }
+
+    public float GetTerrainHeightWithPOIsAt(Vector3 worldPosition, float blendRadius, List<POIPlacement> precalculatedPOIs, BiomeData c, BiomeData l, BiomeData r, BiomeData f, BiomeData b)
+    {
+        float currentHeight = GetTerrainHeightBlendedAt(worldPosition, blendRadius, c, l, r, f, b);
+
+        if (precalculatedPOIs == null || precalculatedPOIs.Count == 0) return currentHeight;
+
+        float finalHeight = currentHeight;
+
+        foreach (var poi in precalculatedPOIs)
+        {
+            if (!poi.poiData.flattenTerrain) continue;
+
+            Vector2 p = new Vector2(worldPosition.x, worldPosition.z);
+            Vector2 cPos = new Vector2(poi.position.x, poi.position.z);
+
+            float distance = Vector2.Distance(p, cPos);
+            float inner = poi.flattenRadius;
+            float outer = poi.flattenRadius + poi.flattenBlendRadius;
+
+            if (distance >= outer) continue;
+
+            float targetHeight = poi.baseTerrainHeight + poi.flattenHeightOffset;
+
+            if (distance <= inner)
+            {
+                finalHeight = targetHeight;
+                continue; 
+            }
+
+            float t = Mathf.InverseLerp(inner, outer, distance);
+            t = Mathf.SmoothStep(0f, 1f, t);
+            finalHeight = Mathf.Lerp(targetHeight, finalHeight, t);
+        }
+
+        return finalHeight;
+    }
 }
