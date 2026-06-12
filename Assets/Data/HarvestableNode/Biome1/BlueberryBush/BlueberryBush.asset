@@ -17,6 +17,10 @@ MonoBehaviour:
   durability: 100
   drops:
   - itemData: {fileID: 11400000, guid: 5f7f61168525931498aec852329217b8, type: 2}
-    minQuantity: 1
-    maxQuantity: 3
+    minQuantity: 10
+    maxQuantity: 20
+    dropChance: 1
+  - itemData: {fileID: 11400000, guid: 1e7b76db369060a458db70d67f4f2e41, type: 2}
+    minQuantity: 10
+    maxQuantity: 20
     dropChance: 1

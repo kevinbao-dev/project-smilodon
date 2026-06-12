@@ -6596,7 +6596,7 @@ MonoBehaviour:
   worldSeed: 9389
   cellSize: 40
   globalWaterLevel: 0
-  poiLayoutProvider: {fileID: 1978131100}
+  poiLayoutProvider: {fileID: 0}
   biomeGridSize: 600
   biomeWarpStrength: 150
   biomeWarpScale: 0.005
@@ -28819,8 +28819,9 @@ MonoBehaviour:
   unloadBufferRadius: 2
   maxCellsLoadedPerFrame: 1
   maxTerrainCellsDestroyedPerFrame: 1
-  logCellStreaming: 0
   biomeHeightBlendRadius: 10
+  maxMillisecondsPerFrame: 4
+  debugEnabled: 1
 --- !u!1 &1485313357
 GameObject:
   m_ObjectHideFlags: 0

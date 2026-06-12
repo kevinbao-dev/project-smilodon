@@ -27,9 +27,9 @@ MonoBehaviour:
   validationSampleCount: 8
   flattenTerrain: 1
   flattenMode: 1
-  flattenRadius: 20
-  flattenBlendRadius: 12
-  flattenHeightOffset: 0
+  flattenRadius: 30
+  flattenBlendRadius: 10
+  flattenHeightOffset: 5
   randomYaw: 1
   alignToTerrainNormal: 0
   canPool: 1
