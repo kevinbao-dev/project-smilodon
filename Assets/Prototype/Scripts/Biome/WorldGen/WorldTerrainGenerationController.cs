@@ -77,6 +77,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
     private Coroutine loadCellsCoroutine;
     private bool terrainChangedDuringQueue;
     private bool terrainChangedDuringDestroyQueue;
+    public float BiomeHeightBlendRadius => biomeHeightBlendRadius;
 
     private void Awake() { EnsureSplatmapBuilder(); }
     private void Start() { ForceRefreshLoadedCells(); }

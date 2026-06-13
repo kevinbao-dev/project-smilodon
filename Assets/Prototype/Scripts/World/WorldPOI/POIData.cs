@@ -21,6 +21,7 @@ public class POIData : ScriptableObject
 
     public float minDistanceFromSpawn = 0f;
     public float minDistanceFromOtherMajorPOIs = 100f;
+    public float minDistanceBetweenPOIs = 40f; // NEW: Minimum space between this and ANY other POI
 
     [Header("Footprint Validation")]
     [Tooltip("Radius to check for valid terrain before spawning.")]

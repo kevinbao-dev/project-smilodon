@@ -5,7 +5,12 @@ public class WorldPOILayoutProvider : MonoBehaviour
 {
     [Header("Dependencies")]
     [SerializeField] private WorldGenerationController worldGen;
+    [SerializeField] private WorldTerrainGenerationController worldTerrainGen;
     
+
+    [Header("Spawn POI")]
+    [SerializeField] private POIData spawnPOIData;
+
     // Internal Caches
     private Dictionary<Vector2Int, List<POIPlacement>> poiByCell = new Dictionary<Vector2Int, List<POIPlacement>>();
     
@@ -16,6 +21,7 @@ public class WorldPOILayoutProvider : MonoBehaviour
     // NEW: Global caches for Major POIs
     private HashSet<int> processedRegions = new HashSet<int>();
     private List<POIPlacement> activeMajorPOIs = new List<POIPlacement>();
+    
 
     private void Start()
     {
@@ -43,7 +49,6 @@ public class WorldPOILayoutProvider : MonoBehaviour
         // 1. Discover the Voronoi Region & Ensure Boss Exists
         Vector3 cellCenter = worldGen.GetCellCenterWorldPosition(cellCoord);
         BiomeRegionInfo regionInfo = worldGen.GetBiomeRegionInfoAt(cellCenter);
-        EnsureBossForRegion(regionInfo);
 
         // 2. Generate Minor POIs
         List<POIPlacement> cellPOIs = GenerateRandomPOIsForCell(cellCoord);
@@ -100,82 +105,34 @@ public class WorldPOILayoutProvider : MonoBehaviour
         return nearbyPOIs;
     }
 
-    
-
-    private void EnsureBossForRegion(BiomeRegionInfo region)
-    {
-        // Skip if we already checked this region
-        if (processedRegions.Contains(region.regionHash)) return;
-        processedRegions.Add(region.regionHash);
-
-        if (region.biome == null || region.biome.guaranteedPOIEntries == null) return;
-
-        // Find a boss guarantee for this biome
-        POIGuaranteeEntry bossEntry = null;
-        foreach (var entry in region.biome.guaranteedPOIEntries)
-        {
-            if (entry.scope == POIGuaranteeScope.PerVoronoiBiomeRegion)
-            {
-                bossEntry = entry;
-                break;
-            }
-        }
-
-        if (bossEntry == null || bossEntry.poiData == null) return;
-
-        // Seed a random number generator specifically for this unique Region Hash
-        System.Random prng = new System.Random(region.regionHash ^ worldGen.WorldSeed);
-
-        // Try to place it near the center of the Voronoi region
-        int maxAttempts = bossEntry.maxCandidateAttempts > 0 ? bossEntry.maxCandidateAttempts : 32;
-        
-        for (int i = 0; i < maxAttempts; i++)
-        {
-            // Pick a random angle and distance from the region's mathematical center
-            float angle = (float)prng.NextDouble() * Mathf.PI * 2f;
-            float distance = (float)prng.NextDouble() * 250f; // Bosses can spawn within 250 units of region center
-            
-            Vector3 candidatePos = new Vector3(
-                region.regionCenter.x + Mathf.Cos(angle) * distance,
-                0f,
-                region.regionCenter.y + Mathf.Sin(angle) * distance
-            );
-
-            float baseHeight = worldGen.GetTerrainHeightRawAt(candidatePos);
-            candidatePos.y = baseHeight;
-
-            // Empty list for now, since we skipped inter-POI spacing for this test
-            if (ValidateCandidate(bossEntry.poiData, candidatePos))
-            {
-                POIPlacement placement = new POIPlacement
-                {
-                    instanceId = $"poi_boss_{region.regionHash}_{bossEntry.guaranteeId}",
-                    poiData = bossEntry.poiData,
-                    biome = region.biome,
-                    cellCoord = worldGen.GetCellCoord(candidatePos), // Link to actual physical cell
-                    position = candidatePos,
-                    rotation = bossEntry.poiData.randomYaw ? Quaternion.Euler(0, (float)prng.NextDouble() * 360f, 0) : Quaternion.identity,
-                    baseTerrainHeight = baseHeight,
-                    flattenRadius = bossEntry.poiData.flattenRadius,
-                    flattenBlendRadius = bossEntry.poiData.flattenBlendRadius,
-                    flattenHeightOffset = bossEntry.poiData.flattenHeightOffset,
-                    flattenMode = bossEntry.poiData.flattenMode,
-                    sourceScope = POIGuaranteeScope.PerVoronoiBiomeRegion,
-                    regionHash = region.regionHash
-                };
-
-                activeMajorPOIs.Add(placement);
-                break; // Found our boss spot, stop looking!
-            }
-        }
-    }
-    
     private void GenerateGlobalPOIs()
     {
+        if (spawnPOIData != null && worldGen.SpawnPoint != null)
+        {
+            Vector3 spawnPos = worldGen.SpawnPoint.position;
+        
+            POIPlacement spawnPlacement = new POIPlacement
+            {
+                instanceId = "poi_world_spawn",
+                poiData = spawnPOIData,
+                biome = worldGen.GetBiomeAt(spawnPos),
+                cellCoord = worldGen.GetCellCoord(spawnPos),
+                position = spawnPos,
+                rotation = Quaternion.identity,
+                baseTerrainHeight = spawnPos.y, 
+                flattenRadius = spawnPOIData.flattenRadius,
+                flattenBlendRadius = spawnPOIData.flattenBlendRadius,
+                flattenHeightOffset = spawnPOIData.flattenHeightOffset,
+                flattenMode = spawnPOIData.flattenMode,
+                sourceScope = POIGuaranteeScope.PerBiomeTypePerWorld 
+            };
+
+            activeMajorPOIs.Add(spawnPlacement);
+        }
+
         // 1. Scan the island to map out the available Voronoi regions
-        // We take large steps to keep the startup calculation lightning fast
         float scanStep = worldGen.CellSize * 3f; 
-        float islandRadius = worldGen.IslandRadius; // Change this to worldGen.IslandRadius if you have it exposed
+        float islandRadius = worldGen.IslandRadius; 
 
         Dictionary<string, List<BiomeRegionInfo>> regionsByBiomeType = new Dictionary<string, List<BiomeRegionInfo>>();
         Vector3 spawnCenter = worldGen.SpawnPoint != null ? worldGen.SpawnPoint.position : Vector3.zero;
@@ -184,7 +141,6 @@ public class WorldPOILayoutProvider : MonoBehaviour
         {
             for (float z = -islandRadius; z <= islandRadius; z += scanStep)
             {
-                // Keep the scan strictly circular
                 if (x * x + z * z > islandRadius * islandRadius) continue;
 
                 Vector3 samplePos = new Vector3(spawnCenter.x + x, 0, spawnCenter.z + z);
@@ -195,7 +151,6 @@ public class WorldPOILayoutProvider : MonoBehaviour
                     regionsByBiomeType[info.biome.biomeId] = new List<BiomeRegionInfo>();
                 }
 
-                // Ensure we only store unique regions
                 bool alreadyAdded = false;
                 foreach (var r in regionsByBiomeType[info.biome.biomeId])
                 {
@@ -213,7 +168,7 @@ public class WorldPOILayoutProvider : MonoBehaviour
             }
         }
 
-        // 2. Deterministically place exactly ONE Merchant for each biome type that requests it
+        // 2. Process all PerBiomeTypePerWorld guarantees
         System.Random globalPrng = new System.Random(worldGen.WorldSeed ^ 777);
 
         foreach (var kvp in regionsByBiomeType)
@@ -221,59 +176,87 @@ public class WorldPOILayoutProvider : MonoBehaviour
             BiomeData biome = kvp.Value[0].biome;
             if (biome.guaranteedPOIEntries == null) continue;
 
-            POIGuaranteeEntry merchantEntry = null;
+            List<BiomeRegionInfo> candidateRegions = kvp.Value;
+
             foreach (var entry in biome.guaranteedPOIEntries)
             {
                 if (entry.scope == POIGuaranteeScope.PerBiomeTypePerWorld)
                 {
-                    merchantEntry = entry;
-                    break;
-                }
-            }
+                    if (entry.poiData == null) continue;
 
-            if (merchantEntry == null || merchantEntry.poiData == null) continue;
+                    int requestedCount = Mathf.Max(1, entry.count); 
+                    
+                    // Create our temporary pool of regions
+                    List<BiomeRegionInfo> availableRegions = new List<BiomeRegionInfo>(candidateRegions);
+                    
+                    // Cap the spawns to the maximum available regions
+                    int actualSpawns = Mathf.Min(requestedCount, availableRegions.Count);
 
-            // Pick a random region of this specific biome type across the entire island
-            List<BiomeRegionInfo> candidateRegions = kvp.Value;
-            BiomeRegionInfo selectedRegion = candidateRegions[globalPrng.Next(candidateRegions.Count)];
-
-            // Try to find a valid, flat spot within that specific region
-            int maxAttempts = merchantEntry.maxCandidateAttempts > 0 ? merchantEntry.maxCandidateAttempts : 32;
-            for (int i = 0; i < maxAttempts; i++)
-            {
-                float angle = (float)globalPrng.NextDouble() * Mathf.PI * 2f;
-                float distance = (float)globalPrng.NextDouble() * 200f; // Merchants can wander a bit from region center
-                
-                Vector3 candidatePos = new Vector3(
-                    selectedRegion.regionCenter.x + Mathf.Cos(angle) * distance,
-                    0f,
-                    selectedRegion.regionCenter.y + Mathf.Sin(angle) * distance
-                );
-
-                float baseHeight = worldGen.GetTerrainHeightRawAt(candidatePos);
-                candidatePos.y = baseHeight;
-
-                if (ValidateCandidate(merchantEntry.poiData, candidatePos))
-                {
-                    POIPlacement placement = new POIPlacement
+                    // Warn the developer if we had to cap it
+                    if (requestedCount > availableRegions.Count)
                     {
-                        instanceId = $"poi_merchant_{biome.biomeId}_{merchantEntry.guaranteeId}",
-                        poiData = merchantEntry.poiData,
-                        biome = biome,
-                        cellCoord = worldGen.GetCellCoord(candidatePos),
-                        position = candidatePos,
-                        rotation = merchantEntry.poiData.randomYaw ? Quaternion.Euler(0, (float)globalPrng.NextDouble() * 360f, 0) : Quaternion.identity,
-                        baseTerrainHeight = baseHeight,
-                        flattenRadius = merchantEntry.poiData.flattenRadius,
-                        flattenBlendRadius = merchantEntry.poiData.flattenBlendRadius,
-                        flattenHeightOffset = merchantEntry.poiData.flattenHeightOffset,
-                        flattenMode = merchantEntry.poiData.flattenMode,
-                        sourceScope = POIGuaranteeScope.PerBiomeTypePerWorld,
-                        regionHash = selectedRegion.regionHash
-                    };
+                        Debug.LogWarning($"[World Gen] Requested {requestedCount} {entry.poiData.category}s for {biome.biomeId}, but only found {availableRegions.Count} valid regions. Capping at {availableRegions.Count}.");
+                    }
 
-                    activeMajorPOIs.Add(placement);
-                    break; // Merchant placed successfully! Move to next biome type.
+                    // FIX: Loop using 'actualSpawns'
+                    for (int c = 0; c < actualSpawns; c++)
+                    {
+                        // FIX: Pick from 'availableRegions' 
+                        int randomIndex = globalPrng.Next(availableRegions.Count);
+                        BiomeRegionInfo selectedRegion = availableRegions[randomIndex];
+                        
+                        // FIX: Remove it so no other POI of this type can spawn in this exact region
+                        availableRegions.RemoveAt(randomIndex);
+
+                        int maxAttempts = entry.maxCandidateAttempts > 0 ? entry.maxCandidateAttempts : 200;
+                        bool successfullyPlaced = false;
+
+                        for (int i = 0; i < maxAttempts; i++)
+                        {
+                            float angle = (float)globalPrng.NextDouble() * Mathf.PI * 2f;
+                            float distance = (float)globalPrng.NextDouble() * 400f; 
+                            
+                            Vector3 candidatePos = new Vector3(
+                                selectedRegion.regionCenter.x + Mathf.Cos(angle) * distance,
+                                0f,
+                                selectedRegion.regionCenter.y + Mathf.Sin(angle) * distance
+                            );
+
+                            float baseHeight = worldGen.GetTerrainHeightRawAt(candidatePos);
+                            candidatePos.y = baseHeight;
+
+                            if (ValidateCandidate(entry.poiData, candidatePos))
+                            {
+                                POIPlacement placement = new POIPlacement
+                                {
+                                    instanceId = $"poi_global_{biome.biomeId}_{entry.guaranteeId}_{c}",
+                                    poiData = entry.poiData,
+                                    biome = biome,
+                                    cellCoord = worldGen.GetCellCoord(candidatePos),
+                                    position = candidatePos,
+                                    rotation = entry.poiData.randomYaw ? Quaternion.Euler(0, (float)globalPrng.NextDouble() * 360f, 0) : Quaternion.identity,
+                                    baseTerrainHeight = baseHeight,
+                                    flattenRadius = entry.poiData.flattenRadius,
+                                    flattenBlendRadius = entry.poiData.flattenBlendRadius,
+                                    flattenHeightOffset = entry.poiData.flattenHeightOffset,
+                                    flattenMode = entry.poiData.flattenMode,
+                                    sourceScope = POIGuaranteeScope.PerBiomeTypePerWorld,
+                                    regionHash = selectedRegion.regionHash
+                                };
+                                
+                                successfullyPlaced = true;
+                                activeMajorPOIs.Add(placement);
+                                
+                                Debug.Log($"[World Gen] Placed {entry.poiData.category} ({c + 1}/{actualSpawns}) for {biome.biomeId} at {candidatePos}");
+                                break; 
+                            }
+                        }
+
+                        if (!successfullyPlaced)
+                        {
+                            Debug.LogWarning($"[World Gen] FAILED to place {entry.poiData.category} ({c + 1}/{actualSpawns}) for {biome.biomeId} after {maxAttempts} attempts!");
+                        }
+                    }
                 }
             }
         }
@@ -306,7 +289,7 @@ public class WorldPOILayoutProvider : MonoBehaviour
 
             for (int i = 0; i < count; i++)
             {
-                if (TryGeneratePlacement(entry, cellCoord, prng, out POIPlacement placement))
+                if (TryGeneratePlacement(entry, cellCoord, prng, placements, out POIPlacement placement))
                 {
                     placements.Add(placement);
                 }
@@ -316,7 +299,7 @@ public class WorldPOILayoutProvider : MonoBehaviour
         return placements;
     }
 
-    private bool TryGeneratePlacement(POISpawnEntry entry, Vector2Int cellCoord, System.Random prng, out POIPlacement placement)
+    private bool TryGeneratePlacement(POISpawnEntry entry, Vector2Int cellCoord, System.Random prng, List<POIPlacement> existingPlacements, out POIPlacement placement)
     {
         placement = default;
         POIData poiData = entry.poiData;
@@ -333,11 +316,11 @@ public class WorldPOILayoutProvider : MonoBehaviour
             
             Vector3 candidatePos = new Vector3(cellCenter.x + rx, 0f, cellCenter.z + rz);
 
-            float baseHeight = worldGen.GetTerrainHeightRawAt(candidatePos);
+            float baseHeight = worldGen.GetTerrainHeightBlendedAt(candidatePos, worldTerrainGen.BiomeHeightBlendRadius);
             candidatePos.y = baseHeight;
 
             // THE FIX: Pass the whole entry so we can read the Inspector Overrides
-            if (ValidateCandidate(entry, candidatePos))
+            if (ValidateCandidate(entry, candidatePos, existingPlacements))
             {
                 placement = new POIPlacement
                 {
@@ -361,20 +344,22 @@ public class WorldPOILayoutProvider : MonoBehaviour
     }
 
     // 1. For Minor POIs (uses POISpawnEntry to check for Inspector overrides)
-    private bool ValidateCandidate(POISpawnEntry entry, Vector3 position)
+    private bool ValidateCandidate(POISpawnEntry entry, Vector3 position, List<POIPlacement> existingPlacements)
     {
         float requiredDist = entry.overridePlacementRules ? entry.minDistanceFromSpawnOverride : entry.poiData.minDistanceFromSpawn;
-        return ValidateCandidateCore(entry.poiData, position, requiredDist);
+        return ValidateCandidateCore(entry.poiData, position, requiredDist, existingPlacements);
     }
 
     // 2. For Major POIs (Bosses/Merchants pass raw POIData)
     private bool ValidateCandidate(POIData poiData, Vector3 position)
     {
-        return ValidateCandidateCore(poiData, position, poiData.minDistanceFromSpawn);
+        // We pass null here, or just rely on the optional parameter default below
+        return ValidateCandidateCore(poiData, position, poiData.minDistanceFromSpawn, null);
     }
 
     // 3. The Shared Validation Logic
-    private bool ValidateCandidateCore(POIData poiData, Vector3 position, float requiredDist)
+    // THE FIX: Added "= null" to make existingPlacements optional
+    private bool ValidateCandidateCore(POIData poiData, Vector3 position, float requiredDist, List<POIPlacement> existingPlacements = null)
     {
         // 1. Check distance from spawn
         float distToSpawn = Vector2.Distance(
@@ -385,8 +370,6 @@ public class WorldPOILayoutProvider : MonoBehaviour
         if (distToSpawn < requiredDist) return false;
 
         // 2. Water / Land checks (Using RAW height to prevent Stack Overflow!)
-        // Since position.y was set to GetTerrainHeightRawAt before this method was called,
-        // we can safely compare it directly against the global water level.
         bool isWater = position.y <= worldGen.GlobalWaterLevel;
         if (poiData.allowedZone == SpawnZone.LandOnly && isWater) return false;
         if (poiData.allowedZone == SpawnZone.WaterOnly && !isWater) return false;
@@ -394,7 +377,6 @@ public class WorldPOILayoutProvider : MonoBehaviour
         // 3. Slope check (Using RAW height to prevent Stack Overflow!)
         if (poiData.rejectSteepTerrain)
         {
-            // We calculate the mathematical normal manually using only raw terrain data
             float d = 1f; 
             float hL = worldGen.GetTerrainHeightRawAt(position + Vector3.left * d);
             float hR = worldGen.GetTerrainHeightRawAt(position + Vector3.right * d);
@@ -407,6 +389,24 @@ public class WorldPOILayoutProvider : MonoBehaviour
             Vector3 rawNormal = new Vector3(-dhDx, 1f, -dhDz).normalized;
 
             if (rawNormal.y < poiData.minNormalY) return false;
+        }
+
+        // 4. Check distance against Major POIs (Bosses, Merchants, Spawn)
+        foreach (var majorPoi in activeMajorPOIs)
+        {
+            float dist = Vector2.Distance(new Vector2(position.x, position.z), new Vector2(majorPoi.position.x, majorPoi.position.z));
+            if (dist < poiData.minDistanceBetweenPOIs) return false;
+        }
+
+        // 5. Check distance against Minor POIs already placed in this cell
+        // THE FIX: Null check ensures this is safely bypassed for Major POIs
+        if (existingPlacements != null)
+        {
+            foreach (var existingPoi in existingPlacements)
+            {
+                float dist = Vector2.Distance(new Vector2(position.x, position.z), new Vector2(existingPoi.position.x, existingPoi.position.z));
+                if (dist < poiData.minDistanceBetweenPOIs) return false;
+            }
         }
 
         return true;

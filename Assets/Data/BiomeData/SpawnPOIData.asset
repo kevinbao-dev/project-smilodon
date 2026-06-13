@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cae0e984b93bae8478bf6c1d9936fe52, type: 3}
+  m_Name: SpawnPOIData
+  m_EditorClassIdentifier: Assembly-CSharp::POIData
+  poiId: spawn_point
+  displayName: Spawn
+  description: "\t"
+  prefab: {fileID: 4954143151190023017, guid: 080f3254b5fee3949a692e7cfafc8477, type: 3}
+  category: 7
+  allowedZone: 0
+  rejectSteepTerrain: 1
+  minNormalY: 0.85
+  minDistanceFromSpawn: 0
+  minDistanceFromOtherMajorPOIs: 100
+  minDistanceBetweenPOIs: 100
+  validationRadius: 12
+  maxHeightDifferenceAcrossFootprint: 3
+  validationSampleCount: 8
+  flattenTerrain: 1
+  flattenMode: 1
+  flattenRadius: 30
+  flattenBlendRadius: 25
+  flattenHeightOffset: 0
+  randomYaw: 1
+  alignToTerrainNormal: 0
+  canPool: 0
