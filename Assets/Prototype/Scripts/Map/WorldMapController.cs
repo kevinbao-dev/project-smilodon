@@ -27,7 +27,7 @@ public class WorldMapController : MonoBehaviour
         GenerateMap();
     }
 
-public void GenerateMap()
+    public void GenerateMap()
     {
         if (isGenerating || worldGen == null || mapDisplay == null) return;
         
@@ -57,7 +57,8 @@ public void GenerateMap()
         float startZ = center.z - halfSize;
         float step = mapWorldSize / mapResolution;
 
-        int pixelsPerFrame = 10000; 
+        // Dropped this to 2500. Even with fast math, 10,000 pixels is a massive chunk for one frame!
+        int pixelsPerFrame = 2500; 
         int processed = 0;
 
         Vector3 sunDirection = new Vector3(-1f, 0.5f, -1f).normalized;
@@ -66,8 +67,6 @@ public void GenerateMap()
         {
             for (int x = 0; x < mapResolution; x++)
             {
-                // Wrap the math in a try-catch. If your math throws an error 
-                // for some reason, this will catch it instead of silently killing the map.
                 try
                 {
                     float worldX = startX + x * step;
@@ -88,9 +87,20 @@ public void GenerateMap()
                     {
                         pixelColor = biome != null ? biome.groundColor : Color.magenta;
 
-                        Vector3 normal = worldGen.GetMathematicalNormal(samplePos);
-                        float light = Vector3.Dot(normal, sunDirection);
-                        
+                        // --- FAST PATH NORMAL CALCULATION ---
+                        // Sample the raw noise surface directly, skipping the expensive POI/Mesh syncing
+                        float d = 1f;
+                        float hL = worldGen.GetTerrainHeightRawAt(samplePos + Vector3.left * d);
+                        float hR = worldGen.GetTerrainHeightRawAt(samplePos + Vector3.right * d);
+                        float hD = worldGen.GetTerrainHeightRawAt(samplePos + Vector3.back * d);
+                        float hU = worldGen.GetTerrainHeightRawAt(samplePos + Vector3.forward * d);
+
+                        float dhDx = (hR - hL) / (2f * d);
+                        float dhDz = (hU - hD) / (2f * d);
+                        Vector3 fastNormal = new Vector3(-dhDx, 1f, -dhDz).normalized;
+
+                        // Calculate lighting using the fast normal
+                        float light = Vector3.Dot(fastNormal, sunDirection);
                         float shadeMultiplier = Mathf.Lerp(0.4f, 1.3f, (light + 1f) / 2f);
                         
                         pixelColor = new Color(
@@ -107,7 +117,7 @@ public void GenerateMap()
                 {
                     Debug.LogError($"[World Map] Math crashed at Pixel ({x},{y}). Error: {e.ToString()}");
                     isGenerating = false;
-                    yield break; // Stop the coroutine safely
+                    yield break;
                 }
 
                 processed++;
@@ -123,12 +133,10 @@ public void GenerateMap()
         mapTexture.Apply();
 
         mapDisplay.texture = mapTexture;
-        
-        // FIX 2: Reveal the texture! We set the tint back to pure white 
-        // so the colors from our Texture2D pass through perfectly.
         mapDisplay.color = Color.white; 
         isGenerating = false;
 
         Debug.Log("[World Map] Generation SUCCESS. Map applied to UI.");
     }
 }
+
