@@ -6611,15 +6611,15 @@ MonoBehaviour:
       weight: 100
   - zoneName: Middle Lands
     minDistanceFromSpawn: 500
-    maxDistanceFromSpawn: 1000
+    maxDistanceFromSpawn: 1500
     possibleBiomes:
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
       weight: 25
     - biome: {fileID: 11400000, guid: 1653e00d5df269c4a92ced2922f4c4bf, type: 2}
       weight: 75
   - zoneName: Middle Lands Transition
-    minDistanceFromSpawn: 1000
-    maxDistanceFromSpawn: 1400
+    minDistanceFromSpawn: 1500
+    maxDistanceFromSpawn: 2500
     possibleBiomes:
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
       weight: 25
@@ -6628,8 +6628,8 @@ MonoBehaviour:
     - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
       weight: 25
   - zoneName: Outer Lands
-    minDistanceFromSpawn: 1400
-    maxDistanceFromSpawn: 2400
+    minDistanceFromSpawn: 2500
+    maxDistanceFromSpawn: 3500
     possibleBiomes:
     - biome: {fileID: 11400000, guid: 186d961902d7e0741b199f4e055d54ea, type: 2}
       weight: 70
@@ -6638,17 +6638,19 @@ MonoBehaviour:
     - biome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
       weight: 10
   - zoneName: Mountain Edge
-    minDistanceFromSpawn: 2400
-    maxDistanceFromSpawn: 2800
+    minDistanceFromSpawn: 3500
+    maxDistanceFromSpawn: 3800
     possibleBiomes:
     - biome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
       weight: 100
   spawnSafeRadius: 100
-  islandRadius: 3000
+  islandRadius: 4000
   spawnBiome: {fileID: 11400000, guid: d27469ba53ed6ac41acf8b01f7df17a1, type: 2}
   oceanBiome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
-  mountainBorderStartRadius: 2800
+  mountainBorderStartRadius: 3800
   mountainBorderBiome: {fileID: 11400000, guid: 957cc3016f4e6b647b4fded72d5fcc0d, type: 2}
+  enableDiagnostics: 0
+  logThresholdMs: 1
 --- !u!1001 &378187783
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -28820,7 +28822,7 @@ MonoBehaviour:
   maxTerrainCellsDestroyedPerFrame: 1
   biomeHeightBlendRadius: 10
   maxMillisecondsPerFrame: 4
-  debugEnabled: 1
+  enableDiagnostics: 0
 --- !u!1 &1485313357
 GameObject:
   m_ObjectHideFlags: 0
@@ -33309,7 +33311,7 @@ MonoBehaviour:
   worldGen: {fileID: 376918529}
   mapDisplay: {fileID: 2032027506}
   mapResolution: 512
-  mapWorldSize: 6000
+  mapWorldSize: 8000
 --- !u!114 &1747647542
 MonoBehaviour:
   m_ObjectHideFlags: 0
