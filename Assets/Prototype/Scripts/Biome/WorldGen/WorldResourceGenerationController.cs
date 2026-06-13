@@ -128,29 +128,6 @@ public class WorldResourceGenerationController : MonoBehaviour
             yield break;
         }
 
-        // ==========================================
-        // THE MASTER PROBE: Wait for the terrain collider to bake!
-        // ==========================================
-        Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
-        Vector3 probeStart = new Vector3(cellCenter.x + 0.1f, 2000f, cellCenter.z + 0.1f);
-        int maxRetries = 25; // 5 seconds max
-
-        while (!Physics.Raycast(probeStart, Vector3.down, 4000f, terrainLayerMask) && maxRetries > 0)
-        {
-            yield return new WaitForSeconds(0.2f);
-            maxRetries--;
-        }
-
-        // Abort if the terrain never baked
-        if (maxRetries <= 0) 
-        {
-            Debug.LogWarning($"Cell {cellCoord} failed terrain probe. Will retry later.");
-            currentlyLoadingCells.Remove(cellCoord);
-            spawnedResources.Remove(cellCoord);
-            yield break; 
-        }
-        // ==========================================
-
         System.Random prng = new System.Random(cellCoord.GetHashCode() + 123);
         int totalAttemptsThisFrame = 0;
 
@@ -283,29 +260,34 @@ public class WorldResourceGenerationController : MonoBehaviour
         {
             float rx = (float)(random.NextDouble() * 2.0 - 1.0) * (halfSize - 1f);
             float rz = (float)(random.NextDouble() * 2.0 - 1.0) * (halfSize - 1f);
-            Vector3 rayStart = new Vector3(cellCenter.x + rx, 2000f, cellCenter.z + rz);
+            
+            Vector3 rawPos = new Vector3(cellCenter.x + rx, 0f, cellCenter.z + rz);
 
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 4000f, terrainLayerMask))
+            // 1. Ask the math for the exact terrain surface and slope
+            Vector3 pointOnTerrain = worldGenerationController.GetPositionOnTerrain(rawPos);
+            Vector3 mathematicalNormal = worldGenerationController.GetMathematicalNormal(rawPos);
+
+            // 2. Check steepness against mathematical normal
+            if (rejectSteepTerrain && mathematicalNormal.y < steepnessThreshold) continue;
+            
+            // 3. Zone checks (Water/Beach/Land)
+            if (!IsAllowedForZone(entry, pointOnTerrain)) continue;
+
+            if (entry.allowedZone == SpawnZone.WaterOnly)
             {
-                if (rejectSteepTerrain && hit.normal.y < steepnessThreshold) continue;
-                if (!IsAllowedForZone(entry, hit.point)) continue;
-
-                if (entry.allowedZone == SpawnZone.WaterOnly)
-                {
-                    spawnPosition = new Vector3(
-                        hit.point.x,
-                        worldGenerationController.GlobalWaterLevel + entry.groundOffset,
-                        hit.point.z
-                    );
-                    terrainNormal = Vector3.up;
-                }
-                else
-                {
-                    spawnPosition = hit.point + (hit.normal * entry.groundOffset);
-                    terrainNormal = hit.normal;
-                }
-                return true;
+                spawnPosition = new Vector3(
+                    pointOnTerrain.x,
+                    worldGenerationController.GlobalWaterLevel + entry.groundOffset,
+                    pointOnTerrain.z
+                );
+                terrainNormal = Vector3.up;
             }
+            else
+            {
+                spawnPosition = pointOnTerrain + (mathematicalNormal * entry.groundOffset);
+                terrainNormal = mathematicalNormal;
+            }
+            return true;
         }
         return false;
     }

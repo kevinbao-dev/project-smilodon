@@ -96,25 +96,8 @@ public class WorldPOIGenerationController : MonoBehaviour
         currentlyLoadingCells.Add(cellCoord);
 
         // ==========================================
-        // THE MASTER PROBE: Wait for the terrain collider to bake!
-        // (Identical safety net to your resource controller)
-        // ==========================================
-        Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
-        Vector3 probeStart = new Vector3(cellCenter.x + 0.1f, 2000f, cellCenter.z + 0.1f);
-        int maxRetries = 25; // 5 seconds max
-
-        while (!Physics.Raycast(probeStart, Vector3.down, 4000f, terrainLayerMask) && maxRetries > 0)
-        {
-            yield return new WaitForSeconds(0.2f);
-            maxRetries--;
-        }
-
-        if (maxRetries <= 0) 
-        {
-            Debug.LogWarning($"POI Cell {cellCoord} failed terrain probe. Will retry later.");
-            currentlyLoadingCells.Remove(cellCoord);
-            yield break; 
-        }
+        // THE MASTER PROBE IS DEAD. 
+        // We no longer wait for physics to bake.
         // ==========================================
 
         // Ask the Layout Provider for the architectural blueprint of this cell
@@ -125,37 +108,34 @@ public class WorldPOIGenerationController : MonoBehaviour
         {
             if (placement.poiData.prefab == null) continue;
 
-            // Optional: Raycast down exactly at the placement position to snap perfectly to the baked mesh
             Vector3 spawnPos = placement.position;
-            Vector3 rayStart = new Vector3(spawnPos.x, 2000f, spawnPos.z);
             
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 4000f, terrainLayerMask))
+            // 1. Math-based Height & Normal Check
+            spawnPos = worldGenerationController.GetPositionOnTerrain(spawnPos);
+            Vector3 terrainNormal = worldGenerationController.GetMathematicalNormal(spawnPos);
+            
+            Quaternion spawnRot = placement.rotation;
+            if (placement.poiData.alignToTerrainNormal)
             {
-                spawnPos.y = hit.point.y; // Snap to the actual physical mesh height
-                
-                Quaternion spawnRot = placement.rotation;
-                if (placement.poiData.alignToTerrainNormal)
-                {
-                    spawnRot = Quaternion.FromToRotation(Vector3.up, hit.normal) * spawnRot;
-                }
-
-                GameObject obj = GetPOIFromPool(placement.poiData.prefab, spawnPos, spawnRot);
-                
-                // If you have a POI base script, initialize it here with the instanceId
-                // e.g., if (obj.TryGetComponent(out POIInteractable poiBase)) poiBase.Initialize(placement.instanceId);
-
-                cellObjects.Add(new SpawnedPOI 
-                { 
-                    InstanceId = placement.instanceId,
-                    Instance = obj, 
-                    Prefab = placement.poiData.prefab,
-                    CanPool = placement.poiData.canPool
-                });
+                // 2. Align to the mathematical normal instead of raycast hit
+                spawnRot = Quaternion.FromToRotation(Vector3.up, terrainNormal) * spawnRot;
             }
+
+            GameObject obj = GetPOIFromPool(placement.poiData.prefab, spawnPos, spawnRot);
+            
+            cellObjects.Add(new SpawnedPOI 
+            { 
+                InstanceId = placement.instanceId,
+                Instance = obj, 
+                Prefab = placement.poiData.prefab,
+                CanPool = placement.poiData.canPool
+            });
         }
 
         spawnedPOIs[cellCoord] = cellObjects;
         currentlyLoadingCells.Remove(cellCoord);
+        
+        yield break; // Keep the yield break since it's still an IEnumerator
     }
 
     private void UnloadCell(Vector2Int cellCoord)
