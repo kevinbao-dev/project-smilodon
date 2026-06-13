@@ -92,10 +92,7 @@ public class WorldResourceGenerationController : MonoBehaviour
             }
         }
 
-        foreach (var cell in cellsToLoad)
-        {
-            StartCoroutine(GenerateCellResourcesRoutine(cell));
-        }
+        StartCoroutine(StaggerResourceLoading(cellsToLoad));
 
         List<Vector2Int> cellsToUnload = new List<Vector2Int>();
         int unloadRange = activeCellRadius + unloadBufferRadius;
@@ -113,6 +110,25 @@ public class WorldResourceGenerationController : MonoBehaviour
             UnloadCell(cell);
         }
     }
+    
+    private IEnumerator StaggerResourceLoading(List<Vector2Int> cellsToLoad)
+    {
+        int startedThisFrame = 0;
+        
+        foreach (var cell in cellsToLoad)
+        {
+            // Start the generation routine for this cell
+            StartCoroutine(GenerateCellResourcesRoutine(cell));
+            startedThisFrame++;
+
+            // If we hit our frame limit, pause and wait for the next Unity frame
+            if (startedThisFrame >= maxCellsLoadedPerFrame)
+            {
+                startedThisFrame = 0;
+                yield return null; 
+            }
+        }
+    }
 
     private IEnumerator GenerateCellResourcesRoutine(Vector2Int cellCoord)
     {
@@ -128,6 +144,12 @@ public class WorldResourceGenerationController : MonoBehaviour
             yield break;
         }
 
+        // ==========================================
+        // CACHE POIs ONCE PER CELL (Saves thousands of dictionary lookups!)
+        // ==========================================
+        Vector3 cellCenter = worldGenerationController.GetCellCenterWorldPosition(cellCoord);
+        List<POIPlacement> cachedPOIs = worldGenerationController.GetPOIsNearPosition(cellCenter, 200f);
+
         System.Random prng = new System.Random(cellCoord.GetHashCode() + 123);
         int totalAttemptsThisFrame = 0;
 
@@ -140,9 +162,10 @@ public class WorldResourceGenerationController : MonoBehaviour
             int count = prng.Next(min, max + 1);
 
             for (int i = 0; i < count; i++)
-            {
-                if (!TryGetPositionInCell(entry, cellCoord, prng, out Vector3 pos, out Vector3 normal)) continue;
-
+            {   
+                // Pass the cachedPOIs into the try method!
+                if (!TryGetPositionInCell(entry, cellCoord, prng, cachedPOIs, out Vector3 pos, out Vector3 normal)) continue;
+                
                 // 1. Generate the deterministic ID first// Use a more robust generation:
                 int slotHash = (pos.x.GetHashCode() ^ pos.z.GetHashCode()); 
                 string deterministicId = $"Cell_{cellCoord.x}_{cellCoord.y}_{entry.resourcePrefab.name}_{slotHash}";
@@ -248,7 +271,7 @@ public class WorldResourceGenerationController : MonoBehaviour
     //     worldFoliageManager.FinalizeCellFoliage(cellCoord, map0, map1);
     // }
 
-    private bool TryGetPositionInCell(ResourceSpawnEntry entry, Vector2Int cellCoord, System.Random random, out Vector3 spawnPosition, out Vector3 terrainNormal)
+    private bool TryGetPositionInCell(ResourceSpawnEntry entry, Vector2Int cellCoord, System.Random random, List<POIPlacement> cachedPOIs, out Vector3 spawnPosition, out Vector3 terrainNormal)
     {
         spawnPosition = Vector3.zero;
         terrainNormal = Vector3.up;
@@ -260,18 +283,18 @@ public class WorldResourceGenerationController : MonoBehaviour
         {
             float rx = (float)(random.NextDouble() * 2.0 - 1.0) * (halfSize - 1f);
             float rz = (float)(random.NextDouble() * 2.0 - 1.0) * (halfSize - 1f);
-            
             Vector3 rawPos = new Vector3(cellCenter.x + rx, 0f, cellCenter.z + rz);
 
-            // 1. Ask the math for the exact terrain surface and slope
-            Vector3 pointOnTerrain = worldGenerationController.GetPositionOnTerrain(rawPos);
-            Vector3 mathematicalNormal = worldGenerationController.GetMathematicalNormal(rawPos);
+            // 1. USE THE FAST MATH
+            float fastHeight = worldGenerationController.GetFastResourceHeight(rawPos, cachedPOIs);
+            Vector3 pointOnTerrain = new Vector3(rawPos.x, fastHeight, rawPos.z);
+            Vector3 mathematicalNormal = worldGenerationController.GetFastMathematicalNormal(rawPos, cachedPOIs);
 
             // 2. Check steepness against mathematical normal
             if (rejectSteepTerrain && mathematicalNormal.y < steepnessThreshold) continue;
             
             // 3. Zone checks (Water/Beach/Land)
-            if (!IsAllowedForZone(entry, pointOnTerrain)) continue;
+            if (!IsAllowedForZone(entry, fastHeight)) continue;
 
             if (entry.allowedZone == SpawnZone.WaterOnly)
             {
@@ -292,10 +315,12 @@ public class WorldResourceGenerationController : MonoBehaviour
         return false;
     }
 
-    private bool IsAllowedForZone(ResourceSpawnEntry entry, Vector3 hitPoint)
+    private bool IsAllowedForZone(ResourceSpawnEntry entry, float calculatedHeight)
     {
-        bool isWater = worldGenerationController.IsInWater(hitPoint);
-        bool isBeach = worldGenerationController.IsOnBeach(hitPoint);
+        float waterLevel = worldGenerationController.GlobalWaterLevel;
+        
+        bool isWater = calculatedHeight <= waterLevel;
+        bool isBeach = calculatedHeight > waterLevel && calculatedHeight <= waterLevel + 1f;
 
         switch (entry.allowedZone)
         {
@@ -303,7 +328,8 @@ public class WorldResourceGenerationController : MonoBehaviour
                 return !isWater;
 
             case SpawnZone.WaterOnly:
-                return worldGenerationController.IsWaterSurfacePosition(hitPoint, 0.5f);
+                // Assuming IsWaterSurfacePosition meant a min depth of 0.5f
+                return calculatedHeight <= waterLevel - 0.5f; 
 
             case SpawnZone.BeachOnly:
                 return isBeach;

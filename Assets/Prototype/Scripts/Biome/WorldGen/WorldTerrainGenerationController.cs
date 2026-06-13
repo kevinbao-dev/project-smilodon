@@ -3,7 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System;
 using System.Diagnostics;
-using Unity.Jobs; // Needed for the Async Physics Bake
+using Unity.Jobs; 
+using System.Threading.Tasks;
 
 public struct TerrainGenerationResult
 {
@@ -12,7 +13,6 @@ public struct TerrainGenerationResult
     public Texture2D controlMap1;
 }
 
-// Keep the Async Physics Job outside the class
 public struct BakeCollisionMeshJob : IJob
 {
     public int meshInstanceId;
@@ -56,7 +56,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
     [SerializeField] private float maxMillisecondsPerFrame = 4.0f;
 
     [Header("Diagnostics")]
-    [SerializeField] private bool debugEnabled = false;
+    [SerializeField] private bool enableDiagnostics = false;
     
     private HashSet<Vector2Int> currentlyLoadingCells = new HashSet<Vector2Int>();
     private Queue<WorldTerrainCell> terrainCellPool = new Queue<WorldTerrainCell>();
@@ -93,7 +93,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private void LogDebug(string message)
     {
-        if (debugEnabled) UnityEngine.Debug.Log($"[TerrainProfiler] {message}");
+        if (enableDiagnostics) UnityEngine.Debug.Log($"[TerrainProfiler] {message}");
     }
 
     public void ForceRefreshLoadedCells()
@@ -177,8 +177,13 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private IEnumerator ProcessPendingCellLoads()
     {
+        Stopwatch queueSw = null;
+        if (enableDiagnostics) queueSw = new Stopwatch();
+
         while (pendingCellsToLoad.Count > 0)
         {
+            if (enableDiagnostics) queueSw.Restart();
+
             int loadedThisFrame = 0;
             int maxThisFrame = Mathf.Max(1, maxCellsLoadedPerFrame);
 
@@ -193,6 +198,16 @@ public class WorldTerrainGenerationController : MonoBehaviour
                 terrainChangedDuringQueue = true;
                 loadedThisFrame++;
             }
+
+            if (enableDiagnostics)
+            {
+                queueSw.Stop();
+                if (queueSw.Elapsed.TotalMilliseconds > 5.0) 
+                {
+                    LogDebug($"Processed {loadedThisFrame} pending loads in {queueSw.Elapsed.TotalMilliseconds:F2} ms");
+                }
+            }
+
             yield return null;
         }
 
@@ -282,21 +297,36 @@ public class WorldTerrainGenerationController : MonoBehaviour
         cellStepTimer.Stop();
         LogDebug($"Cell {cellCoord} [1/4] POI Fetch: {cellStepTimer.Elapsed.TotalMilliseconds:F2} ms");
 
-        // 2. Mesh Gen (Now with Grid Caching)
+        // 2. Mesh Gen
         Mesh generatedMesh = null;
         yield return StartCoroutine(GenerateTerrainMeshRoutine(cellCoord, cellPOIs, result => generatedMesh = result));
 
         // 2.5 Start Async Physics Bake
         BakeCollisionMeshJob bakeJob = new BakeCollisionMeshJob { meshInstanceId = generatedMesh.GetInstanceID() };
         JobHandle physicsBakeHandle = bakeJob.Schedule();
-
         yield return null;
 
-        // 3. Splatmaps (Runs concurrently with Physics)
+        // 3. Splatmaps
         cellStepTimer.Restart();
-        WorldTerrainSplatmapResult splatResult = GenerateSplatMaps(cellCoord, cellPOIs);
+        WorldTerrainSplatmapResult splatResult = default;
+        Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
+
+        yield return StartCoroutine(splatmapBuilder.BuildSplatMapsRoutine(
+            cellOrigin,
+            worldGenerationController.CellSize,
+            (pos) => 
+            {
+                BiomeData b = worldGenerationController.GetBiomeAt(pos);
+                return object.ReferenceEquals(b, null) ? 1 : b.terrainSplatLayerIndex; 
+            },
+            (pos) => worldGenerationController.GetDistanceToRiverCenter(pos),
+            worldGenerationController.BeachWidth,
+            (x, z) => worldGenerationController.GetTerrainHeightWithPOIsAt(new Vector3(x, 0f, z), biomeHeightBlendRadius, cellPOIs),
+            result => splatResult = result
+        ));
+
         cellStepTimer.Stop();
-        LogDebug($"Cell {cellCoord} [3/4] Splatmap Gen: {cellStepTimer.Elapsed.TotalMilliseconds:F2} ms");
+        LogDebug($"Cell {cellCoord} [3/4] Splatmap Gen Async: {cellStepTimer.Elapsed.TotalMilliseconds:F2} ms");
 
         TerrainGenerationResult result = new TerrainGenerationResult
         {
@@ -306,7 +336,6 @@ public class WorldTerrainGenerationController : MonoBehaviour
         };
         CellTerrainData[cellCoord] = result;
 
-        // Ensure Physics is done before pulling from pool
         while (!physicsBakeHandle.IsCompleted)
         {
             yield return null;
@@ -315,7 +344,6 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         // 4. Pool Initialization
         cellStepTimer.Restart();
-        Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
         BiomeData biome = worldGenerationController.GetBiomeForCell(cellCoord);
 
         WorldTerrainCell terrainCell = GetTerrainCellFromPool(cellOrigin);
@@ -346,6 +374,9 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
     private IEnumerator GenerateTerrainMeshRoutine(Vector2Int cellCoord, List<POIPlacement> cellPOIs, Action<Mesh> onComplete)
     {
+        Stopwatch meshSw = null;
+        if (enableDiagnostics) meshSw = Stopwatch.StartNew();
+
         float cellSize = worldGenerationController.CellSize;
         int safeVerticesPerLine = Mathf.Max(1, verticesPerLine);
         int vertexCount = safeVerticesPerLine + 1;
@@ -355,108 +386,79 @@ public class WorldTerrainGenerationController : MonoBehaviour
         int[] triangles = new int[safeVerticesPerLine * safeVerticesPerLine * 6];
 
         Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
+        float blendRadius = biomeHeightBlendRadius; 
 
-        Stopwatch activeCpuTimer = Stopwatch.StartNew();
-        Stopwatch frameBudgetTimer = Stopwatch.StartNew();
-        int framesYielded = 0;
-
-        // ==========================================
-        // THE OPTIMIZATION: BIOME GRID CACHING
-        // We evaluate Voronoi once per grid point, saving ~4,000 lookups per chunk
-        // ==========================================
-        int cacheSize = vertexCount + 2; // +2 to cover the edges needed for blending
-        BiomeData[,] biomeCache = new BiomeData[cacheSize, cacheSize];
-
-        for (int cz = 0; cz < cacheSize; cz++)
+        Task meshTask = Task.Run(() =>
         {
-            for (int cx = 0; cx < cacheSize; cx++)
+            int cacheSize = vertexCount + 2; 
+            BiomeData[,] biomeCache = new BiomeData[cacheSize, cacheSize];
+
+            for (int cz = 0; cz < cacheSize; cz++)
             {
-                // Offset by -1 to capture the outer border for left/back blending
-                float localX = ((cx - 1) / (float)safeVerticesPerLine) * cellSize;
-                float localZ = ((cz - 1) / (float)safeVerticesPerLine) * cellSize;
-                Vector3 worldPos = new Vector3(cellOrigin.x + localX, 0f, cellOrigin.z + localZ);
-                
-                biomeCache[cx, cz] = worldGenerationController.GetBiomeAt(worldPos);
-            }
-            
-            if (frameBudgetTimer.ElapsedMilliseconds >= maxMillisecondsPerFrame)
-            {
-                activeCpuTimer.Stop();
-                framesYielded++;
-                yield return null;
-                frameBudgetTimer.Restart();
-                activeCpuTimer.Start();
-            }
-        }
-
-        // ==========================================
-        // VERTEX EVALUATION (Using Cache)
-        // ==========================================
-        for (int z = 0; z < vertexCount; z++)
-        {
-            for (int x = 0; x < vertexCount; x++)
-            {
-                float localX = (x / (float)safeVerticesPerLine) * cellSize;
-                float localZ = (z / (float)safeVerticesPerLine) * cellSize;
-
-                float worldX = cellOrigin.x + localX;
-                float worldZ = cellOrigin.z + localZ;
-                Vector3 worldPos = new Vector3(worldX, 0f, worldZ);
-
-                // Read from cache (Offset by +1 because cache [0,0] is the -1 border)
-                BiomeData c = biomeCache[x + 1, z + 1];
-                BiomeData l = biomeCache[x, z + 1];
-                BiomeData r = biomeCache[x + 2, z + 1];
-                BiomeData b = biomeCache[x + 1, z];
-                BiomeData f = biomeCache[x + 1, z + 2];
-
-                // Fast-Path Overloaded Method!
-                float height = worldGenerationController.GetTerrainHeightWithPOIsAt(
-                    worldPos,
-                    biomeHeightBlendRadius,
-                    cellPOIs,
-                    c, l, r, f, b
-                );
-
-                int index = z * vertexCount + x;
-
-                vertices[index] = new Vector3(localX, height, localZ);
-                uvs[index] = new Vector2(
-                    x / (float)safeVerticesPerLine,
-                    z / (float)safeVerticesPerLine
-                );
-
-                if (frameBudgetTimer.ElapsedMilliseconds >= maxMillisecondsPerFrame)
+                for (int cx = 0; cx < cacheSize; cx++)
                 {
-                    activeCpuTimer.Stop();
-                    framesYielded++;
-                    yield return null;
-                    frameBudgetTimer.Restart();
-                    activeCpuTimer.Start();
+                    float localX = ((cx - 1) / (float)safeVerticesPerLine) * cellSize;
+                    float localZ = ((cz - 1) / (float)safeVerticesPerLine) * cellSize;
+                    Vector3 worldPos = new Vector3(cellOrigin.x + localX, 0f, cellOrigin.z + localZ);
+                    
+                    biomeCache[cx, cz] = worldGenerationController.GetBiomeAt(worldPos);
                 }
             }
-        }
 
-        int triangleIndex = 0;
-        for (int z = 0; z < safeVerticesPerLine; z++)
-        {
-            for (int x = 0; x < safeVerticesPerLine; x++)
+            for (int z = 0; z < vertexCount; z++)
             {
-                int bl = z * vertexCount + x;
-                int tl = bl + vertexCount;
-                int tr = tl + 1;
-                int br = bl + 1;
+                for (int x = 0; x < vertexCount; x++)
+                {
+                    float localX = (x / (float)safeVerticesPerLine) * cellSize;
+                    float localZ = (z / (float)safeVerticesPerLine) * cellSize;
+                    float worldX = cellOrigin.x + localX;
+                    float worldZ = cellOrigin.z + localZ;
+                    Vector3 worldPos = new Vector3(worldX, 0f, worldZ);
 
-                triangles[triangleIndex++] = bl;
-                triangles[triangleIndex++] = tl;
-                triangles[triangleIndex++] = tr;
-                triangles[triangleIndex++] = bl;
-                triangles[triangleIndex++] = tr;
-                triangles[triangleIndex++] = br;
+                    BiomeData c = biomeCache[x + 1, z + 1];
+                    BiomeData l = biomeCache[x, z + 1];
+                    BiomeData r = biomeCache[x + 2, z + 1];
+                    BiomeData b = biomeCache[x + 1, z];
+                    BiomeData f = biomeCache[x + 1, z + 2];
+
+                    float height = worldGenerationController.GetTerrainHeightWithPOIsAt(
+                        worldPos, blendRadius, cellPOIs, c, l, r, f, b
+                    );
+
+                    int index = z * vertexCount + x;
+                    vertices[index] = new Vector3(localX, height, localZ);
+                    uvs[index] = new Vector2(x / (float)safeVerticesPerLine, z / (float)safeVerticesPerLine);
+                }
             }
+
+            int triangleIndex = 0;
+            for (int z = 0; z < safeVerticesPerLine; z++)
+            {
+                for (int x = 0; x < safeVerticesPerLine; x++)
+                {
+                    int bl = z * vertexCount + x;
+                    int tl = bl + vertexCount;
+                    int tr = tl + 1;
+                    int br = bl + 1;
+
+                    triangles[triangleIndex++] = bl;
+                    triangles[triangleIndex++] = tl;
+                    triangles[triangleIndex++] = tr;
+                    triangles[triangleIndex++] = bl;
+                    triangles[triangleIndex++] = tr;
+                    triangles[triangleIndex++] = br;
+                }
+            }
+        });
+
+        yield return new WaitUntil(() => meshTask.IsCompleted);
+
+        if (meshTask.IsFaulted)
+        {
+            LogDebug($"Mesh Thread crashed: {meshTask.Exception}");
+            yield break;
         }
 
-        Stopwatch meshApiTimer = Stopwatch.StartNew();
         Mesh mesh = new Mesh
         {
             name = $"Terrain Mesh {cellCoord.x}, {cellCoord.y}"
@@ -468,32 +470,14 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        meshApiTimer.Stop();
-        activeCpuTimer.Stop();
 
-        LogDebug($"Cell {cellCoord} [2/4] Mesh Gen CPU Math (CACHED): {activeCpuTimer.Elapsed.TotalMilliseconds:F2} ms (Spread across {framesYielded + 1} frames). Mesh API Build: {meshApiTimer.Elapsed.TotalMilliseconds:F2} ms");
+        if (enableDiagnostics)
+        {
+            meshSw.Stop();
+            LogDebug($"Cell {cellCoord} [2/4] Mesh Task + Main Thread Init: {meshSw.Elapsed.TotalMilliseconds:F2} ms");
+        }
 
         onComplete?.Invoke(mesh);
-    }
-
-    private WorldTerrainSplatmapResult GenerateSplatMaps(Vector2Int cellCoord, List<POIPlacement> cellPOIs)
-    {
-        if (splatmapBuilder == null) return default;
-
-        Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
-        float cellSize = worldGenerationController.CellSize;
-
-        return splatmapBuilder.BuildSplatMaps(
-            cellOrigin,
-            cellSize,
-            worldGenerationController,
-            GetBiomeAtWorldPosition,
-            (x, z) => 
-            {
-                Vector3 worldPos = new Vector3(x, 0f, z);
-                return worldGenerationController.GetTerrainHeightWithPOIsAt(worldPos, biomeHeightBlendRadius); // Reverts to using standard sync method for splatmaps
-            }
-        );
     }
 
     private BiomeData GetBiomeAtWorldPosition(Vector3 worldPosition) { return worldGenerationController.GetBiomeAt(worldPosition); }
