@@ -20,16 +20,17 @@ MonoBehaviour:
   allowedZone: 0
   rejectSteepTerrain: 1
   minNormalY: 0.85
-  minDistanceFromSpawn: 300
-  minDistanceFromOtherMajorPOIs: 100
+  minDistanceFromSpawn: 500
+  minDistanceFromOtherMajorPOIs: 200
+  minDistanceBetweenPOIs: 150
   validationRadius: 12
   maxHeightDifferenceAcrossFootprint: 3
   validationSampleCount: 8
   flattenTerrain: 1
   flattenMode: 1
   flattenRadius: 20
-  flattenBlendRadius: 12
+  flattenBlendRadius: 20
   flattenHeightOffset: 0
   randomYaw: 1
   alignToTerrainNormal: 0
-  canPool: 0
+  canPool: 1
