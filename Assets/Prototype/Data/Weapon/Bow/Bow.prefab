@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 453217939841996568}
   - component: {fileID: 2427106056267965394}
   - component: {fileID: 453217939841996575}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bow
   m_TagString: Untagged
   m_Icon: {fileID: 0}

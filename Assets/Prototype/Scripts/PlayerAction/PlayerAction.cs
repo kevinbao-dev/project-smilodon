@@ -14,6 +14,7 @@ public class PlayerAction : MonoBehaviour
     [SerializeField] private float attackDuration = 0.75f;
     [SerializeField] private GameStateController gameStateController;
     [SerializeField] private PlayerCombatController playerCombatController;
+    [SerializeField] private PlayerRangedController playerRangedController;
     [SerializeField] private PlayerStamina playerStamina;
     
     [Header("Player Action Cost")]
@@ -203,52 +204,22 @@ public class PlayerAction : MonoBehaviour
     {
         isDrawingBow = false;
         archeryUI.SetArcheryUIVisible(false);
+        animator.SetBool("IsDrawingBow", false);
         
         WeaponData bow = playerInventory.GetSelectedHotbarSlot().itemData.weaponData;
         
         // 1. Calculate tension percentage (0.0 to 1.0)
         float drawPercent = Mathf.Clamp01(currentDrawTime / bow.maxDrawTime);
         
-        // Optional: Cancel the shot if they barely tapped it
         if (drawPercent < 0.1f)
         {
             EndBowPose(); 
             return; 
         }
-
-        // 2. Calculate the speed
-        float finalArrowSpeed = bow.maxArrowSpeed * drawPercent;
-
-        // 3. Calculate the Inaccuracy Spread
-        // If they snapshot (low draw percent), multiply the spread to make it wildly inaccurate.
-        // If they fully draw (drawPercent = 1.0), it uses the bow's baseline inaccuracy.
-        float currentSpread = bow.baseInaccuracy * (1.5f - drawPercent); 
-
-        // 4. Build the randomized trajectory
-        // Calculate the true direction from the bow to the raycasted crosshair target
-        Vector3 aimDirection = arrowSpawnPoint.position.normalized;
         
-        Quaternion randomSpreadRotation = Quaternion.Euler(
-            UnityEngine.Random.Range(-currentSpread, currentSpread),
-            UnityEngine.Random.Range(-currentSpread, currentSpread),
-            0f
-        );
+        playerRangedController.FireArrow(bow, currentDrawTime, playerCreatureIdentity);
 
-        // Apply the random rotation to our perfect trajectory
-        Vector3 finalShootDirection = randomSpreadRotation * aimDirection;
-
-        // 5. Fire the Arrow
-        GameObject arrow = Instantiate(bow.projectilePrefab, arrowSpawnPoint.position, Quaternion.LookRotation(finalShootDirection));
-        
-        if (arrow.TryGetComponent(out Rigidbody rb))
-        {
-            // Use VelocityChange so the mass of the arrow doesn't affect the speed
-            rb.AddForce(finalShootDirection * finalArrowSpeed, ForceMode.VelocityChange);
-        }
-
-        animator.SetBool("IsDrawingBow", false);
         animator.SetTrigger("ReleaseBow");
-
         CancelInvoke(nameof(EndBowPose));
         Invoke(nameof(EndBowPose), 1.0f);
 

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Cinemachine;
+using System.Collections;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -48,6 +49,14 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float aimingVisualYawOffset = 80f;
     [SerializeField] private float aimingVisualTurnSpeed = 8f;
     [SerializeField] private float aimingVisualReturnTurnSpeed = 4f;
+    
+    [Header("Dodge")]
+    [SerializeField] private float dodgeSpeed = 8.0f;
+    [SerializeField] private float dodgeDuration = 0.75f; // Match this to your animation length
+    [SerializeField] private int dodgeStaminaCost = 15;
+
+
+    private Vector3 activeDodgeVelocity;
 
     private Quaternion defaultVisualLocalRotation;
 
@@ -85,6 +94,8 @@ public class PlayerMovement : MonoBehaviour
             Vector2 scrollValue = ctx.ReadValue<Vector2>();
             HandleZoom(scrollValue.y);
         };
+
+        playerInputActions.Player.Dodge.performed += ctx => TryDodge();
 
     }
     private void Start()
@@ -129,20 +140,75 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        Vector3 horizontalVelocity = HandleMove();
         HandleJumpAndGravity();
-
         lungeVelocity = Vector3.Lerp(lungeVelocity, Vector3.zero, lungeDrag * Time.deltaTime);
 
-        Vector3 finalVelocity = horizontalVelocity + velocity + lungeVelocity;
+        Vector3 finalVelocity;
+
+        // If dodging, override all normal movement with the dodge velocity
+        if (gameStateController.IsDodging)
+        {
+            finalVelocity = activeDodgeVelocity + velocity; 
+        }
+        else
+        {
+            Vector3 horizontalVelocity = HandleMove();
+            finalVelocity = horizontalVelocity + velocity + lungeVelocity;
+            HandleAimingVisualOffset();
+        }
+
         controller.Move(finalVelocity * Time.deltaTime);
 
-        HandleAimingVisualOffset();
-
-        if (IsSprinting())
+        if (IsSprinting() && !gameStateController.IsDodging)
         {
             playerStamina.DrainSprint(Time.deltaTime);
         } 
+    }
+
+    private void TryDodge()
+    {
+        // Prevent dodging if already dodging, attacking, aiming, or out of stamina/airborne
+        if (gameStateController.IsDodging || gameStateController.IsAttacking || 
+            playerAction.IsAimingBow || !isGrounded) return;
+
+        if (playerStamina.TryUseStamina(dodgeStaminaCost))
+        {
+            StartCoroutine(DodgeRoutine());
+        }
+    }
+
+    private IEnumerator DodgeRoutine()
+    {
+        gameStateController.SetDodgingState(true);
+        animator.SetTrigger("Dodge"); // Make sure you add this trigger to your Animator!
+
+        // Calculate dodge direction based on camera and input
+        Vector3 forward = cameraTransform.forward;
+        Vector3 right = cameraTransform.right;
+        forward.y = 0f; right.y = 0f;
+        forward.Normalize(); right.Normalize();
+
+        Vector3 dodgeDirection = (forward * movement.y + right * movement.x).normalized;
+
+        // If no WASD input, dodge forwards
+        if (dodgeDirection.sqrMagnitude < 0.1f)
+        {
+            dodgeDirection = transform.forward;
+        }
+
+        // Snap the player model to face the dodge direction instantly
+        transform.rotation = Quaternion.LookRotation(dodgeDirection);
+
+        float elapsed = 0f;
+        while (elapsed < dodgeDuration)
+        {
+            activeDodgeVelocity = dodgeDirection * dodgeSpeed;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        activeDodgeVelocity = Vector3.zero;
+        gameStateController.SetDodgingState(false);
     }
 
     private void HandleAimingVisualOffset()

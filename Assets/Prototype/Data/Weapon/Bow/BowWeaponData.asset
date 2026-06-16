@@ -19,7 +19,7 @@ MonoBehaviour:
   damage: 100
   staminaCost: 1
   isRanged: 1
-  projectilePrefab: {fileID: 299104432121230754, guid: 0467990cc52bd1a46a8ac535a1e19d84, type: 3}
+  projectilePrefab: {fileID: 3018063421900099851, guid: d398e9863eaa23442bddb1229ea675a6, type: 3}
   maxDrawTime: 1.5
   maxArrowSpeed: 40
   baseInaccuracy: 5

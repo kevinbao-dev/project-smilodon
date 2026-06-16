@@ -6,6 +6,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 {
     [SerializeField] private PlayerCombatController combatController;
     [SerializeField] private PlayerVitalsController vitalsController;
+    [SerializeField] private GameStateController gameStateController;
 
     [Header("Damage Display")]
     [SerializeField] private DamagePopup damagePopupPrefab;
@@ -34,6 +35,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (combatController == null)
         { 
             combatController = GetComponent<PlayerCombatController>();
+        }
+
+        if (gameStateController == null)
+        {
+            gameStateController = GetComponent<GameStateController>();
         }
     }
 
@@ -68,6 +74,16 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(DamageInfo damageInfo)
     {   
+        
+        if (gameStateController != null && gameStateController.IsDodging)
+        {
+            Debug.Log("Attack evaded! I-Frames active.");
+            
+            DisplayDamage("Dodged");
+            //TODO: Add dodge vfx or something
+            return; 
+        }
+
         int damageTaken = damageInfo.damage;
 
         if (combatController != null)

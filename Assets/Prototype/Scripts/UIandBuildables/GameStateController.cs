@@ -43,6 +43,13 @@ public class GameStateController : MonoBehaviour
     public bool CanUseCameraZoom => CurrentState == GameState.Playing;
 
     public bool CanUseHotbar => CurrentState == GameState.Playing && !IsAttacking;
+    
+    public bool IsDodging { get; private set; }
+
+    public void SetDodgingState(bool isDodging)
+    {
+        IsDodging = isDodging;
+    }
 
     private void Awake()
     {

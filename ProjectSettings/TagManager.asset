@@ -23,8 +23,8 @@ TagManager:
   - Creature
   - Terrain
   - Resources
-  - 
-  - 
+  - PlayerProjectile
+  - EnemyProjectile
   - 
   - 
   - 
