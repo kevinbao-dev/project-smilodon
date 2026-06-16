@@ -44,6 +44,10 @@ public class BiomeData : ScriptableObject
     public List<CreatureSpawnEntry> creatureSpawnEntries = new();
     public List<ResourceSpawnEntry> resourceSpawnEntries = new();
 
+    [Header("Terracing Logic")]
+    public float terraceSteps = 10f; // How many steps the terrain should have.
+    public float terraceStrength = 0.5f; //0 = smooth FBM, 1 = Minecraft BLockiness.
+
     // --- NEW POI ENTRIES ---
     [Header("Points of Interest")]
     public List<POISpawnEntry> randomPOIEntries = new();

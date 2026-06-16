@@ -195,6 +195,8 @@ MonoBehaviour:
     foliageTypeIndex: 3
     foliageSpacing: 0.5
     allowedZone: 0
+  terraceSteps: 5
+  terraceStrength: 0.3
   randomPOIEntries:
   - poiSpawnId: grasslands_generic_poi
     poiData: {fileID: 11400000, guid: 1cdfe27f14074134ea5f8bc4b6a4a29e, type: 2}

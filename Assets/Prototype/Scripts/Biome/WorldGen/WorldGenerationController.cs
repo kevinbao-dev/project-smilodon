@@ -251,8 +251,13 @@ public class WorldGenerationController : MonoBehaviour
         }
 
         noiseHeight /= maxAmplitude;
-        float finalHeight = biome.baseHeight + (noiseHeight * biome.heightMultiplier);
+        // --- NEW TERRACING LOGIC ---
 
+        float terracedHeight = Mathf.Round(noiseHeight * biome.terraceSteps) / biome.terraceSteps;
+        // Blend the smooth FBM with the stepped FBM
+        noiseHeight = Mathf.Lerp(noiseHeight, terracedHeight, biome.terraceStrength);
+
+        float finalHeight = biome.baseHeight + (noiseHeight * biome.heightMultiplier); // Your existing code
         finalHeight = ApplySinglePassLakeCarving(worldPosition, finalHeight, biome);
         finalHeight = ApplySpawnFlattening(worldPosition, finalHeight, biome);
 
