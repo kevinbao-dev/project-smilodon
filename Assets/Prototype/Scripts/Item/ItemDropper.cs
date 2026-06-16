@@ -16,6 +16,11 @@ public class ItemDropper : MonoBehaviour
     [Tooltip("Small offset to prevent the item's pivot from clipping perfectly into the floor.")]
     [SerializeField] private float surfacePadding = 0.25f;
 
+    // ADDED: Physics Scatter settings to control the "burst"
+    [Header("Physics Scatter")]
+    [SerializeField] private float scatterForce = 3f;
+    [SerializeField] private float upwardPop = 4f;
+
     public void DropLoot(IEnumerable<ItemDrop> lootTable)
     {
         if (lootTable == null) return;
@@ -59,16 +64,16 @@ public class ItemDropper : MonoBehaviour
             Vector3 finalSpawnPosition = rayStart;
 
             // 3. Shoot a ray straight down to find the exact floor height
-            // We cast down by the start height + a buffer to ensure we hit the ground below
             if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, raycastStartHeight + 10f, groundLayerMask))
             {
-                // Set the spawn exactly on the surface, plus a tiny bit of padding
-                finalSpawnPosition = hit.point + (Vector3.up * surfacePadding);
+                // CHANGE: Spawn them slightly up in the air above the hit point with some random vertical variance
+                // This prevents perfect overlap on the Y axis that causes the explosion!
+                float airHangTimeOffset = Random.Range(0.5f, 1.5f);
+                finalSpawnPosition = hit.point + (Vector3.up * (surfacePadding + airHangTimeOffset));
             }
             else
             {
-                // Fallback just in case the raycast somehow misses the world entirely
-                finalSpawnPosition = transform.position + new Vector3(randomX, surfacePadding, randomZ);
+                finalSpawnPosition = transform.position + new Vector3(randomX, surfacePadding + 1f, randomZ);
                 Debug.LogWarning($"[ItemDropper] Ground raycast missed for {itemToDrop.name}. Using fallback position.");
             }
 
@@ -83,6 +88,20 @@ public class ItemDropper : MonoBehaviour
             if (droppedItem != null)
             {
                 droppedItem.SetItem(itemToDrop, stackAmount);
+            }
+
+            // 5. Apply the controlled physical pop!
+            if (droppedObject.TryGetComponent(out Rigidbody rb))
+            {   
+                rb.maxDepenetrationVelocity = 2f;
+                // Determine the outward direction from the center
+                Vector3 popDirection = new Vector3(randomX, upwardPop, randomZ).normalized;
+                
+                // Add an impulse force to toss it outward
+                rb.AddForce(popDirection * scatterForce, ForceMode.Impulse);
+                
+                // Add random rotation so it tumbles nicely through the air
+                rb.AddTorque(Random.insideUnitSphere * scatterForce, ForceMode.Impulse);
             }
 
             remainingItems -= stackAmount;

@@ -13,7 +13,8 @@ public class AttackHitbox : MonoBehaviour
         DisableAttackHitbox();
     }
     private void OnTriggerEnter(Collider other)
-    {
+    {   
+        
         if (other.transform.root == transform.root)
         {
             return;
@@ -33,6 +34,7 @@ public class AttackHitbox : MonoBehaviour
 
         if (!targets.Contains(target))
         {
+            Debug.Log($"[1 - HITBOX] Added target to list from collider: {other.gameObject.name}");
             targets.Add(target);
         }
 
@@ -51,6 +53,7 @@ public class AttackHitbox : MonoBehaviour
         if (targets.Count > 0)
         {
             OnHit?.Invoke(targets);
+            targets.Clear();
         }
     }
 }

@@ -11,12 +11,14 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private GameStateController gameStateController;
     [SerializeField] private PlayerStamina playerStamina;
+    [SerializeField] private PlayerAction playerAction;
 
     [Header("Movement")]
     [SerializeField] private float defaultSpeed = 5.0f;
     [SerializeField] private float sprintSpeed = 10.0f;
     [SerializeField] private float walkSpeed = 2.5f;
     [SerializeField] private float rotationSpeed = 10.0f;
+    [SerializeField] private float attackMoveSpeed = 1.0f;
 
     [Header("Jump")]
     [SerializeField] private float jumpHeight = 10.0f;
@@ -36,6 +38,20 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Player Actions")]
     [SerializeField] private int jumpStaminaCost = 20;
+    
+    [Header("Combat Feel")]
+    [SerializeField] private float attackLungeForce = 0.0f; // Initial burst of speed
+    [SerializeField] private float lungeDrag = 8.0f; // How fast the lunge slows down
+
+    [Header("Aiming Visual Offset")]
+    [SerializeField] private Transform visualRoot;
+    [SerializeField] private float aimingVisualYawOffset = 90f;
+    [SerializeField] private float aimingVisualTurnSpeed = 12f;
+    [SerializeField] private float aimingVisualReturnTurnSpeed = 12f;
+
+    private Quaternion defaultVisualLocalRotation;
+
+    private Vector3 lungeVelocity;
 
 
     private PlayerInventory playerInventory;
@@ -58,6 +74,7 @@ public class PlayerMovement : MonoBehaviour
         playerStamina = GetComponent<PlayerStamina>();
 
         playerInputActions = new PlayerInputActions();
+        playerAction = GetComponent<PlayerAction>();
 
         playerInputActions.Player.Move.performed += ctx =>
             movement = ctx.ReadValue<Vector2>();
@@ -86,6 +103,11 @@ public class PlayerMovement : MonoBehaviour
         {
             gameStateController = FindAnyObjectByType<GameStateController>();
         }
+
+        if (visualRoot != null)
+        {
+            defaultVisualLocalRotation = visualRoot.localRotation;
+        }
     }
 
     private void OnEnable()
@@ -102,24 +124,64 @@ public class PlayerMovement : MonoBehaviour
     {
         CheckGrounded();
 
-        // New code
         if (gameStateController != null && !gameStateController.CanMove)
         {
-            animator.SetFloat("Speed", 0f, 0.2f, Time.deltaTime);
-            ApplyOnlyGravity();
             return;
         }
 
         Vector3 horizontalVelocity = HandleMove();
         HandleJumpAndGravity();
-        Vector3 finalVelocity = horizontalVelocity + velocity;
+
+        lungeVelocity = Vector3.Lerp(lungeVelocity, Vector3.zero, lungeDrag * Time.deltaTime);
+
+        Vector3 finalVelocity = horizontalVelocity + velocity + lungeVelocity;
         controller.Move(finalVelocity * Time.deltaTime);
+
+        HandleAimingVisualOffset();
 
         if (IsSprinting())
         {
             playerStamina.DrainSprint(Time.deltaTime);
         } 
     }
+
+    private void HandleAimingVisualOffset()
+    {
+        if (visualRoot == null)
+        {
+            return;
+        }
+
+        bool isAiming = playerAction != null && playerAction.IsHoldingBowPose;
+
+        Quaternion targetLocalRotation = defaultVisualLocalRotation;
+
+        if (isAiming)
+        {
+            targetLocalRotation = defaultVisualLocalRotation * Quaternion.Euler(0f, aimingVisualYawOffset, 0f);
+
+            visualRoot.localRotation = Quaternion.Slerp(
+            visualRoot.localRotation,
+            targetLocalRotation,
+            aimingVisualTurnSpeed * Time.deltaTime
+            );
+        }
+        else
+        {
+            visualRoot.localRotation = Quaternion.Slerp(
+                visualRoot.localRotation,
+                targetLocalRotation,
+                aimingVisualReturnTurnSpeed * Time.deltaTime
+            );
+        }
+    }
+    // ADD THIS PUBLIC METHOD to trigger the lunge from other scripts
+    public void ApplyAttackLunge()
+    {
+        // Push the player strictly in the direction their model is currently facing
+        lungeVelocity = transform.forward * attackLungeForce;
+    }
+    
     private Vector3 HandleMove()
     {
         Vector3 forward = cameraTransform.forward;
@@ -134,7 +196,22 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 moveDirection = forward * movement.y + right * movement.x;
 
-        if (gameStateController != null && gameStateController.CanSprintAndWalk)
+        // SPEED OVERRIDE LOGIC
+        // SPEED OVERRIDE LOGIC
+        if (playerAction != null && playerAction.IsAimingBow)
+        {
+            // Archery style: Keep the player mobile so they can strafe while aiming
+            currentSpeed = walkSpeed; 
+            
+            // Optional: If you ever want a specific speed just for aiming, 
+            // you could add a new variable like 'aimMoveSpeed' later!
+        }
+        else if (gameStateController != null && gameStateController.IsAttacking)
+        {
+            // Valheim style: Melee attacks make you sluggish and heavy
+            currentSpeed = attackMoveSpeed; 
+        }
+        else if (gameStateController != null && gameStateController.CanSprintAndWalk)
         {
             if (playerInputActions.Player.Sprint.IsPressed() && playerStamina.CanSprint)
             {
@@ -148,20 +225,50 @@ public class PlayerMovement : MonoBehaviour
 
         float animationSpeed = 0f;
 
-        if (moveDirection.sqrMagnitude > 0.01f)
+        // --- NEW SPLIT ROTATION LOGIC ---
+        if (playerAction != null && playerAction.IsAimingBow)
         {
-            animationSpeed = currentSpeed / sprintSpeed;
-            moveDirection.Normalize();
-            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed * Time.deltaTime
-            );
+            // 1. ARCHERY MODE: Always force the player to face the crosshair
+            Vector3 aimDirection = cameraTransform.forward; 
+            aimDirection.y = 0f; // Keep them from tilting up/down into the floor
+            
+            if (aimDirection.sqrMagnitude > 0.01f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(aimDirection.normalized);
+                // Use a slightly smoother/slower lerp so the "sideways" stance feels planted
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation, 
+                    targetRotation, 
+                    rotationSpeed * 2f * Time.deltaTime
+                );
+            }
+
+            // We still need to calculate animation speed so the legs move while strafing
+            if (moveDirection.sqrMagnitude > 0.01f)
+            {
+                animationSpeed = currentSpeed / sprintSpeed; 
+                moveDirection.Normalize();
+            }
         }
+        else if (moveDirection.sqrMagnitude > 0.01f)
+        {
+            // 2. MELEE / LOCOMOTION MODE: Rotate towards WASD, but strictly lock if attacking
+            animationSpeed = currentSpeed / sprintSpeed; 
+            moveDirection.Normalize();
+            
+            if (gameStateController != null && !gameStateController.IsAttacking)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    targetRotation,
+                    rotationSpeed * Time.deltaTime
+                );
+            }
+        }
+        
         animator.SetFloat("Speed", animationSpeed, 0.2f, Time.deltaTime);
         return (moveDirection * currentSpeed);
-
     }
 
     private void HandleJumpAndGravity()
@@ -171,7 +278,7 @@ public class PlayerMovement : MonoBehaviour
             velocity.y = -2.0f;
         }
 
-        if (gameStateController != null && gameStateController.CanMove)
+        if (gameStateController != null && gameStateController.CanJump)
         {
             if (isGrounded && playerInputActions.Player.Jump.triggered)
             {

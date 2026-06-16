@@ -145,6 +145,7 @@ MonoBehaviour:
   availableTransactions:
   - {fileID: 11400000, guid: 0ee00fb5390fce14dbebb596cc259837, type: 2}
   - {fileID: 11400000, guid: 6e87500bb9f86fd47820a21abb8b13d0, type: 2}
+  - {fileID: 11400000, guid: 265acb03ebd0d594f9d39ba5fd7b9d8b, type: 2}
 --- !u!114 &509495111897396948
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -158,6 +159,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlacedBuildable
   buildableData: {fileID: 11400000, guid: 7e2e6c763a5bbd349851a956e7014859, type: 2}
+  buildableDestructionController: {fileID: 0}
 --- !u!1 &4470015378105142181
 GameObject:
   m_ObjectHideFlags: 0

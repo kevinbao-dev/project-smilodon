@@ -118,6 +118,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     public void TakeDamage(DamageInfo damageInfo)
     {
+        Debug.Log($"[4 - TREE] TakeDamage processing health on frame {Time.frameCount}");
         if (isDestroyed) return;
 
         if (resourceNodeData == null)
@@ -141,7 +142,8 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
     }
 
     public void OnPrimaryAction(DamageInfo damageInfo, InventorySlot selectedSlot)
-    {
+    {   
+        Debug.Log($"[3 - TREE] OnPrimaryAction received on frame {Time.frameCount}");
         if (isDestroyed) return;
 
         if (resourceNodeData == null)
@@ -201,6 +203,7 @@ public class ResourceNodeInteractable : Interactable, IPrimaryActionTarget
 
     private void DisplayDamage(string damage = "0")
     {
+        Debug.Log($"[5 - UI] Requesting visual popup on frame {Time.frameCount}");
         FeedbackManager.Instance?.ShowDamage(
             transform.position,
             damage

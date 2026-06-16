@@ -23,15 +23,18 @@ public class GameStateController : MonoBehaviour
 
     public GameState CurrentState { get; private set; } = GameState.Playing;
 
+    public bool IsAttacking { get; private set; }
+
     public event Action<GameState, GameState> OnGameStateChanged;
 
-    public bool CanSprintAndWalk => CurrentState == GameState.Playing;
+    public bool CanSprintAndWalk => CurrentState == GameState.Playing && !IsAttacking;
 
     public bool CanMove => CurrentState != GameState.Paused;
+    public bool CanJump => CurrentState == GameState.Playing && !IsAttacking;
 
     public bool CanAttack => CurrentState == GameState.Playing;
 
-    public bool CanInteract => CurrentState == GameState.Playing;
+    public bool CanInteract => CurrentState == GameState.Playing && !IsAttacking;
 
     public bool CanUseCamera =>
         CurrentState == GameState.Playing ||
@@ -39,7 +42,7 @@ public class GameStateController : MonoBehaviour
 
     public bool CanUseCameraZoom => CurrentState == GameState.Playing;
 
-    public bool CanUseHotbar => CurrentState == GameState.Playing;
+    public bool CanUseHotbar => CurrentState == GameState.Playing && !IsAttacking;
 
     private void Awake()
     {
@@ -400,6 +403,11 @@ public class GameStateController : MonoBehaviour
         bool success = saveController.SaveGame();
 
         ShowStatusFeedback(success ? "Saved successfully" : "Save failed");
+    }
+
+    public void SetAttackingState(bool isAttacking)
+    {
+        IsAttacking = isAttacking;
     }
 
     private void ShowStatusFeedback(string message)

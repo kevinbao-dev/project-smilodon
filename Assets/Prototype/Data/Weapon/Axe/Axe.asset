@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4da3abe502e97c64ca7c5ef3832d3959, type: 3}
+  m_Name: Axe
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: basic_axe
+  itemName: Axe
+  icon: {fileID: 21300000, guid: 954a9f40393676d499d624469f97705f, type: 3}
+  description: A basic axe
+  stackSize: 1
+  equippedPrefab: {fileID: 936837361358885588, guid: 32ea7dc031ab9d14b8252b581fc64ecb, type: 3}
+  droppedPrefab: {fileID: 936837361358885588, guid: f6d5574d481e2374589c152921f79ec2, type: 3}
+  collectablePrefab: {fileID: 936837361358885588, guid: 7e1f03cdaef048f49af56a260581d318, type: 3}
+  itemType: 1
+  weaponData: {fileID: 11400000, guid: bd41a6ba2674040419f13a1b449a3fc5, type: 2}
+  armorData: {fileID: 0}
+  foodData: {fileID: 0}

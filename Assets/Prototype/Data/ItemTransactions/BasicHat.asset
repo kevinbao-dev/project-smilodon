@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 73ea0d92cd5323540b779494fec198d3, type: 3}
   m_Name: BasicHat
   m_EditorClassIdentifier: Assembly-CSharp::ItemTransactionData
-  displayName: 
+  displayName: Basic Hat
   costs:
   - itemData: {fileID: 11400000, guid: 50b9d40fa0b46334d822bc7575aee34e, type: 2}
     quantity: 1

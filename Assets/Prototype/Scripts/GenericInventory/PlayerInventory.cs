@@ -9,6 +9,7 @@ public class PlayerInventory : InventoryContainer
     [SerializeField] private int hotbarSize = 8;
     [SerializeField] private PlayerDiscoveryController discoveryController;
     [SerializeField] private GameStateController gameStateController;
+    [SerializeField] private Animator playerAnimator;
 
     [SerializeField] private List<EquipmentSlot> equipmentSlots = new()
         {
@@ -134,6 +135,14 @@ public class PlayerInventory : InventoryContainer
         {
             return null;
         }
+
+        // int currentWeaponStyle = 0;
+        // if (slots[selectedHotbarIndex] != null && !slots[selectedHotbarIndex].IsEmpty && slots[selectedHotbarIndex].itemData.weaponData != null)
+        // {
+        //     currentWeaponStyle = (int)slots[selectedHotbarIndex].itemData.weaponData.animStyle;
+        // }
+
+        // playerAnimator.SetInteger("WeaponStyle", currentWeaponStyle);
         return slots[selectedHotbarIndex];
     }
 
