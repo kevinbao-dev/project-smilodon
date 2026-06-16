@@ -29249,7 +29249,7 @@ MonoBehaviour:
   unloadBufferRadius: 2
   maxCellsLoadedPerFrame: 1
   maxTerrainCellsDestroyedPerFrame: 1
-  biomeHeightBlendRadius: 10
+  biomeHeightBlendRadius: 5
   maxMillisecondsPerFrame: 4
   enableDiagnostics: 0
 --- !u!1 &1485313357

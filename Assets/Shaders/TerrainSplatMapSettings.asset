@@ -21,6 +21,10 @@ MonoBehaviour:
   sandFadeOutHeightAboveWater: 2.25
   shorelineNoiseHeight: 0.75
   shorelineNoiseScale: 0.04
+  useHeightGatedRiverSand: 1
+  riverFullSandHeightAboveWater: 0.25
+  riverSandFadeOutHeightAboveWater: 0.9
+  riverEdgeNoiseDistance: 0.025
   useDarkGrassVariation: 1
   darkGrassLayerIndex: 2
   darkGrassStrength: 0.35
@@ -32,7 +36,7 @@ MonoBehaviour:
   snowlineNoiseHeight: 3
   snowlineNoiseScale: 0.025
   snowStrength: 1
-  useSlopeRock: 0
+  useSlopeRock: 1
   rockSlopeStart: 90
   rockSlopeEnd: 90
   slopeSampleDistance: 1.5

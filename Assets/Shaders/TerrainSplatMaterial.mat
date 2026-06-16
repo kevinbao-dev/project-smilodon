@@ -86,12 +86,12 @@ Material:
         m_Scale: {x: 0.12, y: 0.2}
         m_Offset: {x: 0, y: 0}
     - _Layer4:
-        m_Texture: {fileID: 2800000, guid: 30a6840ff01f0db4abc9cc62e9d8a528, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8497999e0c80df443b7750c2147da3d4, type: 3}
         m_Scale: {x: 0.12, y: 0.2}
         m_Offset: {x: 0, y: 0}
     - _Layer5:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
+        m_Texture: {fileID: 2800000, guid: 30a6840ff01f0db4abc9cc62e9d8a528, type: 3}
+        m_Scale: {x: 0.12, y: 0.2}
         m_Offset: {x: 0, y: 0}
     - _Layer6:
         m_Texture: {fileID: 0}

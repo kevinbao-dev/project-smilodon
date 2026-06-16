@@ -11,6 +11,7 @@ public struct TerrainGenerationResult
     public Mesh mesh;
     public Texture2D controlMap0;
     public Texture2D controlMap1;
+    public float[,] heightMap; //cached mathematical heights
 }
 
 public struct BakeCollisionMeshJob : IJob
@@ -299,7 +300,12 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         // 2. Mesh Gen
         Mesh generatedMesh = null;
-        yield return StartCoroutine(GenerateTerrainMeshRoutine(cellCoord, cellPOIs, result => generatedMesh = result));
+        float[,] generatedHeightMap = null;
+        yield return StartCoroutine(GenerateTerrainMeshRoutine(cellCoord, cellPOIs, (m, h) => 
+        { 
+            generatedMesh = m; 
+            generatedHeightMap = h; 
+        }));
 
         // 2.5 Start Async Physics Bake
         BakeCollisionMeshJob bakeJob = new BakeCollisionMeshJob { meshInstanceId = generatedMesh.GetInstanceID() };
@@ -317,7 +323,29 @@ public class WorldTerrainGenerationController : MonoBehaviour
             (pos) => 
             {
                 BiomeData b = worldGenerationController.GetBiomeAt(pos);
-                return object.ReferenceEquals(b, null) ? 1 : b.terrainSplatLayerIndex; 
+                
+                // Fallback in case a biome isn't found
+                if (b == null) 
+                {
+                    return new BiomeSplatProfile 
+                    { 
+                        baseLayer = 1, 
+                        midLayer = 5, midStart = 25f, midEnd = 35f, 
+                        steepLayer = 4, steepStart = 45f, steepEnd = 55f 
+                    };
+                }
+
+                // Map the ScriptableObject data to the thread-safe struct
+                return new BiomeSplatProfile 
+                {
+                    baseLayer = b.terrainSplatLayerIndex,
+                    midLayer = b.midSlopeLayerIndex,
+                    midStart = b.midSlopeStart,
+                    midEnd = b.midSlopeEnd,
+                    steepLayer = b.steepSlopeLayerIndex,
+                    steepStart = b.steepSlopeStart,
+                    steepEnd = b.steepSlopeEnd
+                }; 
             },
             (pos) => worldGenerationController.GetDistanceToRiverCenter(pos),
             worldGenerationController.BeachWidth,
@@ -332,7 +360,8 @@ public class WorldTerrainGenerationController : MonoBehaviour
         {
             mesh = generatedMesh,
             controlMap0 = splatResult.controlMap0,
-            controlMap1 = splatResult.controlMap1
+            controlMap1 = splatResult.controlMap1,
+            heightMap = generatedHeightMap
         };
         CellTerrainData[cellCoord] = result;
 
@@ -372,7 +401,56 @@ public class WorldTerrainGenerationController : MonoBehaviour
         currentlyLoadingCells.Remove(cellCoord);
     }
 
-    private IEnumerator GenerateTerrainMeshRoutine(Vector2Int cellCoord, List<POIPlacement> cellPOIs, Action<Mesh> onComplete)
+    public bool TryGetCachedSurface(Vector2Int cellCoord, Vector3 worldPosition, out float height, out Vector3 normal)
+    {
+        height = 0f;
+        normal = Vector3.up;
+
+        if (!CellTerrainData.TryGetValue(cellCoord, out var data) || data.heightMap == null) return false;
+
+        Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
+        float localX = worldPosition.x - cellOrigin.x;
+        float localZ = worldPosition.z - cellOrigin.z;
+
+        int vpl = Mathf.Max(1, verticesPerLine);
+        float spacing = worldGenerationController.CellSize / vpl;
+
+        float gridX = localX / spacing;
+        float gridZ = localZ / spacing;
+
+        int x0 = Mathf.Clamp(Mathf.FloorToInt(gridX), 0, vpl);
+        int z0 = Mathf.Clamp(Mathf.FloorToInt(gridZ), 0, vpl);
+        int x1 = Mathf.Clamp(x0 + 1, 0, vpl);
+        int z1 = Mathf.Clamp(z0 + 1, 0, vpl);
+
+        float tx = gridX - x0;
+        float tz = gridZ - z0;
+
+        float h00 = data.heightMap[x0, z0];
+        float h10 = data.heightMap[x1, z0];
+        float h01 = data.heightMap[x0, z1];
+        float h11 = data.heightMap[x1, z1];
+
+        Vector3 p00 = new Vector3(x0 * spacing, h00, z0 * spacing);
+        Vector3 p10 = new Vector3(x1 * spacing, h10, z0 * spacing);
+        Vector3 p01 = new Vector3(x0 * spacing, h01, z1 * spacing);
+        Vector3 p11 = new Vector3(x1 * spacing, h11, z1 * spacing);
+
+        if (tx > tz) // Bottom-Right mesh triangle
+        {
+            height = h00 + tx * (h10 - h00) + tz * (h11 - h10);
+            normal = Vector3.Cross(p11 - p00, p10 - p00).normalized;
+        }
+        else // Top-Left mesh triangle
+        {
+            height = h00 + tx * (h11 - h01) + tz * (h01 - h00);
+            normal = Vector3.Cross(p01 - p00, p11 - p00).normalized;
+        }
+
+        return true;
+    }
+
+    private IEnumerator GenerateTerrainMeshRoutine(Vector2Int cellCoord, List<POIPlacement> cellPOIs, Action<Mesh, float[,]> onComplete)
     {
         Stopwatch meshSw = null;
         if (enableDiagnostics) meshSw = Stopwatch.StartNew();
@@ -387,6 +465,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
 
         Vector3 cellOrigin = worldGenerationController.GetCellOriginWorldPosition(cellCoord);
         float blendRadius = biomeHeightBlendRadius; 
+        float[,] generatedHeights = new float[vertexCount, vertexCount];
 
         Task meshTask = Task.Run(() =>
         {
@@ -424,6 +503,8 @@ public class WorldTerrainGenerationController : MonoBehaviour
                     float height = worldGenerationController.GetTerrainHeightWithPOIsAt(
                         worldPos, blendRadius, cellPOIs, c, l, r, f, b
                     );
+
+                    generatedHeights[x, z] = height;
 
                     int index = z * vertexCount + x;
                     vertices[index] = new Vector3(localX, height, localZ);
@@ -477,7 +558,7 @@ public class WorldTerrainGenerationController : MonoBehaviour
             LogDebug($"Cell {cellCoord} [2/4] Mesh Task + Main Thread Init: {meshSw.Elapsed.TotalMilliseconds:F2} ms");
         }
 
-        onComplete?.Invoke(mesh);
+        onComplete?.Invoke(mesh, generatedHeights);
     }
 
     private BiomeData GetBiomeAtWorldPosition(Vector3 worldPosition) { return worldGenerationController.GetBiomeAt(worldPosition); }

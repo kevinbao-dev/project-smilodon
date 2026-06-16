@@ -285,16 +285,19 @@ public class WorldResourceGenerationController : MonoBehaviour
             float rz = (float)(random.NextDouble() * 2.0 - 1.0) * (halfSize - 1f);
             Vector3 rawPos = new Vector3(cellCenter.x + rx, 0f, cellCenter.z + rz);
 
-            // 1. USE THE FAST MATH
-            float fastHeight = worldGenerationController.GetFastResourceHeight(rawPos, cachedPOIs);
-            Vector3 pointOnTerrain = new Vector3(rawPos.x, fastHeight, rawPos.z);
-            Vector3 mathematicalNormal = worldGenerationController.GetFastMathematicalNormal(rawPos, cachedPOIs);
+            // --- THE FIX: Look up the exact height and normal from the Cache ---
+            if (!terrainGenerationController.TryGetCachedSurface(cellCoord, rawPos, out float exactHeight, out Vector3 exactNormal))
+            {
+                continue; // Skip if the cache isn't ready for some reason
+            }
 
-            // 2. Check steepness against mathematical normal
-            if (rejectSteepTerrain && mathematicalNormal.y < steepnessThreshold) continue;
+            Vector3 pointOnTerrain = new Vector3(rawPos.x, exactHeight, rawPos.z);
+
+            // 2. Check steepness against exact normal
+            if (rejectSteepTerrain && exactNormal.y < steepnessThreshold) continue;
             
             // 3. Zone checks (Water/Beach/Land)
-            if (!IsAllowedForZone(entry, fastHeight)) continue;
+            if (!IsAllowedForZone(entry, exactHeight)) continue;
 
             if (entry.allowedZone == SpawnZone.WaterOnly)
             {
@@ -307,8 +310,9 @@ public class WorldResourceGenerationController : MonoBehaviour
             }
             else
             {
-                spawnPosition = pointOnTerrain + (mathematicalNormal * entry.groundOffset);
-                terrainNormal = mathematicalNormal;
+                // Align the spawn position flush with the exact mesh face
+                spawnPosition = pointOnTerrain + (exactNormal * entry.groundOffset);
+                terrainNormal = exactNormal;
             }
             return true;
         }

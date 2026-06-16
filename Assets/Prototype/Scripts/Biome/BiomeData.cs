@@ -53,6 +53,17 @@ public class BiomeData : ScriptableObject
     public List<POISpawnEntry> randomPOIEntries = new();
     public List<POIGuaranteeEntry> guaranteedPOIEntries = new();
 
+    [Header("Slope Textures")]
+    [Tooltip("Layer to use for medium slopes (e.g., Mud/Dirt)")]
+    [Range(0, 7)] public int midSlopeLayerIndex = 5;
+    [Range(0f, 90f)] public float midSlopeStart = 25f;
+    [Range(0f, 90f)] public float midSlopeEnd = 35f;
+
+    [Tooltip("Layer to use for steep slopes (e.g., Rock/Cliff)")]
+    [Range(0, 7)] public int steepSlopeLayerIndex = 4;
+    [Range(0f, 90f)] public float steepSlopeStart = 45f;
+    [Range(0f, 90f)] public float steepSlopeEnd = 55f;
+
     [Header("Discovery")]
     [TextArea] public string discoveryMessage;
 

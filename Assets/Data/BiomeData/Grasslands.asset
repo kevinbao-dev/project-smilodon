@@ -22,10 +22,10 @@ MonoBehaviour:
   lakeThreshold: 0.85
   lakeDepth: 10
   baseHeight: 10
-  heightMultiplier: 18
+  heightMultiplier: 25
   octaves: 3
-  lacunarity: 2
-  persistence: 0.3
+  lacunarity: 5
+  persistence: 0.249
   baseNoiseScale: 0.005
   flattenNearSpawn: 0
   flattenNearSpawnRadius: 10
@@ -196,7 +196,7 @@ MonoBehaviour:
     foliageSpacing: 0.5
     allowedZone: 0
   terraceSteps: 5
-  terraceStrength: 0.3
+  terraceStrength: 0.5
   randomPOIEntries:
   - poiSpawnId: grasslands_generic_poi
     poiData: {fileID: 11400000, guid: 1cdfe27f14074134ea5f8bc4b6a4a29e, type: 2}
@@ -220,5 +220,11 @@ MonoBehaviour:
     maxCandidateAttempts: 200
     preferredMinDistanceFromSpawn: 500
     preferredMaxDistanceFromSpawn: 0
+  midSlopeLayerIndex: 5
+  midSlopeStart: 25
+  midSlopeEnd: 35
+  steepSlopeLayerIndex: 4
+  steepSlopeStart: 40
+  steepSlopeEnd: 55
   discoveryMessage: Grasslands
   weatherProfile: {fileID: 11400000, guid: 8efc102bba06a4f44bd2ffd7fbf214af, type: 2}

@@ -12,7 +12,6 @@ public struct WorldTerrainSplatmapResult
 public class WorldTerrainSplatmapBuilder : MonoBehaviour
 {
     [SerializeField] private TerrainSplatMapSettings settings;
-
     public TerrainSplatMapSettings Settings => settings;
 
     public void SetSettings(TerrainSplatMapSettings newSettings)
@@ -20,11 +19,9 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
         settings = newSettings;
     }
 
-    // ==========================================
-    // THE BACKPACK: Thread-Safe Data Container
-    // ==========================================
     private struct ThreadSafeSettings
     {
+        // ... [Keep your existing ThreadSafeSettings fields exactly as they are] ...
         public int resolution;
         public float biomeBlendRadius;
         public int biomeBlendSampleRadius;
@@ -51,18 +48,18 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
         public float snowStrength;
         public int snowLayerIndex;
         public bool useSlopeRock;
-        public float rockSlopeStart;
-        public float rockSlopeEnd;
-        public float slopeSampleDistance;
-        public int rockLayerIndex;
+        public float slopeSampleDistance; 
         public int sandLayerIndex;
         public int fallbackBiomeLayerIndex;
+        // Note: I removed rockSlopeStart, rockSlopeEnd, and rockLayerIndex 
+        // from ThreadSafeSettings since the BiomeSplatProfile handles them now!
     }
 
+    // --- STEP 3B: UPDATE DELEGATE SIGNATURE ---
     public IEnumerator BuildSplatMapsRoutine(
         Vector3 cellWorldOrigin,
         float cellSize,
-        Func<Vector3, int> biomeLayerLookup, 
+        Func<Vector3, BiomeSplatProfile> biomeProfileLookup, 
         Func<Vector3, float> riverDistanceLookup,
         float beachWidth,
         Func<float, float, float> heightLookup,
@@ -74,7 +71,6 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
             yield break;
         }
 
-        // 1. Pack the backpack on the Main Thread
         ThreadSafeSettings tSettings = new ThreadSafeSettings
         {
             resolution = Mathf.Max(8, settings.SplatMapResolution),
@@ -103,10 +99,7 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
             snowStrength = settings.SnowStrength,
             snowLayerIndex = settings.SnowLayerIndex,
             useSlopeRock = settings.UseSlopeRock,
-            rockSlopeStart = settings.RockSlopeStart,
-            rockSlopeEnd = settings.RockSlopeEnd,
             slopeSampleDistance = settings.SlopeSampleDistance,
-            rockLayerIndex = settings.RockLayerIndex,
             sandLayerIndex = settings.SandLayerIndex,
             fallbackBiomeLayerIndex = settings.FallbackBiomeLayerIndex
         };
@@ -115,7 +108,6 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
         Color[] pixels0 = new Color[res * res];
         Color[] pixels1 = new Color[res * res];
 
-        // 2. Fire up the background thread
         Task calcTask = Task.Run(() =>
         {
             float[] weights = new float[8];
@@ -133,7 +125,10 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
 
                     Vector3 worldPosition = new Vector3(worldX, worldY, worldZ);
 
-                    CalculateBiomeWeightsInPlace(weights, worldPosition, biomeLayerLookup, tSettings);
+                    // --- STEP 4: IMPLEMENT MULTI-TIER BLENDING ---
+                    BiomeSplatProfile profile = biomeProfileLookup(worldPosition);
+
+                    CalculateBiomeWeightsInPlace(weights, worldPosition, biomeProfileLookup, tSettings);
                     ApplyDarkGrassVariation(weights, worldPosition, tSettings);
                     ApplyAltitudeSnow(weights, worldPosition, tSettings);
 
@@ -142,8 +137,25 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
 
                     if (tSettings.useSlopeRock)
                     {
-                        float rockWeight = CalculateRockWeight(worldX, worldZ, heightLookup, tSettings);
-                        BlendTowardLayerInPlace(weights, tSettings.rockLayerIndex, rockWeight);
+                        float slopeAngle = CalculateSlopeAngle(worldX, worldZ, heightLookup, tSettings);
+                        
+                        // Add noise to break up perfect math lines
+                        float edgeNoise = Mathf.PerlinNoise(worldX * 0.1f, worldZ * 0.1f) * 10f;
+                        float noisySlope = slopeAngle + edgeNoise;
+
+                        // 1. Apply Mid-Slope (Mud) over Base
+                        if (noisySlope > profile.midStart)
+                        {
+                            float mudWeight = SmoothStep01(Mathf.InverseLerp(profile.midStart, profile.midEnd, noisySlope));
+                            BlendTowardLayerInPlace(weights, profile.midLayer, mudWeight);
+                        }
+
+                        // 2. Apply Steep-Slope (Rock) over Mud
+                        if (noisySlope > profile.steepStart)
+                        {
+                            float rockWeight = SmoothStep01(Mathf.InverseLerp(profile.steepStart, profile.steepEnd, noisySlope));
+                            BlendTowardLayerInPlace(weights, profile.steepLayer, rockWeight);
+                        }
                     }
 
                     NormalizeWeights(weights, tSettings);
@@ -155,7 +167,6 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
             }
         });
 
-        // 3. Wait for the thread to finish without freezing the game
         yield return new WaitUntil(() => calcTask.IsCompleted);
 
         if (calcTask.IsFaulted)
@@ -194,7 +205,24 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
     // THREAD-SAFE LOGIC METHODS
     // ==========================================
 
-    private static void CalculateBiomeWeightsInPlace(float[] weights, Vector3 worldPosition, Func<Vector3, int> biomeLayerLookup, ThreadSafeSettings tSettings)
+    // --- REPLACED CalculateRockWeight WITH CalculateSlopeAngle ---
+    private static float CalculateSlopeAngle(float worldX, float worldZ, Func<float, float, float> heightLookup, ThreadSafeSettings tSettings)
+    {
+        float d = Mathf.Max(0.01f, tSettings.slopeSampleDistance);
+        float hL = heightLookup(worldX - d, worldZ);
+        float hR = heightLookup(worldX + d, worldZ);
+        float hD = heightLookup(worldX, worldZ - d);
+        float hU = heightLookup(worldX, worldZ + d);
+
+        float dhDx = (hR - hL) / (2f * d);
+        float dhDz = (hU - hD) / (2f * d);
+
+        Vector3 normal = new Vector3(-dhDx, 1f, -dhDz).normalized;
+        return Vector3.Angle(normal, Vector3.up);
+    }
+
+    // --- UPDATED TO USE PROFILE'S BASE LAYER ---
+    private static void CalculateBiomeWeightsInPlace(float[] weights, Vector3 worldPosition, Func<Vector3, BiomeSplatProfile> biomeProfileLookup, ThreadSafeSettings tSettings)
     {
         ClearWeights(weights);
 
@@ -203,7 +231,7 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
 
         if (sampleRadius <= 0 || blendRadius <= 0f)
         {
-            weights[biomeLayerLookup(worldPosition)] = 1f;
+            weights[biomeProfileLookup(worldPosition).baseLayer] = 1f;
             return;
         }
 
@@ -217,7 +245,7 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
                 samplePosition.x += dx * sampleStep;
                 samplePosition.z += dz * sampleStep;
 
-                int layerIndex = biomeLayerLookup(samplePosition);
+                int layerIndex = biomeProfileLookup(samplePosition).baseLayer;
                 float distance = new Vector2(dx, dz).magnitude;
                 float distanceWeight = 1f / (1f + distance);
 
@@ -316,26 +344,6 @@ public class WorldTerrainSplatmapBuilder : MonoBehaviour
         if (height <= fullWeightHeight) return 1f;
         if (height >= zeroWeightHeight) return 0f;
         return 1f - SmoothStep01(Mathf.InverseLerp(fullWeightHeight, zeroWeightHeight, height));
-    }
-
-    private static float CalculateRockWeight(float worldX, float worldZ, Func<float, float, float> heightLookup, ThreadSafeSettings tSettings)
-    {
-        float d = Mathf.Max(0.01f, tSettings.slopeSampleDistance);
-        float hL = heightLookup(worldX - d, worldZ);
-        float hR = heightLookup(worldX + d, worldZ);
-        float hD = heightLookup(worldX, worldZ - d);
-        float hU = heightLookup(worldX, worldZ + d);
-
-        float dhDx = (hR - hL) / (2f * d);
-        float dhDz = (hU - hD) / (2f * d);
-
-        Vector3 normal = new Vector3(-dhDx, 1f, -dhDz).normalized;
-        float slopeAngle = Vector3.Angle(normal, Vector3.up);
-
-        if (slopeAngle <= tSettings.rockSlopeStart) return 0f;
-        if (slopeAngle >= tSettings.rockSlopeEnd) return 1f;
-
-        return SmoothStep01(Mathf.InverseLerp(tSettings.rockSlopeStart, tSettings.rockSlopeEnd, slopeAngle));
     }
 
     private static void BlendTowardLayerInPlace(float[] weights, int layerIndex, float blendAmount)
