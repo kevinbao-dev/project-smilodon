@@ -45,9 +45,9 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Aiming Visual Offset")]
     [SerializeField] private Transform visualRoot;
-    [SerializeField] private float aimingVisualYawOffset = 90f;
-    [SerializeField] private float aimingVisualTurnSpeed = 12f;
-    [SerializeField] private float aimingVisualReturnTurnSpeed = 12f;
+    [SerializeField] private float aimingVisualYawOffset = 80f;
+    [SerializeField] private float aimingVisualTurnSpeed = 8f;
+    [SerializeField] private float aimingVisualReturnTurnSpeed = 4f;
 
     private Quaternion defaultVisualLocalRotation;
 
@@ -243,12 +243,39 @@ public class PlayerMovement : MonoBehaviour
                 );
             }
 
-            // We still need to calculate animation speed so the legs move while strafing
+            /* OLD
             if (moveDirection.sqrMagnitude > 0.01f)
             {
                 animationSpeed = currentSpeed / sprintSpeed; 
                 moveDirection.Normalize();
             }
+            */
+
+            // NEW:
+            if (moveDirection.sqrMagnitude > 0.01f)
+            {
+                animationSpeed = currentSpeed / sprintSpeed; 
+                
+                // --- THE FIX ---
+                Vector3 worldMoveDir = moveDirection.normalized;
+                float inputMag = movement.magnitude; // Use input magnitude for smooth starts/stops
+
+                // Project world movement onto the offset visualRoot's axes
+                float animMoveX = Vector3.Dot(worldMoveDir, visualRoot.right) * inputMag;
+                float animMoveY = Vector3.Dot(worldMoveDir, visualRoot.forward) * inputMag;
+
+                animator.SetFloat("MoveX", animMoveX, 0.1f, Time.deltaTime);
+                animator.SetFloat("MoveY", animMoveY, 0.1f, Time.deltaTime);
+
+                moveDirection.Normalize();
+            }
+            else
+            {
+                // Dampen back to idle when input stops
+                animator.SetFloat("MoveX", 0f, 0.1f, Time.deltaTime);
+                animator.SetFloat("MoveY", 0f, 0.1f, Time.deltaTime);
+            }
+
         }
         else if (moveDirection.sqrMagnitude > 0.01f)
         {

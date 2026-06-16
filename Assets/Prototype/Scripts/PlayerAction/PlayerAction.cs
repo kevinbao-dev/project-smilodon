@@ -26,8 +26,7 @@ public class PlayerAction : MonoBehaviour
     [SerializeField] private Transform arrowSpawnPoint; // An empty GameObject at the player's left hand
     [SerializeField] private Transform cameraTransform; // To know where we are looking
     [SerializeField] private PlayerArcheryUI archeryUI; 
-    
-    
+
     private bool isDrawingBow = false;
     private float currentDrawTime = 0f;
 
@@ -89,7 +88,7 @@ public class PlayerAction : MonoBehaviour
     
     //TODO: Refactor input logic to use gamestatecontroller.
     private void Update()
-    {
+    {   
         if (gameStateController != null && gameStateController.CanAttack)
         {
             if (playerInputActions.Player.LeftClick.IsPressed())
@@ -157,6 +156,7 @@ public class PlayerAction : MonoBehaviour
                         archeryUI.SetArcheryUIVisible(true);
                         
                         animator.SetTrigger("DrawBow");
+                        Debug.Log("IsDrawingBow: TRUE");
                         animator.SetBool("IsDrawingBow", true);
                         gameStateController.SetAttackingState(true); // Slow the player down
                     }
@@ -210,7 +210,11 @@ public class PlayerAction : MonoBehaviour
         float drawPercent = Mathf.Clamp01(currentDrawTime / bow.maxDrawTime);
         
         // Optional: Cancel the shot if they barely tapped it
-        if (drawPercent < 0.1f) return; 
+        if (drawPercent < 0.1f)
+        {
+            EndBowPose(); 
+            return; 
+        }
 
         // 2. Calculate the speed
         float finalArrowSpeed = bow.maxArrowSpeed * drawPercent;
@@ -221,7 +225,8 @@ public class PlayerAction : MonoBehaviour
         float currentSpread = bow.baseInaccuracy * (1.5f - drawPercent); 
 
         // 4. Build the randomized trajectory
-        Vector3 aimDirection = cameraTransform.forward;
+        // Calculate the true direction from the bow to the raycasted crosshair target
+        Vector3 aimDirection = arrowSpawnPoint.position.normalized;
         
         Quaternion randomSpreadRotation = Quaternion.Euler(
             UnityEngine.Random.Range(-currentSpread, currentSpread),
@@ -229,7 +234,7 @@ public class PlayerAction : MonoBehaviour
             0f
         );
 
-        // Apply the random rotation to our perfect camera direction
+        // Apply the random rotation to our perfect trajectory
         Vector3 finalShootDirection = randomSpreadRotation * aimDirection;
 
         // 5. Fire the Arrow
