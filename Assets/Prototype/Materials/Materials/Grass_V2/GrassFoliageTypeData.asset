@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6543ed18399f454c98d82fe5d88c01c, type: 3}
+  m_Name: GrassFoliageTypeData
+  m_EditorClassIdentifier: Assembly-CSharp::FoliageTypeData
+  mesh: {fileID: 4300000, guid: ed3841b68c40108469d72b41e6a3164e, type: 2}
+  material: {fileID: 2100000, guid: 2eb732ce64820a44193891148bb966c8, type: 2}
+  spacing: 0.45
+  spawnChance: 0.95
+  minNormalY: 0.7
+  groundOffset: 0.02
+  widthScaleRange: {x: 3, y: 5}
+  heightScaleRange: {x: 0.4, y: 2}
+  fadeStartDistance: 28
+  fadeEndDistance: 45
+  tint: {r: 0.30472013, g: 0.8584906, b: 0.25511748, a: 1}
+  biomeColorStrength: 1
+  allowUnderWater: 0

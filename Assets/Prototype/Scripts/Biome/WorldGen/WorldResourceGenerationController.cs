@@ -10,7 +10,7 @@ public class WorldResourceGenerationController : MonoBehaviour
     [SerializeField] private Transform playerTransform;
     [SerializeField] private WorldGenerationController worldGenerationController;
     [SerializeField] private WorldTerrainGenerationController terrainGenerationController;
-    [SerializeField] private WorldFoliageManager worldFoliageManager;
+    [SerializeField] private WorldFoliageManagerV2 worldFoliageManager;
     [SerializeField] private WorldCollectableInteractableManager worldCollectableManager;
     [SerializeField] private WorldHarvestableNodeManager worldHarvestableManager;
     [SerializeField] private WorldResourceNodeManager worldNodeManager;

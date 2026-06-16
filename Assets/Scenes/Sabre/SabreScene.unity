@@ -2131,6 +2131,7 @@ MonoBehaviour:
   playerTransform: {fileID: 9048209502957945111}
   worldGenerationController: {fileID: 376918529}
   terrainGenerationController: {fileID: 1482855189}
+  worldFoliageManager: {fileID: 0}
   worldCollectableManager: {fileID: 28571040}
   worldHarvestableManager: {fileID: 2133622714}
   worldNodeManager: {fileID: 1107655996}
@@ -5125,50 +5126,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 276199210}
   m_CullTransparentMesh: 1
---- !u!1 &276285772
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 276285773}
-  - component: {fileID: 276285774}
-  m_Layer: 0
-  m_Name: WorldFoliageStreamingController
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &276285773
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 276285772}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2115043670}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &276285774
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 276285772}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8dc0fff8c9e9075419417648a018b00b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldFoliageStreamingController
 --- !u!1 &276822838
 GameObject:
   m_ObjectHideFlags: 0
@@ -15354,9 +15311,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 822086045}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 091099a229b08f64393a7c29298c1697, type: 3}
+  m_Script: {fileID: 11500000, guid: abb1c87b82275864ca0e9cfdb416a63c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldFoliageManager
+  m_EditorClassIdentifier: Assembly-CSharp::WorldFoliageManagerV2
+  playerTransform: {fileID: 9048209502957945111}
+  worldGen: {fileID: 376918529}
+  terrainGen: {fileID: 1482855189}
+  foliageTypes:
+  - {fileID: 11400000, guid: 066ff8974150e384db96e76ffe5ffc48, type: 2}
+  activeCellRadius: 1
+  unloadBufferRadius: 1
+  updateInterval: 0.25
+  maxCellsGeneratedPerFrame: 1
 --- !u!1 &824576300
 GameObject:
   m_ObjectHideFlags: 0
@@ -40350,7 +40316,6 @@ Transform:
   - {fileID: 117206602}
   - {fileID: 822086046}
   - {fileID: 553374761}
-  - {fileID: 276285773}
   - {fileID: 270385687}
   - {fileID: 1978131099}
   m_Father: {fileID: 1178835108}
