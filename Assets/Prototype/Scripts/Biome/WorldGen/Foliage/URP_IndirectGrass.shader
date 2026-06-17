@@ -8,6 +8,7 @@ Shader "ProjectSmilodon/URP_IndirectGrass"
         _WindSpeed ("Wind Speed", Float) = 1.8
         _NormalBending ("Normal Bending (Up vs Terrain)", Range(0, 1)) = 0.8
         _OcclusionStrength ("Root Occlusion Strength", Range(0, 1)) = 0.6
+        _TipColor ("Tip Highlight Color", Color) = (0.8, 1.0, 0.4, 1.0)
     }
 
     SubShader
@@ -74,6 +75,7 @@ Shader "ProjectSmilodon/URP_IndirectGrass"
                 float _WindSpeed;
                 float _NormalBending;
                 float _OcclusionStrength;
+                float4 _TipColor;
             CBUFFER_END
 
             float3 _PlayerPosition;
@@ -102,9 +104,14 @@ Shader "ProjectSmilodon/URP_IndirectGrass"
                 output.positionCS = TransformWorldToHClip(worldPos);
                 output.uv = input.uv * _BaseMap_ST.xy + _BaseMap_ST.zw;
 
-                // Root Occlusion
+                // Root Occlusion (Darken the bottom)
                 float occlusion = lerp(1.0 - _OcclusionStrength, 1.0, heightMask);
-                output.color = data.color * occlusion;
+                
+                // Tip Highlight (Brighten/tint the top)
+                float3 baseColor = data.color.rgb;
+                float3 tipTintedColor = lerp(baseColor, _TipColor.rgb, heightMask * 0.6); // 0.6 controls how strong the tip color is
+
+                output.color = float4(tipTintedColor * occlusion, data.color.a);
 
                 // Normal Bending
                 float3 terrainNormal = normalize(float3(data.objectToWorld._m01, data.objectToWorld._m11, data.objectToWorld._m21));
@@ -121,9 +128,10 @@ Shader "ProjectSmilodon/URP_IndirectGrass"
             half4 frag(Varyings input) : SV_Target
             {
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                
+                // 1. Hard Cutout (Standard Valheim)
                 clip(texColor.a * input.color.a - _Cutoff);
-                return input.color;
-                // Calculate main light and shadows based on world position
+
                 #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
                     Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 #else
@@ -131,16 +139,16 @@ Shader "ProjectSmilodon/URP_IndirectGrass"
                 #endif
 
                 half NdotL = saturate(dot(input.normalWS, mainLight.direction));
-                NdotL = lerp(0.3, 1.0, NdotL); // Soft stylized wrap lighting
+                NdotL = lerp(0.3, 1.0, NdotL); 
 
-                // FIX 1: Get URP Ambient Light using Spherical Harmonics
-                half3 ambient = SampleSH(input.normalWS);
-
-                // FIX 2: Multiply by distance and shadow attenuation so grass receives shadows
+                // 2. Sample ground ambient light (No cyan sky!)
+                half3 ambient = SampleSH(float3(0.0, -1.0, 0.0));
                 half3 lighting = (mainLight.color * mainLight.distanceAttenuation * mainLight.shadowAttenuation * NdotL) + ambient;
                 
                 half4 finalColor = texColor * input.color;
                 finalColor.rgb *= lighting;
+                
+                // 3. Force fully opaque (No ghostly grass)
                 finalColor.a = 1.0;
 
                 return finalColor;

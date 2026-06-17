@@ -16,8 +16,8 @@ MonoBehaviour:
   displayName: Grasslands
   description: 
   biomeLevel: 1
-  terrainSplatLayerIndex: 3
-  groundColor: {r: 0.41568628, g: 0.45882353, b: 0.30588236, a: 1}
+  terrainSplatLayerIndex: 1
+  groundColor: {r: 0.33333334, g: 0.41176474, b: 0.21568629, a: 1}
   allowsLakes: 1
   lakeThreshold: 0.85
   lakeDepth: 10

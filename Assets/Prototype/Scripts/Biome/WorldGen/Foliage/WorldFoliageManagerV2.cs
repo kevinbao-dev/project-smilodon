@@ -268,7 +268,6 @@ public class WorldFoliageManagerV2 : MonoBehaviour
         if (biome == null) return Color.white;
 
         Color c = biome.groundColor;
-        c = Color.Lerp(c, Color.black, 0.25f);
         c.a = 1f;
         return c;
     }
