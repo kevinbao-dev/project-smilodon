@@ -110,6 +110,7 @@ public class WorldAtmosphereController : MonoBehaviour
             currentState.sunColor = Color.Lerp(startState.sunColor, target.sunColor, t);
             currentState.sunIntensity = Mathf.Lerp(startState.sunIntensity, target.sunIntensity, t);
             
+            currentState.ambientGroundColor = Color.Lerp(startState.ambientGroundColor, target.ambientGroundColor, t); 
             currentState.ambientEquatorColor = Color.Lerp(startState.ambientEquatorColor, target.ambientEquatorColor, t);
             currentState.ambientSkyColor = Color.Lerp(startState.ambientSkyColor, target.ambientSkyColor, t);
             
@@ -155,6 +156,7 @@ public class WorldAtmosphereController : MonoBehaviour
     {
         currentState.sunColor = target.sunColor;
         currentState.sunIntensity = target.sunIntensity;
+        currentState.ambientGroundColor = target.ambientGroundColor;
         currentState.ambientEquatorColor = target.ambientEquatorColor;
         currentState.ambientSkyColor = target.ambientSkyColor;
         currentState.enableFog = target.enableFog;

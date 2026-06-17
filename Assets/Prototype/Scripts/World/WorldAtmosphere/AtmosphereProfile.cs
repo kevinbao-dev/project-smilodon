@@ -8,6 +8,7 @@ public class AtmosphereProfile : ScriptableObject
     public float sunIntensity = 1f;
     
     [Header("Environment")]
+    public Color ambientGroundColor = Color.black;
     public Color ambientEquatorColor = Color.gray;
     public Color ambientSkyColor = Color.cyan;
     

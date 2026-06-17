@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: FoliageMaterial
-  m_Shader: {fileID: 4800000, guid: f6cbf5980255f664ba85b00ec34a57f3, type: 3}
+  m_Shader: {fileID: 4800000, guid: 20814c8208d77f24c9905acd07d5d873, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -39,7 +39,7 @@ Material:
     m_TexEnvs:
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: ddb5daf136cf05e4a954f4a8d54e5345, type: 3}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 1, y: 1.2}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
         m_Texture: {fileID: 0}
@@ -104,7 +104,8 @@ Material:
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
-    - _Cutoff: 0.546
+    - _Cutoff: 0.47
+    - _DebugShadow: 0
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
@@ -115,7 +116,7 @@ Material:
     - _GlossyReflections: 0
     - _Metallic: 0
     - _NormalBending: 1
-    - _OcclusionStrength: 0.616
+    - _OcclusionStrength: 0.692
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1

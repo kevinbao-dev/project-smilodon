@@ -16,7 +16,7 @@ public class StandardUnityAtmosphereRenderer : MonoBehaviour, IAtmosphereRendere
         RenderSettings.fog = state.enableFog;
         RenderSettings.fogColor = state.fogColor;
         RenderSettings.fogDensity = state.fogDensity;
-
+        RenderSettings.ambientGroundColor = state.ambientGroundColor;
         RenderSettings.ambientEquatorColor = state.ambientEquatorColor;
         RenderSettings.ambientSkyColor = state.ambientSkyColor;
     }

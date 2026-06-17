@@ -12,11 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03abfffaf97492b4bb619dcddd88b926, type: 3}
   m_Name: DayProfile
   m_EditorClassIdentifier: Assembly-CSharp::AtmosphereProfile
-  sunColor: {r: 1, g: 0.89411765, b: 0.70980394, a: 1}
+  sunColor: {r: 1, g: 0.9098039, b: 0.6, a: 1}
   sunIntensity: 2
-  ambientEquatorColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  ambientSkyColor: {r: 0, g: 1, b: 1, a: 1}
+  ambientGroundColor: {r: 0, g: 0.1882353, b: 0.007843138, a: 1}
+  ambientEquatorColor: {r: 0.81960785, g: 0.81960785, b: 0.81960785, a: 1}
+  ambientSkyColor: {r: 0.4, g: 0.72156864, b: 0.9529412, a: 1}
   enableFog: 1
-  fogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  fogDensity: 0.01
+  fogColor: {r: 0.6666667, g: 0.84705883, b: 0.9254902, a: 1}
+  fogDensity: 0.003
   precipitationIntensity: 0

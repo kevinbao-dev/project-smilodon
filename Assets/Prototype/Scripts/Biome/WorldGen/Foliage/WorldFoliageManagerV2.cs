@@ -314,7 +314,16 @@ public class WorldFoliageManagerV2 : MonoBehaviour
                 block.SetFloat("_FadeEndDistance", type.fadeEndDistance);
 
                 Graphics.DrawMeshInstancedIndirect(
-                    type.mesh, 0, type.material, buffer.bounds, buffer.argsBuffer, 0, block
+                    type.mesh,
+                    0,
+                    type.material,
+                    buffer.bounds,
+                    buffer.argsBuffer,
+                    0,
+                    block,
+                    UnityEngine.Rendering.ShadowCastingMode.Off,
+                    true,
+                    gameObject.layer
                 );
             }
         }

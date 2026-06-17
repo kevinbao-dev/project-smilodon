@@ -24,7 +24,7 @@ RenderSettings:
   m_AmbientEquatorColor: {r: 0.8443396, g: 1, b: 0.90653276, a: 1}
   m_AmbientGroundColor: {r: 0.18867922, g: 0.160496, b: 0.10412957, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: 6ead5b0bc50f25c4abca6954c876a80f, type: 2}
   m_HaloStrength: 0.5
@@ -7290,7 +7290,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 0.7058824, g: 0.69654894, b: 0.54509807, a: 1}
-  m_Intensity: 2
+  m_Intensity: 1.2
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -15584,7 +15584,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &832575518
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16479,7 +16479,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &849810588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16522,10 +16522,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 849810587}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6593d2431ea39fa44b4608e74c546490, type: 3}
+  m_Script: {fileID: 11500000, guid: b2d72569579930e478467063b60fb361, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::StandardUnityAtmosphereRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::PolyverseAtmosphereRenderer
   directionalLight: {fileID: 410087040}
+  skyboxDay: {fileID: 2100000, guid: 60dd2e7b10f2ce74e9c4478520e3f06a, type: 2}
+  skyboxNight: {fileID: 2100000, guid: d0523d8917957bb429a32997cb0e52b2, type: 2}
 --- !u!1 &850291118
 GameObject:
   m_ObjectHideFlags: 0
