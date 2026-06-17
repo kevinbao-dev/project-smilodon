@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 6ead5b0bc50f25c4abca6954c876a80f, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -2710,6 +2710,75 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2562189002349582837, guid: f6013d86857de2846b51dbd182ea72b9, type: 3}
   m_PrefabInstance: {fileID: 7494275698665019734}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &142854614
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1976735639839414, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_Name
+      value: MountainSkybox
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1302
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4771701601394688, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ab381b0266a4e0f4f9aefeb78a39208d, type: 3}
 --- !u!1 &143940499
 GameObject:
   m_ObjectHideFlags: 0
@@ -43688,6 +43757,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2619094313475775701, guid: 53b9776da74024948898ceb9cd27464f, type: 3}
+      propertyPath: Lens.FarClipPlane
+      value: 10000
+      objectReference: {fileID: 0}
+    - target: {fileID: 2619094313475775701, guid: 53b9776da74024948898ceb9cd27464f, type: 3}
       propertyPath: Target.TrackingTarget
       value: 
       objectReference: {fileID: 3827768211168839712}
@@ -43758,6 +43831,10 @@ PrefabInstance:
     - target: {fileID: 3696288673748800531, guid: 53b9776da74024948898ceb9cd27464f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5291806172036213786, guid: 53b9776da74024948898ceb9cd27464f, type: 3}
+      propertyPath: far clip plane
+      value: 10000
       objectReference: {fileID: 0}
     - target: {fileID: 7261303303572611608, guid: 53b9776da74024948898ceb9cd27464f, type: 3}
       propertyPath: Damping.x
@@ -44109,3 +44186,4 @@ SceneRoots:
   - {fileID: 1178835108}
   - {fileID: 1276058516}
   - {fileID: 4520371672842790680}
+  - {fileID: 142854614}
