@@ -17,7 +17,7 @@ MonoBehaviour:
   description: 
   biomeLevel: 1
   terrainSplatLayerIndex: 1
-  groundColor: {r: 0.33333334, g: 0.41176474, b: 0.21568629, a: 1}
+  groundColor: {r: 0.5137255, g: 0.6313726, b: 0.15294118, a: 1}
   allowsLakes: 1
   lakeThreshold: 0.85
   lakeDepth: 10
@@ -75,7 +75,7 @@ MonoBehaviour:
     foliageSpacing: 1.5
     allowedZone: 0
   - resourceSpawnId: biome1_tree01
-    resourcePrefab: {fileID: 1500899924992442, guid: e12431e1891908b44b0d726442de0e4b, type: 3}
+    resourcePrefab: {fileID: 1809296932901464, guid: bb214865fd6e1b845858ffe8cf1a7eb2, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
     maxPerCell: 5
@@ -86,7 +86,7 @@ MonoBehaviour:
     foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: biome1_tree02
-    resourcePrefab: {fileID: 1467454332595294, guid: a7829471184728c45ba02e546fcfa5da, type: 3}
+    resourcePrefab: {fileID: 1756402572416146, guid: 626d98050c5fa994db0424a1aaddadf4, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
     maxPerCell: 5
@@ -97,18 +97,7 @@ MonoBehaviour:
     foliageSpacing: 1.25
     allowedZone: 0
   - resourceSpawnId: biome1_tree03
-    resourcePrefab: {fileID: 1308358589415666, guid: b3eb231f47404fe45a8b56d64da6f631, type: 3}
-    cellSpawnChance: 1
-    minPerCell: 0
-    maxPerCell: 5
-    minDistanceFromCellEdge: 2
-    groundOffset: -0.05
-    isFoliage: 0
-    foliageTypeIndex: 0
-    foliageSpacing: 1.25
-    allowedZone: 0
-  - resourceSpawnId: biome1_tree04
-    resourcePrefab: {fileID: 1121632204772480, guid: 3e3a487fe80948040bba3f5f3d22b21d, type: 3}
+    resourcePrefab: {fileID: 1130392368877672, guid: e549e7772d21e3643b94eb168d4dddd4, type: 3}
     cellSpawnChance: 1
     minPerCell: 0
     maxPerCell: 5

@@ -7,7 +7,7 @@ Shader "ProjectSmilodon/URP_IndirectGrass_V3"
         _WindStrength ("Wind Strength", Float) = 0.12
         _WindSpeed ("Wind Speed", Float) = 1.8
         _NormalBending ("Normal Bending (Up vs Terrain)", Range(0, 1)) = 0.8
-        _OcclusionStrength ("Root Occlusion Strength", Range(0, 1)) = 0.6
+        _OcclusionStrength ("Root Occlusion Strength", Range(0, 1)) = 0
 
         // Set to 1 temporarily to debug shadow receiving.
         _DebugShadow ("Debug Shadow Attenuation", Range(0, 1)) = 0
@@ -177,18 +177,14 @@ Shader "ProjectSmilodon/URP_IndirectGrass_V3"
                 // Soft stylized wrap lighting.
                 NdotL = lerp(0.3, 1.0, NdotL);
 
-                half3 directLight =
-                    mainLight.color *
-                    mainLight.distanceAttenuation *
-                    shadow *
-                    NdotL;
+                half3 directLight = mainLight.color * shadow * NdotL;
 
                 half3 ambient = SampleSH(normalWS);
 
                 // Important:
                 // Ambient is normally unshadowed, which can make grass look like
                 // it does not receive shadows. This lets shadows dim ambient too.
-                ambient *= lerp(0.35, 1.0, shadow);
+                ambient *= lerp(0.6, 1.0, shadow);
 
                 half3 lighting = directLight + ambient;
 

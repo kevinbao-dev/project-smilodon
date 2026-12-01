@@ -195,11 +195,18 @@ Shader "Smilodon/Terrain/Splat8_URP"
                 Light mainLight = GetMainLight(shadowCoord);
                 // --- SHADOW FIX END ---
 
-                float lightAmount = saturate(dot(normalWS, mainLight.direction));
+                float NdotL = saturate(dot(normalWS, mainLight.direction));
+                NdotL = lerp(0.3, 1.0, NdotL); // Keep the stylized wrap
+
                 float shadow = mainLight.shadowAttenuation;
 
                 float3 ambient = SampleSH(normalWS);
-                float3 directLight = mainLight.color * lightAmount * shadow;
+                // Relaxed the ambient shadow crushing from 0.35 to 0.6. 
+                // (If the rocks are STILL too dark, push this to 0.7 or 0.8)
+                ambient *= lerp(0.6, 1.0, shadow); 
+
+                // REMOVED mainLight.distanceAttenuation to fix the pitch-black distance
+                float3 directLight = mainLight.color * shadow * NdotL; 
 
                 float3 litColor = terrainColor.rgb * (ambient + directLight);
 
